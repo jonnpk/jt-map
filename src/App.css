@@ -1,0 +1,97 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  background: #f7f7f5;
+  color: #222;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.header {
+  padding: 16px 20px 0;
+  text-align: center;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* 지도가 주인공: 남은 공간을 지도가 모두 차지한다. */
+.map-area {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 8px 12px;
+}
+
+.map-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 화면 폭과 높이 중 작은 쪽에 맞춰 지도 크기가 정해진다. */
+.korea-map {
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+  max-height: calc(100vh - 130px);
+  max-height: calc(100dvh - 130px);
+}
+
+.region {
+  fill: #c9c9c9;
+  stroke: #fff;
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: fill 0.15s;
+}
+
+.region:hover {
+  fill: #8a8a8a;
+}
+
+.region-outline {
+  fill: none;
+  stroke: #222;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.hover-name {
+  min-height: 1.5em;
+  margin-top: 4px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.map-message {
+  color: #777;
+}
+
+.footer {
+  padding: 8px 12px 12px;
+  text-align: center;
+  font-size: 0.7rem;
+  color: #999;
+}

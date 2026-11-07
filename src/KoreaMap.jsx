@@ -1,0 +1,89 @@
+import { useEffect, useMemo, useState } from 'react'
+import * as d3 from 'd3'
+
+// SVG 도화지의 기준 크기. 실제 화면에서는 CSS로 늘었다 줄었다 한다.
+const WIDTH = 600
+const HEIGHT = 800
+
+// 지도 파일은 다각형 꼭짓점이 반시계 방향으로 저장돼 있는데,
+// d3는 시계 방향을 "안쪽"으로 본다. 그래서 꼭짓점 순서를 뒤집어 준다.
+function rewind(feature) {
+  const g = feature.geometry
+  const flip = (polygon) => polygon.map((ring) => [...ring].reverse())
+  const coordinates =
+    g.type === 'Polygon' ? flip(g.coordinates) : g.coordinates.map(flip)
+  return { ...feature, geometry: { ...g, coordinates } }
+}
+
+// 화면에 보여줄 이름. 이름이 겹치는 지역(예: 고성군)은 시도를 앞에 붙인다.
+function makeLabels(features) {
+  const count = d3.rollup(features, (v) => v.length, (f) => f.properties.name)
+  const labels = new Map()
+  for (const f of features) {
+    const { id, name, sido } = f.properties
+    labels.set(id, count.get(name) > 1 ? `${sido} ${name}` : name)
+  }
+  return labels
+}
+
+export default function KoreaMap() {
+  const [features, setFeatures] = useState(null)
+  const [error, setError] = useState(null)
+  const [hoveredId, setHoveredId] = useState(null)
+
+  // 1) 처음 한 번 지도 파일을 불러온다.
+  useEffect(() => {
+    fetch('/korea-sigun.json')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
+      .then((geo) => setFeatures(geo.features.map(rewind)))
+      .catch((e) => setError(e.message))
+  }, [])
+
+  // 2) 위도·경도를 화면 좌표로 바꾸는 "펜"(path)을 만든다.
+  const { path, labels } = useMemo(() => {
+    if (!features) return {}
+    const collection = { type: 'FeatureCollection', features }
+    const projection = d3.geoMercator().fitSize([WIDTH, HEIGHT], collection)
+    return { path: d3.geoPath(projection), labels: makeLabels(features) }
+  }, [features])
+
+  if (error) return <p className="map-message">지도를 불러오지 못했어요 ({error})</p>
+  if (!features) return <p className="map-message">지도를 불러오는 중…</p>
+
+  const hovered = features.find((f) => f.properties.id === hoveredId)
+
+  return (
+    <div className="map-wrap">
+      <svg
+        className="korea-map"
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        role="img"
+        aria-label="대한민국 시·군 지도"
+        onMouseLeave={() => setHoveredId(null)}
+      >
+        <g>
+          {features.map((f) => (
+            <path
+              key={f.properties.id}
+              className="region"
+              d={path(f)}
+              onMouseEnter={() => setHoveredId(f.properties.id)}
+            >
+              <title>{labels.get(f.properties.id)}</title>
+            </path>
+          ))}
+        </g>
+
+        {/* 강조된 지역의 테두리를 맨 위에 한 번 더 그려서 이웃에 가려지지 않게 한다. */}
+        {hovered && <path className="region-outline" d={path(hovered)} />}
+      </svg>
+
+      <div className="hover-name" aria-live="polite">
+        {hovered ? labels.get(hoveredId) : ' '}
+      </div>
+    </div>
+  )
+}
