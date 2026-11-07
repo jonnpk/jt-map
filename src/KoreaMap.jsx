@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import * as d3 from 'd3'
+import { STATUS_BY_KEY, statusOf } from './visitStatus.js'
 
 // SVG 도화지의 기준 크기. 실제 화면에서는 CSS로 늘었다 줄었다 한다.
 const WIDTH = 600
@@ -26,7 +27,7 @@ function makeLabels(features) {
   return labels
 }
 
-export default function KoreaMap() {
+export default function KoreaMap({ statusMap, onLoad }) {
   const [features, setFeatures] = useState(null)
   const [error, setError] = useState(null)
   const [hoveredId, setHoveredId] = useState(null)
@@ -38,8 +39,13 @@ export default function KoreaMap() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         return res.json()
       })
-      .then((geo) => setFeatures(geo.features.map(rewind)))
+      .then((geo) => {
+        const list = geo.features.map(rewind)
+        setFeatures(list)
+        onLoad?.(list.map((f) => f.properties.id))
+      })
       .catch((e) => setError(e.message))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // 2) 위도·경도를 화면 좌표로 바꾸는 "펜"(path)을 만든다.
@@ -65,16 +71,21 @@ export default function KoreaMap() {
         onMouseLeave={() => setHoveredId(null)}
       >
         <g>
-          {features.map((f) => (
-            <path
-              key={f.properties.id}
-              className="region"
-              d={path(f)}
-              onMouseEnter={() => setHoveredId(f.properties.id)}
-            >
-              <title>{labels.get(f.properties.id)}</title>
-            </path>
-          ))}
+          {features.map((f) => {
+            const { id } = f.properties
+            const status = STATUS_BY_KEY[statusOf(statusMap, id)]
+            return (
+              <path
+                key={id}
+                className="region"
+                d={path(f)}
+                fill={status.color}
+                onMouseEnter={() => setHoveredId(id)}
+              >
+                <title>{`${labels.get(id)} · ${status.label}`}</title>
+              </path>
+            )
+          })}
         </g>
 
         {/* 강조된 지역의 테두리를 맨 위에 한 번 더 그려서 이웃에 가려지지 않게 한다. */}
@@ -82,7 +93,9 @@ export default function KoreaMap() {
       </svg>
 
       <div className="hover-name" aria-live="polite">
-        {hovered ? labels.get(hoveredId) : ' '}
+        {hovered
+          ? `${labels.get(hoveredId)} · ${STATUS_BY_KEY[statusOf(statusMap, hoveredId)].label}`
+          : ' '}
       </div>
     </div>
   )

@@ -26,6 +26,52 @@ body {
   text-align: center;
 }
 
+.legend-block {
+  margin-top: 8px;
+}
+
+.stat {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.stat strong {
+  font-size: 1.15rem;
+}
+
+.stat-percent {
+  color: #777;
+  font-size: 0.85rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: #444;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.legend-count {
+  color: #888;
+}
+
 .header h1 {
   margin: 0;
   font-size: 1.25rem;
@@ -53,21 +99,20 @@ body {
   width: 100%;
   max-width: 600px;
   height: auto;
-  max-height: calc(100vh - 130px);
-  max-height: calc(100dvh - 130px);
+  max-height: calc(100vh - 190px);
+  max-height: calc(100dvh - 190px);
 }
 
 .region {
-  fill: #c9c9c9;
   stroke: #fff;
   stroke-width: 0.6;
   stroke-linejoin: round;
   cursor: pointer;
-  transition: fill 0.15s;
+  transition: filter 0.15s;
 }
 
 .region:hover {
-  fill: #8a8a8a;
+  filter: brightness(0.85);
 }
 
 .region-outline {
