@@ -1,18 +1,29 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import KoreaMap from './KoreaMap.jsx'
 import Legend from './Legend.jsx'
-import visits from './data/visits.json' // 임시 데이터 (4단계에서 Supabase로 바뀜)
+import { supabase } from './supabase.js'
 import { makeStatusMap } from './visitStatus.js'
 
 export default function App() {
-  const statusMap = useMemo(() => makeStatusMap(visits), [])
+  const [visits, setVisits] = useState(null) // DB에서 받은 방문 기록
+  const [error, setError] = useState(null)
   const [regionIds, setRegionIds] = useState(null) // 지도에 있는 모든 지역 id
+
+  useEffect(() => {
+    supabase
+      .from('visits')
+      .select('id:region_id, rating')
+      .then(({ data, error }) => (error ? setError(error.message) : setVisits(data)))
+  }, [])
+
+  const statusMap = useMemo(() => makeStatusMap(visits ?? []), [visits])
 
   return (
     <div className="app">
       <header className="header">
         <h1>국내여행 지도</h1>
-        {regionIds && (
+        {error && <p className="map-message">방문 기록을 불러오지 못했어요 ({error})</p>}
+        {visits && regionIds && (
           <Legend regionIds={regionIds} statusMap={statusMap} />
         )}
       </header>
