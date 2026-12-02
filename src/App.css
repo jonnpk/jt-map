@@ -189,6 +189,7 @@ body {
 
 .admin-panel button[aria-pressed='true'] {
   border-color: #222;
+  color: inherit;
   opacity: 1;
   font-weight: 700;
 }
@@ -199,8 +200,13 @@ body {
   gap: 6px;
 }
 
-.admin-logout {
+.admin-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin-left: auto;
+  color: #888;
+  font-size: 0.8rem;
 }
 
 .admin-message {
