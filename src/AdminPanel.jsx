@@ -86,7 +86,7 @@ export default function AdminPanel({ selected, statusMap, onSaved }) {
           </div>
         </>
       ) : (
-        <span>지도에서 지역을 클릭하세요</span>
+        <span>지도에서 지역을 고르세요</span>
       )}
       <span className="admin-account">
         {session.user.email}

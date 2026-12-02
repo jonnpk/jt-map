@@ -101,6 +101,7 @@ body {
   height: auto;
   max-height: calc(100vh - 190px);
   max-height: calc(100dvh - 190px);
+  touch-action: manipulation; /* 두 번 탭 확대는 막고, 두 손가락 확대는 그대로 */
 }
 
 .region {
@@ -109,10 +110,15 @@ body {
   stroke-linejoin: round;
   cursor: pointer;
   transition: filter 0.15s;
+  -webkit-tap-highlight-color: transparent; /* 탭할 때 번쩍이는 회색 상자 없애기 */
 }
 
-.region:hover {
-  filter: brightness(0.85);
+/* 마우스가 있는 기기(PC)에서만 호버 효과를 쓴다.
+   휴대폰에서는 탭한 뒤에도 어두운 색이 계속 남아 있는 문제가 있어서 뺀다. */
+@media (hover: hover) {
+  .region:hover {
+    filter: brightness(0.85);
+  }
 }
 
 .region-outline {
@@ -135,7 +141,7 @@ body {
 }
 
 .footer {
-  padding: 8px 12px 12px;
+  padding: 8px 12px max(12px, env(safe-area-inset-bottom));
   text-align: center;
   font-size: 0.7rem;
   color: #999;
@@ -154,9 +160,15 @@ body {
   justify-content: center;
   align-items: center;
   gap: 8px;
+  width: calc(100% - 24px);
   max-width: 600px;
   margin: 12px auto 0;
   padding: 10px 12px;
+  /* 지도를 아래로 내려도 패널이 화면 맨 위에 붙어 있게 한다. */
+  position: sticky;
+  top: 8px;
+  z-index: 1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   border: 1px solid #ddd;
   border-radius: 8px;
   background: #fff;
@@ -213,4 +225,61 @@ body {
   flex-basis: 100%;
   margin: 0;
   color: #555;
+}
+
+/* ---- 휴대폰 화면 (폭 600px 이하) ---- */
+@media (max-width: 600px) {
+  .header {
+    padding: 12px 12px 0;
+  }
+
+  .header h1 {
+    font-size: 1.1rem;
+  }
+
+  .legend {
+    gap: 4px 10px;
+  }
+
+  .map-area {
+    padding: 4px 8px;
+  }
+
+  /* 헤더가 조금 작아진 만큼 지도를 더 크게 */
+  .korea-map {
+    max-height: calc(100vh - 170px);
+    max-height: calc(100dvh - 170px);
+  }
+
+  .admin-panel {
+    width: calc(100% - 16px);
+  }
+
+  /* 아이폰은 글자가 16px보다 작은 입력칸을 누르면 화면을 확대해 버려서 16px로 맞춘다. */
+  .admin-panel input {
+    flex: 1 1 100%;
+    font-size: 16px;
+    padding: 8px 10px;
+  }
+
+  /* 손가락으로 누르기 쉽게 버튼을 키운다. */
+  .admin-panel button {
+    min-height: 40px;
+  }
+
+  .admin-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .admin-buttons button {
+    justify-content: center;
+  }
+
+  .admin-account {
+    flex-basis: 100%;
+    justify-content: center;
+    margin-left: 0;
+  }
 }
