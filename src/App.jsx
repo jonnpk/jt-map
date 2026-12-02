@@ -2,17 +2,18 @@ import { useEffect, useMemo, useState } from 'react'
 import KoreaMap from './KoreaMap.jsx'
 import Legend from './Legend.jsx'
 import AdminPanel from './AdminPanel.jsx'
-import { supabase } from './supabase.js'
+import { supabase, supabaseConfigError } from './supabase.js'
 import { makeStatusMap } from './visitStatus.js'
 
 // admin = true 이면 /admin 화면: 지역을 클릭해서 상태를 고칠 수 있다.
 export default function App({ admin = false }) {
   const [visits, setVisits] = useState(null) // DB에서 받은 방문 기록
-  const [error, setError] = useState(null)
+  const [error, setError] = useState(supabaseConfigError)
   const [regionIds, setRegionIds] = useState(null) // 지도에 있는 모든 지역 id
   const [selected, setSelected] = useState(null) // 관리자가 고른 지역 { id, label }
 
   useEffect(() => {
+    if (!supabase) return
     supabase
       .from('visits')
       .select('id:region_id, rating')
@@ -34,10 +35,12 @@ export default function App({ admin = false }) {
         {visits && regionIds && (
           <Legend regionIds={regionIds} statusMap={statusMap} />
         )}
-        {admin && visits && (
-          <AdminPanel selected={selected} statusMap={statusMap} onSaved={updateVisit} />
-        )}
       </header>
+
+      {/* 관리자 패널은 헤더 밖에 둬서, 휴대폰에서 지도를 내려도 화면 위에 붙어 있게 한다. */}
+      {admin && visits && (
+        <AdminPanel selected={selected} statusMap={statusMap} onSaved={updateVisit} />
+      )}
 
       <main className="map-area">
         <KoreaMap

@@ -27,6 +27,9 @@ function makeLabels(features) {
   return labels
 }
 
+// 진짜 마우스일 때만 true. 휴대폰 탭이 흉내 내는 "가짜 마우스 이동"에 강조가 꺼지지 않게 한다.
+const isMouse = (e) => e.pointerType === 'mouse'
+
 // onSelect가 있으면(관리자 화면) 지역을 클릭·키보드로 고를 수 있다.
 export default function KoreaMap({ statusMap, onLoad, onSelect, selectedId }) {
   const [features, setFeatures] = useState(null)
@@ -64,6 +67,13 @@ export default function KoreaMap({ statusMap, onLoad, onSelect, selectedId }) {
   const selected = features.find((f) => f.properties.id === selectedId)
   const select = (id) => onSelect?.({ id, label: labels.get(id) })
 
+  // 휴대폰에는 "마우스 올리기"가 없어서, 탭하면 그 지역을 강조하고 이름을 보여준다.
+  // 지도 바깥(바다)을 탭하면 강조를 지운다.
+  const tap = (id) => {
+    setHoveredId(id)
+    select(id)
+  }
+
   return (
     <div className="map-wrap">
       <svg
@@ -71,7 +81,8 @@ export default function KoreaMap({ statusMap, onLoad, onSelect, selectedId }) {
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
         aria-label="대한민국 시·군 지도"
-        onMouseLeave={() => setHoveredId(null)}
+        onPointerLeave={(e) => isMouse(e) && setHoveredId(null)}
+        onClick={(e) => e.target === e.currentTarget && setHoveredId(null)}
       >
         <g>
           {features.map((f) => {
@@ -83,11 +94,11 @@ export default function KoreaMap({ statusMap, onLoad, onSelect, selectedId }) {
                 className="region"
                 d={path(f)}
                 fill={status.color}
-                onMouseEnter={() => setHoveredId(id)}
+                onPointerEnter={(e) => isMouse(e) && setHoveredId(id)}
+                onClick={() => tap(id)}
                 {...(onSelect && {
                   tabIndex: 0,
                   role: 'button',
-                  onClick: () => select(id),
                   onKeyDown: (e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
@@ -104,7 +115,9 @@ export default function KoreaMap({ statusMap, onLoad, onSelect, selectedId }) {
 
         {/* 강조된 지역의 테두리를 맨 위에 한 번 더 그려서 이웃에 가려지지 않게 한다. */}
         {selected && <path className="region-outline region-selected" d={path(selected)} />}
-        {hovered && <path className="region-outline" d={path(hovered)} />}
+        {hovered && hoveredId !== selectedId && (
+          <path className="region-outline" d={path(hovered)} />
+        )}
       </svg>
 
       <div className="hover-name" aria-live="polite">
