@@ -6,7 +6,7 @@ create table if not exists public.visits (
   rating smallint not null check (rating between 1 and 3)  -- 1=하, 2=중, 3=상
 );
 
--- RLS: 누구나 조회만 가능. 수정 규칙은 5단계(관리자)에서 추가한다.
+-- RLS: 누구나 조회만 가능. 수정 규칙은 admin-policies.sql 에 있다.
 alter table public.visits enable row level security;
 
 drop policy if exists "누구나 조회" on public.visits;

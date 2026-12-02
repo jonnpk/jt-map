@@ -140,3 +140,71 @@ body {
   font-size: 0.7rem;
   color: #999;
 }
+
+/* 관리자가 고른 지역: 호버 테두리와 구분되게 주황색 */
+.region-selected {
+  stroke: #e8590c;
+  stroke-width: 2;
+}
+
+/* ---- /admin 패널 ---- */
+.admin-panel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  max-width: 600px;
+  margin: 12px auto 0;
+  padding: 10px 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 0.9rem;
+}
+
+.admin-panel input {
+  padding: 6px 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.admin-panel button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-panel button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.admin-panel button[aria-pressed='true'] {
+  border-color: #222;
+  opacity: 1;
+  font-weight: 700;
+}
+
+.admin-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-logout {
+  margin-left: auto;
+}
+
+.admin-message {
+  flex-basis: 100%;
+  margin: 0;
+  color: #555;
+}

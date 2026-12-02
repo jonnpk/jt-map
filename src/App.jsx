@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import KoreaMap from './KoreaMap.jsx'
 import Legend from './Legend.jsx'
+import AdminPanel from './AdminPanel.jsx'
 import { supabase } from './supabase.js'
 import { makeStatusMap } from './visitStatus.js'
 
-export default function App() {
+// admin = true 이면 /admin 화면: 지역을 클릭해서 상태를 고칠 수 있다.
+export default function App({ admin = false }) {
   const [visits, setVisits] = useState(null) // DB에서 받은 방문 기록
   const [error, setError] = useState(null)
   const [regionIds, setRegionIds] = useState(null) // 지도에 있는 모든 지역 id
+  const [selected, setSelected] = useState(null) // 관리자가 고른 지역 { id, label }
 
   useEffect(() => {
     supabase
@@ -15,6 +18,11 @@ export default function App() {
       .select('id:region_id, rating')
       .then(({ data, error }) => (error ? setError(error.message) : setVisits(data)))
   }, [])
+
+  // 저장에 성공하면 화면의 목록도 바로 고친다. rating이 없으면 = 안 가봄 = 목록에서 뺀다.
+  function updateVisit(id, rating) {
+    setVisits((list) => [...list.filter((v) => v.id !== id), ...(rating ? [{ id, rating }] : [])])
+  }
 
   const statusMap = useMemo(() => makeStatusMap(visits ?? []), [visits])
 
@@ -26,10 +34,18 @@ export default function App() {
         {visits && regionIds && (
           <Legend regionIds={regionIds} statusMap={statusMap} />
         )}
+        {admin && visits && (
+          <AdminPanel selected={selected} statusMap={statusMap} onSaved={updateVisit} />
+        )}
       </header>
 
       <main className="map-area">
-        <KoreaMap statusMap={statusMap} onLoad={setRegionIds} />
+        <KoreaMap
+          statusMap={statusMap}
+          onLoad={setRegionIds}
+          onSelect={admin ? setSelected : undefined}
+          selectedId={selected?.id}
+        />
       </main>
 
       <footer className="footer">

@@ -8,7 +8,8 @@ export const STATUSES = [
   { key: 'high', label: '만족도 상', color: '#104281' },
 ]
 
-// 데이터의 rating 숫자(1·2·3) → 상태 이름
+// 상태 이름 ↔ 데이터의 rating 숫자(1·2·3). 'none'은 DB에 줄이 없는 상태라 숫자가 없다.
+export const KEY_TO_RATING = { low: 1, mid: 2, high: 3 }
 const RATING_TO_KEY = { 1: 'low', 2: 'mid', 3: 'high' }
 
 export const STATUS_BY_KEY = Object.fromEntries(STATUSES.map((s) => [s.key, s]))

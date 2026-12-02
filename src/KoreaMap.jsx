@@ -27,7 +27,8 @@ function makeLabels(features) {
   return labels
 }
 
-export default function KoreaMap({ statusMap, onLoad }) {
+// onSelect가 있으면(관리자 화면) 지역을 클릭·키보드로 고를 수 있다.
+export default function KoreaMap({ statusMap, onLoad, onSelect, selectedId }) {
   const [features, setFeatures] = useState(null)
   const [error, setError] = useState(null)
   const [hoveredId, setHoveredId] = useState(null)
@@ -60,6 +61,8 @@ export default function KoreaMap({ statusMap, onLoad }) {
   if (!features) return <p className="map-message">지도를 불러오는 중…</p>
 
   const hovered = features.find((f) => f.properties.id === hoveredId)
+  const selected = features.find((f) => f.properties.id === selectedId)
+  const select = (id) => onSelect?.({ id, label: labels.get(id) })
 
   return (
     <div className="map-wrap">
@@ -81,6 +84,17 @@ export default function KoreaMap({ statusMap, onLoad }) {
                 d={path(f)}
                 fill={status.color}
                 onMouseEnter={() => setHoveredId(id)}
+                {...(onSelect && {
+                  tabIndex: 0,
+                  role: 'button',
+                  onClick: () => select(id),
+                  onKeyDown: (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      select(id)
+                    }
+                  },
+                })}
               >
                 <title>{`${labels.get(id)} · ${status.label}`}</title>
               </path>
@@ -89,6 +103,7 @@ export default function KoreaMap({ statusMap, onLoad }) {
         </g>
 
         {/* 강조된 지역의 테두리를 맨 위에 한 번 더 그려서 이웃에 가려지지 않게 한다. */}
+        {selected && <path className="region-outline region-selected" d={path(selected)} />}
         {hovered && <path className="region-outline" d={path(hovered)} />}
       </svg>
 
