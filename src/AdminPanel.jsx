@@ -15,6 +15,9 @@ export default function AdminPanel({ selected, statusMap, onSaved }) {
     return () => data.subscription.unsubscribe()
   }, [])
 
+  // 다른 지역을 고르면 이전 지역의 "저장됨" 안내는 지운다.
+  useEffect(() => setMessage(''), [selected?.id])
+
   async function login(e) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
@@ -24,7 +27,12 @@ export default function AdminPanel({ selected, statusMap, onSaved }) {
       password: form.get('password'),
     })
     setBusy(false)
-    setMessage(error ? `로그인 실패: ${error.message}` : '')
+    if (!error) return setMessage('')
+    setMessage(
+      error.code === 'invalid_credentials'
+        ? '로그인 실패: 이메일 또는 비밀번호가 맞지 않아요.'
+        : `로그인 실패: ${error.message}`,
+    )
   }
 
   async function save(key) {
@@ -80,7 +88,10 @@ export default function AdminPanel({ selected, statusMap, onSaved }) {
       ) : (
         <span>지도에서 지역을 클릭하세요</span>
       )}
-      <button className="admin-logout" onClick={() => supabase.auth.signOut()}>로그아웃</button>
+      <span className="admin-account">
+        {session.user.email}
+        <button onClick={() => supabase.auth.signOut()}>로그아웃</button>
+      </span>
       {message && <p className="admin-message" role="status">{message}</p>}
     </div>
   )
