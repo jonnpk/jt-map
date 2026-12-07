@@ -1,11 +1,22 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { KEY_TO_RATING, STATUSES, STATUS_BY_KEY, statusOf } from './visitStatus.js'
+import AdminPlaces from './AdminPlaces.jsx'
 
 // /admin 화면의 편집 패널 (PC: 오른쪽 아래 카드, 휴대폰: 아래쪽에 붙은 판).
-// 로그인 전엔 로그인 폼, 로그인 후엔 지역 고르기 + 상태 버튼.
+// 로그인 전엔 로그인 폼, 로그인 후엔 지역 고르기 + 상태 버튼 + 인상적인 장소.
 // 실제로 "누가 고칠 수 있는지"는 여기가 아니라 Supabase RLS 규칙이 정한다.
-export default function AdminPanel({ selected, regions, onSelect, statusMap, onSaved }) {
+// ref: 휴대폰에서 이 판이 화면 아래를 얼마나 가리는지 App이 재려고 붙인다.
+export default function AdminPanel({
+  selected,
+  regions,
+  onSelect,
+  statusMap,
+  onSaved,
+  places,
+  onPlacesChange,
+  ref,
+}) {
   const [session, setSession] = useState(undefined) // undefined = 아직 확인 중
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,7 +66,7 @@ export default function AdminPanel({ selected, regions, onSelect, statusMap, onS
 
   if (!session) {
     return (
-      <form className="admin-panel" onSubmit={login}>
+      <form ref={ref} className="admin-panel" onSubmit={login}>
         <strong>관리자 로그인</strong>
         <input name="email" type="email" placeholder="이메일" aria-label="이메일" autoComplete="username" required />
         <input name="password" type="password" placeholder="비밀번호" aria-label="비밀번호" autoComplete="current-password" required />
@@ -77,7 +88,7 @@ export default function AdminPanel({ selected, regions, onSelect, statusMap, onS
   }
 
   return (
-    <div className="admin-panel">
+    <div ref={ref} className="admin-panel">
       <input
         className="admin-search"
         list="region-names"
@@ -106,6 +117,7 @@ export default function AdminPanel({ selected, regions, onSelect, statusMap, onS
               </button>
             ))}
           </div>
+          <AdminPlaces region={selected} places={places} onChange={onPlacesChange} />
         </>
       ) : (
         <span className="admin-hint">지도에서 지역을 고르세요</span>

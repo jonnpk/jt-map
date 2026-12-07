@@ -45,7 +45,7 @@
   - 원리: 화면에 격자를 깔고 칸마다 어느 시·군 안인지 판정해서 점을 찍는다 (`src/dotGrid.js`)
 - 지도 데이터: `public/korea-sigun.json`
   - vuski/admdongkor `ver20260701` 행정동 GeoJSON을 위 규칙대로 합쳐서(mapshaper dissolve) 만든다.
-- 데이터 저장과 로그인: Supabase
+- 데이터 저장과 로그인: Supabase (표: `visits` 방문 기록, `places` 인상적인 장소. SQL은 `supabase/`)
 - 배포: Vercel (https://jt-map.vercel.app). 환경 변수 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY는 Vercel 프로젝트 설정에 있다.
 
 ## 진행 단계
@@ -55,7 +55,7 @@
 - [x] 4. Supabase 연결: 임시 데이터를 DB로 옮기기
 - [x] 5. 관리자 페이지(/admin): 로그인 후 지역별 방문 여부·만족도 편집
 - [x] 6. Vercel 배포 + 모바일 대응 (https://jt-map.vercel.app, main에 합쳐지면 자동 배포)
-- [ ] 7. 인상적인 장소 기능 (부수 기능): 지역별 장소 등록, PC 툴팁 / 모바일 바텀시트
+- [x] 7. 인상적인 장소 기능 (부수 기능): 지역별 장소 등록, PC 툴팁(클릭하면 링크 카드) / 모바일 바텀시트. DB 표는 `supabase/places.sql`
 - [ ] 8. 디벨롭: 인스타 공유용 이미지, 링크 미리보기(OG) 이미지 등
 
 ## 작업 방식

@@ -1,11 +1,14 @@
 import { STATUS_BY_KEY } from './visitStatus.js'
+import PlaceList from './PlaceList.jsx'
 
-// 휴대폰에서 지역을 탭하면 아래에서 올라오는 시트.
-// (7단계에서 이 안에 "인상적인 장소" 목록이 들어올 예정)
-export default function RegionSheet({ region, statusKey, onClose }) {
+// 지역을 골랐을 때 나오는 정보 판: 이름, 방문 상태, 인상적인 장소.
+// - 휴대폰(card = false): 아래에서 올라오는 시트
+// - PC(card = true): 클릭하면 오른쪽 아래에 떠 있는 카드 (툴팁과 달리 링크를 누를 수 있다)
+// ref: 화면 아래를 얼마나 가리는지 App이 재려고 붙인다.
+export default function RegionSheet({ region, statusKey, places, card = false, onClose, ref }) {
   const status = STATUS_BY_KEY[statusKey]
   return (
-    <section className="sheet" aria-label={`${region.label} 정보`}>
+    <section ref={ref} className={card ? 'sheet sheet-card' : 'sheet'} aria-label={`${region.label} 정보`}>
       <div className="sheet-handle" />
       <div className="sheet-head">
         <div>
@@ -24,6 +27,12 @@ export default function RegionSheet({ region, statusKey, onClose }) {
         </span>
         {status.label}
       </p>
+      {places?.length > 0 && (
+        <div className="sheet-places">
+          <h3 className="places-title">인상적인 장소</h3>
+          <PlaceList places={places} links />
+        </div>
+      )}
     </section>
   )
 }

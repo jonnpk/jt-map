@@ -5,10 +5,23 @@ import RegionSheet from './RegionSheet.jsx'
 import AdminPanel from './AdminPanel.jsx'
 import { supabase, supabaseConfigError } from './supabase.js'
 import { makeStatusMap, statusOf } from './visitStatus.js'
+import { groupByRegion } from './places.js'
 
-// 시트·관리자 판이 화면 아래를 차지하는 높이 (지도를 그만큼 피해서 밀어 올린다)
-const SHEET_HEIGHT = 190
-const ADMIN_HEIGHT_MOBILE = 300
+const NO_PLACES = []
+
+// 화면 아래에 붙은 판(시트·관리자 판)의 높이를 잰다. 장소 개수에 따라 높이가 달라지기 때문.
+// 지도는 이 높이만큼 피해서, 고른 지역이 판에 가려지지 않게 위로 밀려 올라간다.
+function useHeight() {
+  const [el, setEl] = useState(null)
+  const [height, setHeight] = useState(0)
+  useEffect(() => {
+    if (!el) return setHeight(0)
+    const ro = new ResizeObserver(() => setHeight(el.offsetHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [el])
+  return [setEl, height]
+}
 
 // 마우스가 없는 기기(휴대폰·태블릿)인지: 이런 기기에서는 툴팁 대신 아래 시트를 쓴다.
 function useTouchDevice() {
@@ -26,10 +39,12 @@ function useTouchDevice() {
 // admin = true 이면 /admin 화면: 지역을 골라서 상태를 고칠 수 있다.
 export default function App({ admin = false }) {
   const [visits, setVisits] = useState(null) // DB에서 받은 방문 기록
+  const [places, setPlaces] = useState([]) // DB에서 받은 인상적인 장소 (전체)
   const [error, setError] = useState(supabaseConfigError)
   const [regions, setRegions] = useState(null) // 지도에 있는 모든 지역 정보
   const [picked, setPicked] = useState(null) // 탭(휴대폰)하거나 관리자가 고른 지역
   const touch = useTouchDevice()
+  const [bottomRef, bottomHeight] = useHeight()
 
   useEffect(() => {
     if (!supabase) return
@@ -37,6 +52,13 @@ export default function App({ admin = false }) {
       .from('visits')
       .select('id:region_id, rating')
       .then(({ data, error }) => (error ? setError(error.message) : setVisits(data)))
+    // 장소는 부수 기능이라, 불러오지 못해도(예: 아직 places 표를 안 만듦) 지도는 그대로 보여준다.
+    supabase
+      .from('places')
+      .select('id, region_id, name, category, naver_url, created_at')
+      .then(({ data, error }) =>
+        error ? console.warn('장소를 불러오지 못했어요:', error.message) : setPlaces(data),
+      )
   }, [])
 
   // 저장에 성공하면 화면의 목록도 바로 고친다. rating이 없으면 = 안 가봄 = 목록에서 뺀다.
@@ -45,13 +67,16 @@ export default function App({ admin = false }) {
   }
 
   const statusMap = useMemo(() => makeStatusMap(visits ?? []), [visits])
+  const placesByRegion = useMemo(() => groupByRegion(places), [places])
+  const placesOf = (id) => placesByRegion.get(id) ?? NO_PLACES
   const regionIds = useMemo(() => regions?.map((r) => r.id), [regions])
   const ready = visits && regions
 
-  // PC 일반 화면에서는 툴팁으로 충분하니 클릭해도 아무것도 고르지 않는다.
-  const canPick = admin || touch
-  const showSheet = !admin && touch && picked
-  const avoidBottom = showSheet ? SHEET_HEIGHT : admin && touch ? ADMIN_HEIGHT_MOBILE : 0
+  // 지역을 클릭/탭하면 고른다.
+  // - 휴대폰: 아래 시트 / PC: 오른쪽 아래 카드 (툴팁은 마우스를 따라다녀서 링크를 누를 수 없으니까)
+  // - 관리자 화면: 편집 판
+  const showSheet = !admin && picked
+  const avoidBottom = touch ? bottomHeight : 0
 
   const visited = ready ? regionIds.filter((id) => statusOf(statusMap, id) !== 'none').length : 0
 
@@ -60,8 +85,9 @@ export default function App({ admin = false }) {
       <KoreaMap
         statusMap={statusMap}
         onLoad={setRegions}
-        onPick={canPick ? setPicked : undefined}
-        pickedId={canPick ? picked?.id : undefined}
+        placesByRegion={placesByRegion}
+        onPick={setPicked}
+        pickedId={picked?.id}
         avoidBottom={avoidBottom}
         ariaLabel={
           ready
@@ -78,7 +104,10 @@ export default function App({ admin = false }) {
         <RegionSheet
           region={picked}
           statusKey={statusOf(statusMap, picked.id)}
+          places={placesOf(picked.id)}
+          card={!touch}
           onClose={() => setPicked(null)}
+          ref={touch ? bottomRef : undefined}
         />
       )}
 
@@ -89,6 +118,9 @@ export default function App({ admin = false }) {
           onSelect={setPicked}
           statusMap={statusMap}
           onSaved={updateVisit}
+          places={picked ? placesOf(picked.id) : NO_PLACES}
+          onPlacesChange={setPlaces}
+          ref={touch ? bottomRef : undefined}
         />
       )}
 
