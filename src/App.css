@@ -1,3 +1,31 @@
+/* ───────── 글꼴: 갈무리 (무료 한글 픽셀 폰트, SIL OFL 1.1 — src/fonts/OFL-Galmuri.md) ───────── */
+@font-face {
+  font-family: 'Galmuri11';
+  src: url('./fonts/Galmuri11.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Galmuri11';
+  src: url('./fonts/Galmuri11-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* ───────── 색 (src/visitStatus.js 와 같은 값) ───────── */
+:root {
+  --bg: #050605;
+  --panel: rgba(5, 6, 5, 0.84);
+  --line: #1a1d19;
+  --text: #e4ebd8;
+  --muted: rgba(228, 235, 216, 0.55);
+  --high: #c8ff00;
+  --mid: #7fb21c;
+  --low: #527018;
+  --none: #262a25;
+  --glow: 0 0 6px var(--high);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -10,207 +38,542 @@ body,
 }
 
 body {
-  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  background: #f7f7f5;
-  color: #222;
+  font-family: 'Galmuri11', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden; /* 지도가 화면 전체라 페이지 스크롤은 없다 */
+  -webkit-font-smoothing: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
 }
 
 .app {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
+  position: fixed;
+  inset: 0;
 }
 
-.header {
-  padding: 16px 20px 0;
-  text-align: center;
+/* ───────── 도트 전광판 (화면 전체) ───────── */
+.board {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
 }
 
-.legend-block {
-  margin-top: 8px;
+.board-layer {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.25s ease;
 }
 
-.stat {
-  margin: 0;
-  font-size: 1rem;
+.board-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  touch-action: manipulation; /* 두 번 탭 확대는 막고, 두 손가락 확대는 그대로 */
+  -webkit-tap-highlight-color: transparent;
 }
 
-.stat strong {
-  font-size: 1.15rem;
-}
-
-.stat-percent {
-  color: #777;
-  font-size: 0.85rem;
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 14px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.8rem;
-  color: #444;
-}
-
-.legend li {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-}
-
-.legend-count {
-  color: #888;
-}
-
-.header h1 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-/* 지도가 주인공: 남은 공간을 지도가 모두 차지한다. */
-.map-area {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 8px 12px;
-}
-
-.map-wrap {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-/* 화면 폭과 높이 중 작은 쪽에 맞춰 지도 크기가 정해진다. */
-.korea-map {
-  width: 100%;
-  max-width: 600px;
-  height: auto;
-  max-height: calc(100vh - 190px);
-  max-height: calc(100dvh - 190px);
-}
-
-.region {
-  stroke: #fff;
-  stroke-width: 0.6;
-  stroke-linejoin: round;
-  cursor: pointer;
-  transition: filter 0.15s;
-}
-
-.region:hover {
-  filter: brightness(0.85);
-}
-
-.region-outline {
-  fill: none;
-  stroke: #222;
-  stroke-width: 1.5;
-  stroke-linejoin: round;
+.inset-label {
+  position: absolute;
+  font-size: 10px;
+  color: var(--muted);
   pointer-events: none;
 }
 
-.hover-name {
-  min-height: 1.5em;
-  margin-top: 4px;
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
 .map-message {
-  color: #777;
-}
-
-.footer {
-  padding: 8px 12px 12px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
   text-align: center;
-  font-size: 0.7rem;
-  color: #999;
 }
 
-/* 관리자가 고른 지역: 호버 테두리와 구분되게 주황색 */
-.region-selected {
-  stroke: #e8590c;
-  stroke-width: 2;
+.map-message.error {
+  top: auto;
+  bottom: 64px;
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  z-index: 5;
 }
 
-/* ---- /admin 패널 ---- */
-.admin-panel {
+/* 커서 옆 툴팁 (PC) */
+.tooltip {
+  position: fixed;
+  z-index: 10;
+  padding: 7px 11px 6px;
+  border: 2px solid var(--text);
+  background: var(--bg);
+  box-shadow: 4px 4px 0 var(--high);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tooltip b {
+  color: var(--high);
+}
+
+.tooltip-sub {
+  color: var(--muted);
+}
+
+/* ───────── 상태 점 (범례·시트·관리자 버튼에 공통) ───────── */
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.dot-high {
+  background: var(--high);
+  box-shadow: var(--glow);
+}
+.dot-mid {
+  background: var(--mid);
+}
+.dot-low {
+  background: var(--low);
+}
+.dot-none {
+  background: var(--none);
+}
+.dot-empty {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--none);
+}
+
+/* ───────── 떠 있는 정보 카드 (PC) ───────── */
+.hud-top {
+  position: absolute;
+  z-index: 3;
+  left: 48px;
+  top: 48px;
+  width: 330px;
+  padding: 24px 26px 26px;
+  border: 1px solid var(--none);
+  background: var(--panel);
+}
+
+.hud-brand {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.logo {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.logo i {
+  color: var(--high);
+  font-style: normal;
+}
+
+.hud-sub {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.hud-stat {
+  margin: 28px 0 0;
+  line-height: 1;
+}
+
+.hud-big {
+  font-size: 66px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-of {
+  color: var(--muted);
+  font-size: 22px;
+}
+
+.hud-pct-inline {
+  display: none;
+}
+
+.hud-pct {
+  margin: 10px 0 14px;
+  font-size: 14px;
+}
+
+.hud-pct b {
+  color: var(--high);
+}
+
+/* 게임 체력바처럼 칸으로 나눈 진행 바 */
+.hp {
+  display: flex;
+  gap: 2px;
+}
+.hp i {
+  flex: 1;
+  height: 10px;
+}
+.hp-high {
+  background: var(--high);
+}
+.hp-mid {
+  background: var(--mid);
+}
+.hp-low {
+  background: var(--low);
+}
+.hp-none {
+  background: var(--none);
+}
+
+.hud-legend {
+  position: absolute;
+  z-index: 3;
+  left: 48px;
+  bottom: 48px;
+  width: 220px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.hud-legend ul {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.hud-legend li {
+  display: flex;
   align-items: center;
   gap: 8px;
-  max-width: 600px;
-  margin: 12px auto 0;
-  padding: 10px 12px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  background: #fff;
-  font-size: 0.9rem;
+}
+
+.legend-short {
+  display: none;
+}
+
+.legend-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.credit {
+  position: absolute;
+  z-index: 3;
+  right: 24px;
+  bottom: 18px;
+  font-size: 10px;
+  color: rgba(228, 235, 216, 0.32);
+  pointer-events: none;
+}
+
+/* ───────── 휴대폰: 지역을 탭하면 아래에서 올라오는 시트 ───────── */
+.sheet {
+  position: fixed;
+  z-index: 8;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 190px;
+  padding: 10px 20px max(22px, env(safe-area-inset-bottom));
+  border-top: 2px solid var(--high);
+  background: #0a0c0a;
+  box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.6);
+  animation: sheet-up 0.22s ease-out;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.sheet-handle {
+  width: 36px;
+  height: 4px;
+  margin: 0 auto 16px;
+  background: var(--none);
+}
+
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.sheet-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.sheet-sub {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sheet-close {
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.sheet-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 0;
+  font-size: 15px;
+}
+
+.sheet-status .level {
+  display: flex;
+  gap: 6px;
+}
+
+.sheet-status .dot {
+  width: 12px;
+  height: 12px;
+}
+
+.status-high {
+  color: var(--high);
+}
+.status-mid {
+  color: var(--mid);
+}
+.status-low {
+  color: #8fae4a; /* 글자로 쓸 때는 '하' 색이 어두워서 조금 밝게 */
+}
+.status-none {
+  color: var(--muted);
+}
+
+/* ───────── /admin 편집 패널 ───────── */
+.admin-panel {
+  position: fixed;
+  z-index: 6;
+  right: 24px;
+  bottom: 48px;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--none);
+  background: var(--panel);
+  font-size: 13px;
 }
 
 .admin-panel input {
-  padding: 6px 8px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  font: inherit;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--none);
+  background: var(--bg);
+  outline: none;
+}
+
+.admin-panel input:focus {
+  border-color: var(--high);
 }
 
 .admin-panel button {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
   padding: 6px 10px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  background: #fff;
-  font: inherit;
+  border: 1px solid var(--none);
+  background: var(--bg);
   cursor: pointer;
+}
+
+.admin-panel button:hover:not(:disabled) {
+  border-color: var(--text);
 }
 
 .admin-panel button:disabled {
   cursor: default;
-  opacity: 0.6;
+  opacity: 0.5;
 }
 
 .admin-panel button[aria-pressed='true'] {
-  border-color: #222;
-  color: inherit;
+  border-color: var(--high);
+  color: var(--high);
   opacity: 1;
-  font-weight: 700;
+}
+
+.admin-region {
+  font-size: 18px;
+}
+
+.admin-hint {
+  color: var(--muted);
 }
 
 .admin-buttons {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
 
 .admin-account {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin-left: auto;
-  color: #888;
-  font-size: 0.8rem;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.admin-account button {
+  min-height: 28px;
+  padding: 2px 8px;
 }
 
 .admin-message {
-  flex-basis: 100%;
   margin: 0;
-  color: #555;
+  color: var(--high);
+}
+
+/* ───────── 휴대폰 화면 (폭 700px 미만) ───────── */
+@media (max-width: 699px) {
+  /* 위쪽: 로고 + 숫자 한 줄, 그 아래 진행 바 */
+  .hud-top {
+    left: 0;
+    right: 0;
+    top: 0;
+    width: auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    padding: 16px 18px 18px;
+    border: 0;
+    background: linear-gradient(var(--bg) 75%, rgba(5, 6, 5, 0));
+    pointer-events: none;
+  }
+
+  .logo {
+    font-size: 16px;
+  }
+
+  .hud-sub,
+  .hud-pct {
+    display: none;
+  }
+
+  .hud-stat {
+    margin: 0;
+  }
+
+  .hud-big {
+    font-size: 30px;
+  }
+
+  .hud-of,
+  .hud-pct-inline {
+    font-size: 13px;
+  }
+
+  .hud-pct-inline {
+    display: inline;
+    color: var(--high);
+  }
+
+  .hp {
+    grid-column: 1 / -1;
+    margin-top: 10px;
+  }
+
+  .hp i {
+    height: 7px;
+  }
+
+  /* 아래쪽: 범례 한 줄 + 출처 */
+  .hud-legend {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    padding: 12px 18px 30px;
+    border: 0;
+    background: linear-gradient(rgba(5, 6, 5, 0), var(--bg) 30%);
+    pointer-events: none;
+  }
+
+  .hud-legend ul {
+    flex-direction: row;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+
+  .hud-legend li {
+    gap: 5px;
+  }
+
+  .legend-long {
+    display: none;
+  }
+
+  .legend-short {
+    display: inline;
+  }
+
+  .legend-count {
+    margin-left: 0;
+  }
+
+  .hud-legend .dot {
+    width: 8px;
+    height: 8px;
+  }
+
+  .credit {
+    left: 0;
+    right: 0;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    text-align: center;
+    font-size: 9px;
+  }
+
+  /* 관리자 판: 아래쪽에 붙인다 */
+  .admin-panel {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 2px solid var(--high);
+    background: #0a0c0a;
+  }
+
+  /* 아이폰은 글자가 16px보다 작은 입력칸을 누르면 화면을 확대해 버려서 16px로 맞춘다. */
+  .admin-panel input {
+    font-size: 16px;
+  }
+
+  .admin-panel button {
+    min-height: 40px;
+  }
 }

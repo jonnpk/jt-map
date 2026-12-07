@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { KEY_TO_RATING, STATUSES, STATUS_BY_KEY, statusOf } from './visitStatus.js'
 
-// /admin 화면 위쪽 패널: 로그인 전엔 로그인 폼, 로그인 후엔 고른 지역의 상태 버튼.
+// /admin 화면의 편집 패널 (PC: 오른쪽 아래 카드, 휴대폰: 아래쪽에 붙은 판).
+// 로그인 전엔 로그인 폼, 로그인 후엔 지역 고르기 + 상태 버튼.
 // 실제로 "누가 고칠 수 있는지"는 여기가 아니라 Supabase RLS 규칙이 정한다.
-export default function AdminPanel({ selected, statusMap, onSaved }) {
+export default function AdminPanel({ selected, regions, onSelect, statusMap, onSaved }) {
   const [session, setSession] = useState(undefined) // undefined = 아직 확인 중
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -66,11 +67,32 @@ export default function AdminPanel({ selected, statusMap, onSaved }) {
 
   const current = selected && statusOf(statusMap, selected.id)
 
+  // 이름으로 지역 고르기: 지도에서 누르기 어려운 작은 도시(과천, 군포 등)도 쉽게 고를 수 있다.
+  function pickByName(e) {
+    const found = regions?.find((r) => r.label === e.target.value.trim())
+    if (found) {
+      onSelect(found)
+      e.target.value = ''
+    }
+  }
+
   return (
     <div className="admin-panel">
+      <input
+        className="admin-search"
+        list="region-names"
+        placeholder="지역 이름으로 찾기"
+        aria-label="지역 이름으로 찾기"
+        onChange={pickByName}
+      />
+      <datalist id="region-names">
+        {regions?.map((r) => (
+          <option key={r.id} value={r.label} />
+        ))}
+      </datalist>
       {selected ? (
         <>
-          <strong>{selected.label}</strong>
+          <strong className="admin-region">{selected.label}</strong>
           <div className="admin-buttons">
             {STATUSES.map((s) => (
               <button
@@ -79,14 +101,14 @@ export default function AdminPanel({ selected, statusMap, onSaved }) {
                 disabled={busy || s.key === current}
                 onClick={() => save(s.key)}
               >
-                <span className="swatch" style={{ background: s.color }} />
+                <span className={`dot dot-${s.key}`} />
                 {s.label}
               </button>
             ))}
           </div>
         </>
       ) : (
-        <span>지도에서 지역을 클릭하세요</span>
+        <span className="admin-hint">지도에서 지역을 고르세요</span>
       )}
       <span className="admin-account">
         {session.user.email}
