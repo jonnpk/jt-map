@@ -1,40 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
-import * as d3 from 'd3'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { buildGrid, drawBase, drawOverlay, regionAt } from './dotGrid.js'
+import { makeRegions, rewind } from './regions.js'
 import { STATUS_BY_KEY, statusOf } from './visitStatus.js'
 
-// SVG 도화지의 기준 크기. 실제 화면에서는 CSS로 늘었다 줄었다 한다.
-const WIDTH = 600
-const HEIGHT = 800
-
-// 지도 파일은 다각형 꼭짓점이 반시계 방향으로 저장돼 있는데,
-// d3는 시계 방향을 "안쪽"으로 본다. 그래서 꼭짓점 순서를 뒤집어 준다.
-function rewind(feature) {
-  const g = feature.geometry
-  const flip = (polygon) => polygon.map((ring) => [...ring].reverse())
-  const coordinates =
-    g.type === 'Polygon' ? flip(g.coordinates) : g.coordinates.map(flip)
-  return { ...feature, geometry: { ...g, coordinates } }
-}
-
-// 화면에 보여줄 이름. 이름이 겹치는 지역(예: 고성군)은 시도를 앞에 붙인다.
-function makeLabels(features) {
-  const count = d3.rollup(features, (v) => v.length, (f) => f.properties.name)
-  const labels = new Map()
-  for (const f of features) {
-    const { id, name, sido } = f.properties
-    labels.set(id, count.get(name) > 1 ? `${sido} ${name}` : name)
-  }
-  return labels
-}
-
-// 진짜 마우스일 때만 true. 휴대폰 탭이 흉내 내는 "가짜 마우스 이동"에 강조가 꺼지지 않게 한다.
-const isMouse = (e) => e.pointerType === 'mouse'
-
-// onSelect가 있으면(관리자 화면) 지역을 클릭·키보드로 고를 수 있다.
-export default function KoreaMap({ statusMap, onLoad, onSelect, selectedId }) {
+// 화면 전체를 덮는 도트 전광판 지도.
+// - PC: 마우스를 올리면 그 지역에 흰 고리 + 커서 옆 툴팁
+// - 클릭/탭: onPick(지역 정보) 를 불러 준다 (휴대폰 시트, 관리자 편집에 쓴다)
+// - avoidBottom: 아래에서 올라온 시트가 고른 지역을 가리면 지도를 그만큼 위로 밀어 올린다
+export default function KoreaMap({ statusMap, onLoad, onPick, pickedId, avoidBottom = 0, ariaLabel }) {
+  const boardRef = useRef(null)
+  const baseRef = useRef(null)
+  const overlayRef = useRef(null)
   const [features, setFeatures] = useState(null)
   const [error, setError] = useState(null)
-  const [hoveredId, setHoveredId] = useState(null)
+  const [size, setSize] = useState(null) // { w, h }
+  const [hover, setHover] = useState(null) // { index, x, y }
 
   // 1) 처음 한 번 지도 파일을 불러온다.
   useEffect(() => {
@@ -46,85 +26,123 @@ export default function KoreaMap({ statusMap, onLoad, onSelect, selectedId }) {
       .then((geo) => {
         const list = geo.features.map(rewind)
         setFeatures(list)
-        onLoad?.(list.map((f) => f.properties.id))
+        onLoad?.(makeRegions(list))
       })
       .catch((e) => setError(e.message))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // 2) 위도·경도를 화면 좌표로 바꾸는 "펜"(path)을 만든다.
-  const { path, labels } = useMemo(() => {
-    if (!features) return {}
-    const collection = { type: 'FeatureCollection', features }
-    const projection = d3.geoMercator().fitSize([WIDTH, HEIGHT], collection)
-    return { path: d3.geoPath(projection), labels: makeLabels(features) }
-  }, [features])
+  // 2) 화면 크기를 지켜보다가 바뀌면 다시 그린다.
+  useLayoutEffect(() => {
+    const el = boardRef.current
+    if (!el) return
+    let timer
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight })
+    measure()
+    const ro = new ResizeObserver(() => {
+      clearTimeout(timer)
+      timer = setTimeout(measure, 120) // 창 크기를 끄는 동안 너무 자주 다시 계산하지 않게
+    })
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+      clearTimeout(timer)
+    }
+  }, [])
 
-  if (error) return <p className="map-message">지도를 불러오지 못했어요 ({error})</p>
-  if (!features) return <p className="map-message">지도를 불러오는 중…</p>
+  const regions = useMemo(() => (features ? makeRegions(features) : null), [features])
+  const grid = useMemo(
+    () => (features && size?.w && size?.h ? buildGrid(features, size.w, size.h) : null),
+    [features, size],
+  )
+  const indexOf = useMemo(() => new Map(regions?.map((r, i) => [r.id, i]) ?? []), [regions])
+  const pickedIndex = pickedId ? (indexOf.get(pickedId) ?? -1) : -1
 
-  const hovered = features.find((f) => f.properties.id === hoveredId)
-  const selected = features.find((f) => f.properties.id === selectedId)
-  const select = (id) => onSelect?.({ id, label: labels.get(id) })
+  // 3) 바탕 그림 (점 수만 개) — 격자나 방문 기록이 바뀔 때만
+  useEffect(() => {
+    if (grid) drawBase(baseRef.current, grid, features, statusMap)
+  }, [grid, features, statusMap])
 
-  // 휴대폰에는 "마우스 올리기"가 없어서, 탭하면 그 지역을 강조하고 이름을 보여준다.
-  // 지도 바깥(바다)을 탭하면 강조를 지운다.
-  const tap = (id) => {
-    setHoveredId(id)
-    select(id)
+  // 4) 고리 덧그리기 — 마우스/선택이 바뀔 때마다 (가벼움)
+  useEffect(() => {
+    if (!grid) return
+    drawOverlay(overlayRef.current, grid, [
+      { index: hover && hover.index !== pickedIndex ? hover.index : -1, strong: false },
+      { index: pickedIndex, strong: true },
+    ])
+  }, [grid, hover, pickedIndex])
+
+  // 화면 좌표 → 격자 좌표 (지도가 위로 밀려 올라가 있어도 맞게)
+  const local = (e) => {
+    const box = overlayRef.current.getBoundingClientRect()
+    return [e.clientX - box.left, e.clientY - box.top]
   }
 
+  function handleMove(e) {
+    if (e.pointerType !== 'mouse' || !grid) return // 휴대폰 탭이 흉내 내는 "가짜 마우스"는 무시
+    const [x, y] = local(e)
+    const index = regionAt(grid, x, y, 2)
+    setHover(index >= 0 ? { index, x: e.clientX, y: e.clientY } : null)
+  }
+
+  function handleClick(e) {
+    if (!grid) return
+    const [x, y] = local(e)
+    const index = regionAt(grid, x, y, e.pointerType === 'mouse' ? 2 : 3)
+    onPick?.(index >= 0 ? regions[index] : null)
+  }
+
+  // 시트가 고른 지역을 가리면 지도를 위로 밀어 올린다.
+  let shift = 0
+  if (grid && pickedIndex >= 0 && avoidBottom > 0) {
+    const limit = grid.h - avoidBottom - 28
+    const [, cy] = grid.centroids[pickedIndex]
+    shift = Math.max(0, cy - limit)
+  }
+
+  const hovered = hover && regions[hover.index]
+
   return (
-    <div className="map-wrap">
-      <svg
-        className="korea-map"
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        role="img"
-        aria-label="대한민국 시·군 지도"
-        onPointerLeave={(e) => isMouse(e) && setHoveredId(null)}
-        onClick={(e) => e.target === e.currentTarget && setHoveredId(null)}
-      >
-        <g>
-          {features.map((f) => {
-            const { id } = f.properties
-            const status = STATUS_BY_KEY[statusOf(statusMap, id)]
-            return (
-              <path
-                key={id}
-                className="region"
-                d={path(f)}
-                fill={status.color}
-                onPointerEnter={(e) => isMouse(e) && setHoveredId(id)}
-                onClick={() => tap(id)}
-                {...(onSelect && {
-                  tabIndex: 0,
-                  role: 'button',
-                  onKeyDown: (e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault()
-                      select(id)
-                    }
-                  },
-                })}
-              >
-                <title>{`${labels.get(id)} · ${status.label}`}</title>
-              </path>
-            )
-          })}
-        </g>
-
-        {/* 강조된 지역의 테두리를 맨 위에 한 번 더 그려서 이웃에 가려지지 않게 한다. */}
-        {selected && <path className="region-outline region-selected" d={path(selected)} />}
-        {hovered && hoveredId !== selectedId && (
-          <path className="region-outline" d={path(hovered)} />
+    <div className="board" ref={boardRef}>
+      {error && <p className="map-message">지도를 불러오지 못했어요 ({error})</p>}
+      {!error && !grid && <p className="map-message">지도를 불러오는 중…</p>}
+      <div className="board-layer" style={{ transform: `translateY(${-shift}px)` }}>
+        <canvas ref={baseRef} className="board-canvas" aria-hidden="true" />
+        <canvas
+          ref={overlayRef}
+          className="board-canvas board-touch"
+          role="img"
+          aria-label={ariaLabel}
+          style={{ cursor: hover ? 'pointer' : 'default' }}
+          onPointerMove={handleMove}
+          onPointerLeave={() => setHover(null)}
+          onClick={handleClick}
+        />
+        {grid && (
+          <>
+            <span className="inset-label" style={{ left: grid.inset.x + 6, top: grid.inset.y + 4 }}>
+              울릉도
+            </span>
+            <span className="inset-label" style={{ left: grid.dokdo[0] - 9, top: grid.dokdo[1] + 6 }}>
+              독도
+            </span>
+          </>
         )}
-      </svg>
-
-      <div className="hover-name" aria-live="polite">
-        {hovered
-          ? `${labels.get(hoveredId)} · ${STATUS_BY_KEY[statusOf(statusMap, hoveredId)].label}`
-          : ' '}
       </div>
+
+      {hovered && (
+        <div
+          className="tooltip"
+          style={{
+            left: Math.min(hover.x + 16, (size?.w ?? 0) - 240),
+            top: Math.min(hover.y + 16, (size?.h ?? 0) - 60),
+          }}
+        >
+          <b>{hovered.label}</b>
+          {hovered.sidoShort && <span className="tooltip-sub"> · {hovered.sidoShort}</span>}
+          <span className="tooltip-sub"> · {STATUS_BY_KEY[statusOf(statusMap, hovered.id)].label}</span>
+        </div>
+      )}
     </div>
   )
 }
