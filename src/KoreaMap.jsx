@@ -2,12 +2,23 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { buildGrid, drawBase, drawOverlay, regionAt } from './dotGrid.js'
 import { makeRegions, rewind } from './regions.js'
 import { STATUS_BY_KEY, statusOf } from './visitStatus.js'
+import PlaceList from './PlaceList.jsx'
+
+const TOOLTIP_MAX_PLACES = 5 // 툴팁에는 이만큼만 보여주고 나머지는 "외 N곳"
 
 // 화면 전체를 덮는 도트 전광판 지도.
-// - PC: 마우스를 올리면 그 지역에 흰 고리 + 커서 옆 툴팁
-// - 클릭/탭: onPick(지역 정보) 를 불러 준다 (휴대폰 시트, 관리자 편집에 쓴다)
+// - PC: 마우스를 올리면 그 지역에 흰 고리 + 커서 옆 툴팁 (이름, 상태, 인상적인 장소)
+// - 클릭/탭: onPick(지역 정보) 를 불러 준다 (휴대폰 시트, PC 카드, 관리자 편집에 쓴다)
 // - avoidBottom: 아래에서 올라온 시트가 고른 지역을 가리면 지도를 그만큼 위로 밀어 올린다
-export default function KoreaMap({ statusMap, onLoad, onPick, pickedId, avoidBottom = 0, ariaLabel }) {
+export default function KoreaMap({
+  statusMap,
+  placesByRegion,
+  onLoad,
+  onPick,
+  pickedId,
+  avoidBottom = 0,
+  ariaLabel,
+}) {
   const boardRef = useRef(null)
   const baseRef = useRef(null)
   const overlayRef = useRef(null)
@@ -100,7 +111,23 @@ export default function KoreaMap({ statusMap, onLoad, onPick, pickedId, avoidBot
     shift = Math.max(0, cy - limit)
   }
 
-  const hovered = hover && regions[hover.index]
+  // 이미 클릭해서 카드로 열어 둔 지역 위에서는 툴팁을 또 띄우지 않는다.
+  const hovered = hover && hover.index !== pickedIndex && regions[hover.index]
+  const hoveredPlaces = hovered ? (placesByRegion?.get(hovered.id) ?? []) : []
+
+  // 툴팁이 화면 밖으로 나가면 커서의 왼쪽/위쪽으로 뒤집는다.
+  let tipStyle
+  if (hovered) {
+    const lines = Math.min(hoveredPlaces.length, TOOLTIP_MAX_PLACES + 1)
+    const tipH = 44 + (lines ? 34 + lines * 21 : 0)
+    const flipX = hover.x + 16 + 300 > (size?.w ?? 0)
+    const flipY = hover.y + 16 + tipH > (size?.h ?? 0) - 8
+    tipStyle = {
+      left: hover.x,
+      top: hover.y,
+      transform: `translate(${flipX ? 'calc(-100% - 16px)' : '16px'}, ${flipY ? 'calc(-100% - 16px)' : '16px'})`,
+    }
+  }
 
   return (
     <div className="board" ref={boardRef}>
@@ -131,16 +158,20 @@ export default function KoreaMap({ statusMap, onLoad, onPick, pickedId, avoidBot
       </div>
 
       {hovered && (
-        <div
-          className="tooltip"
-          style={{
-            left: Math.min(hover.x + 16, (size?.w ?? 0) - 240),
-            top: Math.min(hover.y + 16, (size?.h ?? 0) - 60),
-          }}
-        >
-          <b>{hovered.label}</b>
-          {hovered.sidoShort && <span className="tooltip-sub"> · {hovered.sidoShort}</span>}
-          <span className="tooltip-sub"> · {STATUS_BY_KEY[statusOf(statusMap, hovered.id)].label}</span>
+        <div className="tooltip" style={tipStyle}>
+          <div className="tooltip-head">
+            <b>{hovered.label}</b>
+            {hovered.sidoShort && <span className="tooltip-sub"> · {hovered.sidoShort}</span>}
+            <span className="tooltip-sub"> · {STATUS_BY_KEY[statusOf(statusMap, hovered.id)].label}</span>
+          </div>
+          {hoveredPlaces.length > 0 && (
+            <>
+              <PlaceList places={hoveredPlaces} max={TOOLTIP_MAX_PLACES} />
+              {hoveredPlaces.some((p) => p.naver_url) && (
+                <p className="tooltip-hint">클릭하면 네이버 지도 링크</p>
+              )}
+            </>
+          )}
         </div>
       )}
     </div>

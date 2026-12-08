@@ -1,0 +1,37 @@
+// "인상적인 장소" 관련 공통 규칙 (분류 목록, 네이버 지도 링크 검사, 지역별로 묶기).
+
+// 분류 4가지. DB에도 이 한글 그대로 저장한다 (supabase/places.sql 의 check 규칙과 같아야 한다).
+export const CATEGORIES = ['유적지', '관광지', '식당', '카페']
+
+// 장소 목록 → "지역 id → 그 지역 장소들" 표. 먼저 등록한 장소가 위로 온다.
+export function groupByRegion(places) {
+  const map = new Map()
+  for (const p of places) {
+    if (!map.has(p.region_id)) map.set(p.region_id, [])
+    map.get(p.region_id).push(p)
+  }
+  for (const list of map.values()) list.sort((a, b) => a.created_at.localeCompare(b.created_at))
+  return map
+}
+
+// 네이버 지도 앱의 "공유 → 복사"는 이렇게 생긴 글을 통째로 준다:
+//   [네이버 지도]
+//   가게 이름
+//   주소
+//   https://naver.me/xxxx
+// 그래서 붙여넣은 글에서 https:// 주소만 골라낸다.
+// 돌려주는 값: 빈칸이면 null(링크 없음), 네이버 주소면 그 주소, 아니면 undefined(잘못된 링크).
+export function cleanNaverUrl(text) {
+  const raw = text.trim()
+  if (!raw) return null
+  const found = raw.match(/https:\/\/\S+/)
+  if (!found) return undefined
+  try {
+    const url = new URL(found[0])
+    const host = url.hostname
+    const isNaver = host === 'naver.me' || host === 'naver.com' || host.endsWith('.naver.com')
+    return isNaver ? url.href : undefined
+  } catch {
+    return undefined
+  }
+}
