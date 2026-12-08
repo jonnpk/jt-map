@@ -587,6 +587,50 @@ a.place-name:focus-visible {
   color: var(--high);
 }
 
+/* 관리자: 인스타 공유 이미지 (작은 미리보기를 누르면 저장/공유) */
+.share-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--none);
+}
+
+.share-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.admin-panel .share-buttons button {
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 6px 8px;
+  font-size: 12px;
+}
+
+.share-thumb {
+  display: block;
+  height: 96px;
+  background: var(--line);
+  image-rendering: auto;
+}
+
+.share-feed {
+  width: 77px; /* 4:5 */
+}
+
+.share-story {
+  width: 54px; /* 9:16 */
+}
+
+.share-message {
+  margin: 0;
+  color: var(--high);
+  font-size: 11px;
+  word-break: break-all;
+}
+
 /* 관리자: 인상적인 장소 편집 */
 .admin-places {
   display: flex;
@@ -814,5 +858,24 @@ a.place-name:focus-visible {
 
   .admin-panel button {
     min-height: 40px;
+  }
+
+  /* 공유 이미지: 지도를 너무 가리지 않게 작은 그림 + 글자를 옆으로 */
+  .admin-panel .share-buttons button {
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 6px 8px;
+  }
+
+  .share-thumb {
+    height: 44px;
+  }
+
+  .share-feed {
+    width: 35px;
+  }
+
+  .share-story {
+    width: 25px;
   }
 }

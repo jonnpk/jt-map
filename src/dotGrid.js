@@ -25,8 +25,9 @@ function makeLayout(w, h) {
 }
 
 // 격자 만들기: 칸마다 주인(지역 번호)을 정해 둔다. 화면 크기가 바뀔 때만 다시 계산한다.
-export function buildGrid(features, w, h) {
-  const L = makeLayout(w, h)
+// layout을 주면 그 자리·점 간격을 쓴다 (공유 이미지처럼 화면이 아닌 그림을 만들 때).
+export function buildGrid(features, w, h, layout = makeLayout(w, h)) {
+  const L = layout
   const { rect, cell } = L
   const ul = features.findIndex((f) => f.properties.id === ULLEUNG_ID)
   const main = { type: 'FeatureCollection', features: features.filter((_, i) => i !== ul) }
@@ -143,12 +144,18 @@ function fit(canvas, w, h) {
 // 바탕 그림: 바다 점 + 지역 점. 방문 기록이 바뀔 때만 다시 그린다.
 export function drawBase(canvas, grid, features, statusMap) {
   const { ctx, dpr } = fit(canvas, grid.w, grid.h)
+  paintDots(ctx, grid, features, statusMap, 6 * dpr)
+}
+
+// 점 찍기 (화면 지도와 공유 이미지가 함께 쓴다).
+// glowBlur: '상' 점의 빛번짐 크기. keyOf를 주면 방문 기록 대신 그 규칙으로 색을 고른다.
+export function paintDots(ctx, grid, features, statusMap, glowBlur, keyOf) {
   const { cell, cols, rows, owner, inset } = grid
   ctx.fillStyle = BOARD.bg
   ctx.fillRect(0, 0, grid.w, grid.h)
 
   // 같은 색끼리 모아서 한 번에 칠한다 (점이 수만 개라 이렇게 해야 빠르다).
-  const keys = features.map((f) => statusOf(statusMap, f.properties.id))
+  const keys = features.map((f) => (keyOf ? keyOf(f) : statusOf(statusMap, f.properties.id)))
   const batches = { sea: new Path2D(), none: new Path2D(), low: new Path2D(), mid: new Path2D(), high: new Path2D() }
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -169,16 +176,18 @@ export function drawBase(canvas, grid, features, statusMap) {
     if (key === BOARD.glow) {
       // 네온사인처럼 살짝 빛이 번지게
       ctx.shadowColor = color
-      ctx.shadowBlur = 6 * dpr
+      ctx.shadowBlur = glowBlur
     }
     ctx.fill(batches[key])
     ctx.shadowBlur = 0
   }
 
   // 울릉도·독도 상자 테두리 (점선)
+  // (공유 이미지처럼 점이 큰 그림에서는 선도 조금 굵게)
+  const line = Math.max(1, Math.round(cell / 7))
   ctx.strokeStyle = STATUS_BY_KEY.none.color
-  ctx.setLineDash([3, 3])
-  ctx.lineWidth = 1
+  ctx.setLineDash([3 * line, 3 * line])
+  ctx.lineWidth = line
   ctx.strokeRect(Math.round(inset.x) + 0.5, Math.round(inset.y) + 0.5, inset.w, inset.h)
   ctx.setLineDash([])
 }

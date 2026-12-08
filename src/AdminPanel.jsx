@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { KEY_TO_RATING, STATUSES, STATUS_BY_KEY, statusOf } from './visitStatus.js'
 import AdminPlaces from './AdminPlaces.jsx'
+import SharePanel from './SharePanel.jsx'
 
 // /admin 화면의 편집 패널 (PC: 오른쪽 아래 카드, 휴대폰: 아래쪽에 붙은 판).
 // 로그인 전엔 로그인 폼, 로그인 후엔 지역 고르기 + 상태 버튼 + 인상적인 장소.
@@ -120,7 +121,11 @@ export default function AdminPanel({
           <AdminPlaces region={selected} places={places} onChange={onPlacesChange} />
         </>
       ) : (
-        <span className="admin-hint">지도에서 지역을 고르세요</span>
+        <>
+          <span className="admin-hint">지도에서 지역을 고르세요</span>
+          {/* 지역을 고르지 않았을 때만: 지금 지도를 인스타용 이미지로 */}
+          <SharePanel statusMap={statusMap} />
+        </>
       )}
       <span className="admin-account">
         {session.user.email}
