@@ -10,41 +10,73 @@ import { BOARD, NONE_COLOR, STAR_VALUES, colorOf, glows, starsOf } from './visit
 const ULLEUNG_ID = '47940' // 울릉군: 본토와 멀어서 오른쪽 위 작은 상자(인셋)에 따로 그린다
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
+// 화면 폭 분기점 (App.css의 @media와 같은 값)
+//  - 700px 미만: 휴대폰 / 700 ~ 1,099px: 좁은 PC·태블릿 (작은 카드) / 1,100px 이상: PC
+export const MOBILE_MAX = 700
+export const MID_MAX = 1100
+
+// 왼쪽 위 정보 카드가 차지하는 폭 = 왼쪽 여백 + 카드 폭 (App.css의 .hud-top과 같은 값)
+const CARD_RIGHT = { mid: 24 + 260, pc: 48 + 330 }
+// 좁은 PC 화면에서 카드 아래 끝 (위 여백 + 카드 높이). 검색칸이 있으면 카드가 더 길다.
+const MID_CARD_BOTTOM = { search: 24 + 240, plain: 24 + 190 }
+const MID_LEGEND_SPACE = 180 // 좁은 PC 화면에서 왼쪽 아래 범례 카드 자리 (화면 아래에서부터)
+
 // 화면 크기에 따라 지도가 들어갈 자리와 점 간격을 정한다.
 // search: 휴대폰 위쪽에 검색칸 줄이 있으면(공개 화면) 그만큼 지도를 아래로 내린다.
 export function makeLayout(w, h, { search = false } = {}) {
-  const mobile = w < 700
+  const mobile = w < MOBILE_MAX
   if (mobile) {
     const top = search ? 136 : 84 // 위쪽 숫자 줄 (+ 검색칸)
     const bottom = 64 // 아래쪽 범례 줄
     const rect = { x: 10, y: top, w: w - 70, h: h - top - bottom }
     return { mobile, rect, cell: clamp(Math.round(rect.h / 104), 4, 6), insetSize: [80, 52] }
   }
-  // PC: 지도는 화면 높이를 꽉 채우고, 왼쪽에 떠 있는 카드 자리를 조금 비워 둔다.
-  const rect = { x: w * 0.27, y: 30, w: w * 0.5, h: h - 60 }
-  return { mobile, rect, cell: clamp(Math.round(rect.h / 105), 6, 9), insetSize: [150, 92] }
+  // PC: 지도가 왼쪽 위 정보 카드 밑으로 들어가지 않게 한다.
+  // 넓은 화면은 예전처럼 화면 폭의 27% 지점부터 그리고, 오른쪽 23%는 울릉도·독도 상자 자리로 남긴다.
+  const insetSize = [150, 92]
+  const midScreen = w < MID_MAX
+  const left = Math.max(w * 0.27, CARD_RIGHT[midScreen ? 'mid' : 'pc'] + 24)
+  const right = w - Math.max(w * 0.23, insetSize[0] + 48)
+  const beside = { rect: { x: left, y: 30, w: Math.max(120, right - left), h: h - 60 } }
+  if (!midScreen) return { mobile, ...beside, insetSize }
+
+  // 좁은 PC·태블릿: 자리 두 곳 중 지도가 더 크게 들어가는 쪽을 고른다 (buildGrid가 재 본다).
+  //  - beside: 카드 오른쪽 (가로로 긴 창)
+  //  - below : 카드 아래, 화면 폭 전체 (세로로 긴 창). 울릉도·독도 상자는 카드 오른쪽 빈자리로.
+  const top = MID_CARD_BOTTOM[search ? 'search' : 'plain'] + 20
+  const below = {
+    rect: { x: 24, y: top, w: w - 48, h: Math.max(120, h - top - MID_LEGEND_SPACE) },
+    inset: { x: w - insetSize[0] - 24, y: 24 },
+  }
+  return { mobile, candidates: [beside, below], insetSize }
 }
 
 // 격자 만들기: 칸마다 주인(지역 번호)을 정해 둔다. 화면 크기가 바뀔 때만 다시 계산한다.
 // layout을 주면 그 자리·점 간격을 쓴다 (공유 이미지처럼 화면이 아닌 그림을 만들 때).
 export function buildGrid(features, w, h, layout = makeLayout(w, h)) {
   const L = layout
-  const { rect, cell } = L
   const ul = features.findIndex((f) => f.properties.id === ULLEUNG_ID)
   const main = { type: 'FeatureCollection', features: features.filter((_, i) => i !== ul) }
 
-  // 위도·경도 → 화면 좌표로 바꾸는 "펜"
-  const projection = d3
-    .geoMercator()
-    .fitExtent([[rect.x, rect.y], [rect.x + rect.w, rect.y + rect.h]], main)
+  // 위도·경도 → 화면 좌표로 바꾸는 "펜". 자리(rect)에 지도가 꽉 차게 크기를 맞춘다.
+  const fit = (r) => d3.geoMercator().fitExtent([[r.x, r.y], [r.x + r.w, r.y + r.h]], main)
+  // 자리 후보가 여럿이면 지도가 가장 크게 그려지는 곳을 고른다
+  const spot = L.candidates
+    ? L.candidates.reduce((a, b) => (fit(b.rect).scale() > fit(a.rect).scale() ? b : a))
+    : L
+  const projection = fit(spot.rect)
   const path = d3.geoPath(projection)
+  const [[, top], [right, bottom]] = path.bounds(main)
+  // 점 간격: 정해 준 값이 없으면 실제로 그려진 지도 높이에 맞춘다 (지도가 작으면 점도 촘촘하게)
+  const cell = L.cell ?? clamp(Math.round((bottom - top) / 105), 5, 9)
 
-  // 울릉도·독도 상자: 본토 오른쪽 위
-  const [[, top], [right]] = path.bounds(main)
+  // 울릉도·독도 상자: 본토 오른쪽 위 (자리마다 따로 정해 둔 곳이 있으면 거기)
   const [iw, ih] = L.insetSize
   const inset = L.mobile
-    ? { x: w - iw - 10, y: rect.y + 8, w: iw, h: ih }
-    : { x: Math.min(right + 24, w - iw - 24), y: top + 60, w: iw, h: ih }
+    ? { x: w - iw - 10, y: spot.rect.y + 8, w: iw, h: ih }
+    : spot.inset
+      ? { ...spot.inset, w: iw, h: ih }
+      : { x: Math.min(right + 24, w - iw - 24), y: top + 60, w: iw, h: ih }
   const insetPath =
     ul >= 0
       ? d3.geoPath(
@@ -103,7 +135,7 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h)) {
   const cellsOf = features.map(() => [])
   owner.forEach((i, k) => i >= 0 && cellsOf[i].push(k))
 
-  return { ...L, w, h, cols, rows, owner, cellsOf, centroids, inset, dokdo }
+  return { ...L, rect: spot.rect, cell, w, h, cols, rows, owner, cellsOf, centroids, inset, dokdo }
 }
 
 // (x, y) 위치의 지역 번호. 바다 위라면 radius 칸 안에서 가장 가까운 지역을 "자석처럼" 잡는다.
