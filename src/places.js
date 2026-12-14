@@ -3,6 +3,24 @@
 // 분류 4가지. DB에도 이 한글 그대로 저장한다 (supabase/places.sql 의 check 규칙과 같아야 한다).
 export const CATEGORIES = ['유적지', '관광지', '식당', '카페']
 
+// 분류마다 꼬리표 색 (어두운 바탕 위 네온사인 색). 주황·호박색 계열은 쓰지 않는다.
+export const CATEGORY_COLORS = {
+  유적지: '#B79BFF', // 보라
+  관광지: '#4FD8FF', // 하늘
+  식당: '#FF6FAE', // 분홍
+  카페: '#5CFFB0', // 민트
+}
+
+// 한 쪽(페이지)에 보여주는 장소 수
+export const PLACES_PER_PAGE = 5
+
+// 분류별 개수: [['식당', 3], ['카페', 2], …] (많은 순, 0개는 뺀다)
+export function countByCategory(places) {
+  return CATEGORIES.map((c) => [c, places.filter((p) => p.category === c).length])
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1])
+}
+
 // 장소 목록 → "지역 id → 그 지역 장소들" 표. 먼저 등록한 장소가 위로 온다.
 export function groupByRegion(places) {
   const map = new Map()

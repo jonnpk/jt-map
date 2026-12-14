@@ -8,7 +8,6 @@ import {
   colorOf,
   glows,
   hpCells,
-  starText,
   summarize,
 } from './visitStatus.js'
 import { VISIT_RATE_LABEL } from './texts.js'
@@ -131,46 +130,11 @@ function dot(ctx, x, y, r, stars) {
   ctx.shadowBlur = 0
 }
 
-// 픽셀 별 (화면의 Stars.jsx와 같은 9×9 모양). fill: 0 / 0.5 / 1
-const STAR_PIXELS = [
-  '....#....',
-  '...###...',
-  '...###...',
-  '#########',
-  '.#######.',
-  '..#####..',
-  '..#####..',
-  '.###.###.',
-  '.##...##.',
-]
-function pixelStar(ctx, x0, y0, size, fill) {
-  const px = Math.max(1, Math.round(size / 9)) // 칸 크기를 정수로 해야 칸 사이에 틈이 안 생긴다
-  const x = Math.round(x0)
-  const y = Math.round(y0)
-  STAR_PIXELS.forEach((row, r) =>
-    [...row].forEach((c, k) => {
-      if (c !== '#') return
-      ctx.fillStyle = '#2E332C'
-      ctx.fillRect(x + k * px, y + r * px, px, px)
-      const lit = Math.max(0, Math.min(1, fill * 9 - k)) // 이 칸을 얼마나 칠할지 (반 개 별의 가운데 칸은 절반)
-      if (!lit) return
-      ctx.fillStyle = LIME
-      ctx.fillRect(x + k * px, y + r * px, Math.round(px * lit) || 1, px)
-    }),
-  )
-}
-
-function starRow(ctx, x, y, size, value) {
-  for (let i = 0; i < STAR_MAX; i++) {
-    pixelStar(ctx, x + i * (size + size / 4), y, size, Math.max(0, Math.min(1, value - i)))
-  }
-}
-
 // 인스타용(feed / story): 로고, 큰 숫자, 진행 바, 지도, 범례, 주소
 function drawStats(ctx, format, starMap, ids) {
   const L = LAYOUTS[format]
   const { w } = SHARE_FORMATS[format]
-  const { total, visited, none, percent, average } = summarize(starMap, ids)
+  const { total, visited, none, percent, byStars } = summarize(starMap, ids)
   const { x, y } = L.head
 
   logo(ctx, x, y, 44)
@@ -191,22 +155,21 @@ function drawStats(ctx, format, starMap, ids) {
   const barW = format === 'story' ? w - x * 2 : 340
   hpBar(ctx, x, py + 24, barW, 16, hpCells(starMap, ids, HP_CELLS))
 
-  // 범례 (오른쪽 아래 바다 자리): 별점 색 10칸, 평균 별점, 안 가봄
+  // 범례 (오른쪽 아래 바다 자리): 별점 색 10칸 + 칸마다 지역 수, 안 가봄
   const lx = L.legend.x
   const right = w - 64
   let ly = L.legend.y
   write(ctx, '별점', lx, ly, { size: 18, color: MUTED })
+  write(ctx, '0.5 → 5', right, ly, { size: 16, color: FAINT, align: 'right' })
   ly += 30
   const step = (right - lx - 16) / (STAR_VALUES.length - 1)
-  STAR_VALUES.forEach((s, i) => dot(ctx, lx + 8 + i * step, ly - 7, 7, s))
-  ly += 30
-  write(ctx, '0.5', lx, ly, { size: 16, color: MUTED })
-  write(ctx, '5', right, ly, { size: 16, color: MUTED, align: 'right' })
-  ly += 48
-  starRow(ctx, lx, ly - 18, 18, Math.round(average * 2) / 2)
-  write(ctx, '평균', lx + 120, ly, { size: 22, color: MUTED })
-  write(ctx, starText(average), right, ly, { size: 22, align: 'right' })
-  ly += 44
+  STAR_VALUES.forEach((s, i) => {
+    const cx = lx + 8 + i * step
+    dot(ctx, cx, ly - 7, 7, s)
+    const n = byStars[s]
+    write(ctx, String(n), cx, ly + 26, { size: 16, color: n ? TEXT : FAINT, align: 'center' })
+  })
+  ly += 82
   ctx.fillStyle = NONE_COLOR
   ctx.beginPath()
   ctx.arc(lx + 9, ly - 8, 9, 0, Math.PI * 2)

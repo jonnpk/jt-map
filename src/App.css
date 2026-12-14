@@ -356,7 +356,7 @@ input {
 .legend-scale {
   display: grid;
   grid-template-columns: auto 1fr auto;
-  align-items: center;
+  align-items: start;
   gap: 8px;
   font-size: 11px;
   color: var(--muted);
@@ -370,12 +370,33 @@ input {
 
 .legend-scale .legend-end {
   grid-row: 2;
+  line-height: 9px; /* 점 높이와 맞춰서 점 줄에 나란히 */
 }
 
 .legend-dots {
   grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr); /* 칸 폭을 똑같이: 숫자가 두 자리여도 점 간격이 고르게 */
+}
+
+/* 점 하나 + 그 아래 개수 */
+.legend-col {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-col em {
+  color: var(--text);
+  font-size: 10px;
+  font-style: normal;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-col em.is-zero {
+  color: rgba(228, 235, 216, 0.25);
 }
 
 .legend-dots .dot {
@@ -553,7 +574,7 @@ input {
   color: var(--muted);
 }
 
-/* ───────── 인상적인 장소 목록 (시트·카드·툴팁 공통) ───────── */
+/* ───────── 장소 목록 JONN's Pick (시트·카드·툴팁·관리자 공통) ───────── */
 .places {
   display: flex;
   flex-direction: column;
@@ -570,38 +591,108 @@ input {
   min-width: 0;
 }
 
-/* 분류 꼬리표: [식당] 처럼 네모 칸 */
+/* 분류 꼬리표: [식당] 처럼 네모 칸. 색(--tag)은 분류마다 다르다 (src/places.js 의 CATEGORY_COLORS) */
 .place-tag {
   flex: none;
   min-width: 4.4em; /* 2글자·3글자 분류의 폭을 맞춰서 장소 이름이 한 줄로 가지런하게 */
   padding: 2px 4px 1px;
-  border: 1px solid var(--low);
+  border: 1px solid color-mix(in srgb, var(--tag, var(--mid)) 55%, transparent);
   text-align: center;
-  color: #8fae4a;
+  color: var(--tag, var(--mid));
   font-size: 10px;
   line-height: 1.2;
 }
 
 .place-name {
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-a.place-name {
+/* 이름 전체가 링크. 이름이 길면 이름만 "…"으로 줄고 ↗는 늘 보인다 */
+.place-link {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   color: var(--text);
   text-decoration: none;
 }
 
 .place-go {
+  flex: none;
   margin-left: 6px;
   color: var(--high);
 }
 
-a.place-name:hover,
-a.place-name:focus-visible {
+.place-link:hover,
+.place-link:focus-visible {
   color: var(--high);
   outline: none;
+}
+
+/* 제목 옆 분류별 개수: ● 식당 3 ● 카페 2 */
+.cat-counts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-left: 10px;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0;
+  vertical-align: 1px;
+}
+
+.cat-count {
+  color: var(--tag);
+}
+
+.cat-count::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--tag);
+  vertical-align: 1px;
+}
+
+/* 5개씩 쪽 넘기기: ‹ 1 / 2 › */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pager button {
+  min-width: 32px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--none);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.pager button:hover:not(:disabled) {
+  border-color: var(--high);
+  color: var(--high);
+}
+
+.admin-panel .pager button {
+  min-height: 28px;
+  padding: 0 8px;
+}
+
+.pager button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .places-more {
@@ -613,6 +704,10 @@ a.place-name:focus-visible {
   margin-top: 18px;
   padding-top: 14px;
   border-top: 1px dashed var(--none);
+}
+
+.places-title b {
+  color: var(--high);
 }
 
 .places-title {
@@ -632,7 +727,7 @@ a.place-name:focus-visible {
   min-height: 36px;
 }
 
-.sheet a.place-name {
+.sheet .place-link {
   flex: 1;
   padding: 8px 0;
 }
@@ -859,7 +954,7 @@ a.place-name:focus-visible {
   word-break: break-all;
 }
 
-/* 관리자: 인상적인 장소 편집 */
+/* 관리자: 장소(JONN's Pick) 편집 */
 .admin-places {
   display: flex;
   flex-direction: column;
@@ -888,22 +983,15 @@ a.place-name:focus-visible {
   padding: 3px 0;
 }
 
-.admin-place-list li.editing .admin-place-name {
+.admin-place-list li.editing .admin-place-name,
+.admin-place-list li.editing .place-link {
   color: var(--high);
 }
 
 .admin-place-name {
+  display: flex;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.admin-place-name a {
-  margin-left: 6px;
-  color: var(--high);
-  text-decoration: none;
 }
 
 .admin-panel .admin-place-list button {
@@ -936,8 +1024,8 @@ a.place-name:focus-visible {
 }
 
 .admin-panel .admin-cats button[aria-checked='true'] {
-  border-color: var(--high);
-  color: var(--high);
+  border-color: var(--tag);
+  color: var(--tag);
 }
 
 .admin-form-buttons {
@@ -1099,7 +1187,7 @@ a.place-name:focus-visible {
   }
 
   .legend-dots {
-    gap: 4px;
+    column-gap: 2px;
   }
 
   .legend-dots .dot {
@@ -1120,8 +1208,16 @@ a.place-name:focus-visible {
     gap: 5px;
   }
 
-  .legend-avg .stars {
-    display: none;
+  .legend-scale .legend-end {
+    line-height: 7px;
+  }
+
+  .legend-col {
+    gap: 4px;
+  }
+
+  .legend-col em {
+    font-size: 9px;
   }
 
   .legend-count {

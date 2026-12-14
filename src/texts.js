@@ -3,3 +3,7 @@
 
 // 전국 시·군 중 몇 %를 가봤는지 옆에 붙는 이름. 예: '여정', '방문율', '발도장' (2026-12-14 '정복률' → '여정')
 export const VISIT_RATE_LABEL = '여정'
+
+// 지역마다 등록하는 "기억에 남는 장소" 목록의 제목 (예전 이름: 인상적인 장소)
+// 후보: "JONN's Pick", 'JONN의 발견', 'JONN 추천', '다시 갈 곳', 'JONN의 큐레이션'
+export const PLACES_TITLE = "JONN's Pick"
