@@ -9,20 +9,20 @@ const FORMATS = ['feed', 'story']
 //  - PC: PNG 파일로 내려받는다
 // 미리 만들어 두는 이유: 휴대폰 공유 창은 "누른 바로 그 순간"에만 열 수 있어서,
 // 누른 뒤에 그림을 만들기 시작하면 너무 늦다고 거절당하기 때문.
-export default function SharePanel({ statusMap }) {
+export default function SharePanel({ starMap }) {
   const [files, setFiles] = useState({}) // { feed: File, story: File }
   const [message, setMessage] = useState('')
 
   useEffect(() => {
     let cancelled = false
     setFiles({})
-    Promise.all(FORMATS.map((f) => shareImageFile(f, statusMap)))
+    Promise.all(FORMATS.map((f) => shareImageFile(f, starMap)))
       .then((list) => !cancelled && setFiles(Object.fromEntries(FORMATS.map((f, i) => [f, list[i]]))))
       .catch((e) => !cancelled && setMessage(`이미지를 만들지 못했어요: ${e.message}`))
     return () => {
       cancelled = true
     }
-  }, [statusMap])
+  }, [starMap])
 
   // 작은 미리보기 그림 주소 (화면에서 사라지면 정리)
   const [thumbs, setThumbs] = useState({})

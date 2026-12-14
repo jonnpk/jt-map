@@ -4,8 +4,9 @@ import Hud from './Hud.jsx'
 import RegionSheet from './RegionSheet.jsx'
 import AdminPanel from './AdminPanel.jsx'
 import DbNotice from './DbNotice.jsx'
+import RegionSearch from './RegionSearch.jsx'
 import { supabase, supabaseConfigError } from './supabase.js'
-import { makeStatusMap, statusOf } from './visitStatus.js'
+import { makeStarMap, starsOf } from './visitStatus.js'
 import { groupByRegion } from './places.js'
 
 const NO_PLACES = []
@@ -76,12 +77,12 @@ export default function App({ admin = false }) {
     return () => clearTimeout(timer)
   }, [])
 
-  // 저장에 성공하면 화면의 목록도 바로 고친다. rating이 없으면 = 안 가봄 = 목록에서 뺀다.
+  // 저장에 성공하면 화면의 목록도 바로 고친다. rating(별점)이 없으면 = 안 가봄 = 목록에서 뺀다.
   function updateVisit(id, rating) {
     setVisits((list) => [...list.filter((v) => v.id !== id), ...(rating ? [{ id, rating }] : [])])
   }
 
-  const statusMap = useMemo(() => makeStatusMap(visits ?? []), [visits])
+  const starMap = useMemo(() => makeStarMap(visits ?? []), [visits])
   const placesByRegion = useMemo(() => groupByRegion(places), [places])
   const placesOf = (id) => placesByRegion.get(id) ?? NO_PLACES
   const regionIds = useMemo(() => regions?.map((r) => r.id), [regions])
@@ -93,17 +94,18 @@ export default function App({ admin = false }) {
   const showSheet = !admin && picked
   const avoidBottom = touch ? bottomHeight : 0
 
-  const visited = ready ? regionIds.filter((id) => statusOf(statusMap, id) !== 'none').length : 0
+  const visited = ready ? regionIds.filter((id) => starsOf(starMap, id) > 0).length : 0
 
   return (
     <div className="app">
       <KoreaMap
-        statusMap={statusMap}
+        starMap={starMap}
         onLoad={setRegions}
         placesByRegion={placesByRegion}
         onPick={setPicked}
         pickedId={picked?.id}
         avoidBottom={avoidBottom}
+        searchBar={!admin}
         ariaLabel={
           ready
             ? `대한민국 시·군 방문 지도: 전국 ${regionIds.length}곳 중 ${visited}곳 방문`
@@ -111,7 +113,14 @@ export default function App({ admin = false }) {
         }
       />
 
-      <Hud regionIds={ready ? regionIds : null} statusMap={statusMap} />
+      <Hud
+        regionIds={ready ? regionIds : null}
+        starMap={starMap}
+        search={
+          // 공개 화면에만: 관리자 화면에는 편집 판 안에 따로 검색칸이 있다
+          !admin && ready && <RegionSearch regions={regions} starMap={starMap} onPick={setPicked} />
+        }
+      />
 
       {/* 방문 기록이 없는데 오류가 났거나 너무 오래 걸리면 안내. 늦게라도 도착하면 저절로 사라진다. */}
       {!visits && (error || slow) && <DbNotice admin={admin} />}
@@ -119,7 +128,7 @@ export default function App({ admin = false }) {
       {showSheet && (
         <RegionSheet
           region={picked}
-          statusKey={statusOf(statusMap, picked.id)}
+          stars={starsOf(starMap, picked.id)}
           places={placesOf(picked.id)}
           card={!touch}
           onClose={() => setPicked(null)}
@@ -132,7 +141,7 @@ export default function App({ admin = false }) {
           selected={picked}
           regions={regions}
           onSelect={setPicked}
-          statusMap={statusMap}
+          starMap={starMap}
           onSaved={updateVisit}
           places={picked ? placesOf(picked.id) : NO_PLACES}
           onPlacesChange={setPlaces}
