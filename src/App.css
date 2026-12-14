@@ -954,6 +954,68 @@ a.place-name:focus-visible {
   color: var(--high);
 }
 
+/* ───────── 좁은 PC·태블릿 (폭 700 ~ 1,099px): 카드를 작게 ─────────
+   카드 위치·폭을 바꾸면 src/dotGrid.js 의 CARD_RIGHT 도 같이 바꾼다 (지도가 카드 오른쪽부터 시작하게). */
+@media (min-width: 700px) and (max-width: 1099px) {
+  .hud-top {
+    left: 24px;
+    top: 24px;
+    width: 260px;
+    padding: 18px 20px 20px;
+  }
+
+  .logo {
+    font-size: 17px;
+  }
+
+  .hud-sub {
+    font-size: 11px;
+  }
+
+  .hud-stat {
+    margin-top: 18px;
+  }
+
+  .hud-big {
+    font-size: 44px;
+  }
+
+  .hud-of {
+    font-size: 17px;
+  }
+
+  .hud-pct {
+    margin: 8px 0 12px;
+    font-size: 13px;
+  }
+
+  .hp i {
+    height: 8px;
+  }
+
+  .search {
+    margin-top: 16px;
+  }
+
+  .hud-legend {
+    left: 24px;
+    bottom: 24px;
+    width: 200px;
+    padding: 14px 16px;
+  }
+
+  .hud-legend ul {
+    font-size: 12px;
+  }
+
+  .sheet-card {
+    right: 24px;
+    bottom: 24px;
+    width: 290px;
+    max-height: calc(100vh - 48px);
+  }
+}
+
 /* ───────── 휴대폰 화면 (폭 700px 미만) ───────── */
 @media (max-width: 699px) {
   /* 위쪽: 로고 + 숫자 한 줄, 그 아래 진행 바 */
