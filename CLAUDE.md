@@ -46,6 +46,7 @@
 - 지도 데이터: `public/korea-sigun.json`
   - vuski/admdongkor `ver20260701` 행정동 GeoJSON을 위 규칙대로 합쳐서(mapshaper dissolve) 만든다.
 - 데이터 저장과 로그인: Supabase (표: `visits` 방문 기록, `places` 인상적인 장소. SQL은 `supabase/`)
+- Supabase 무료 플랜은 7일쯤 안 쓰면 잠든다(일시정지). 막으려고 GitHub Actions가 6시간마다 방문 기록을 한 줄 읽는다 (`.github/workflows/keep-supabase-awake.yml`). 그래도 잠들면 화면에 안내 카드가 뜬다 (`src/DbNotice.jsx`).
 - 배포: Vercel (https://jt-map.vercel.app). 환경 변수 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY는 Vercel 프로젝트 설정에 있다.
 
 ## 진행 단계

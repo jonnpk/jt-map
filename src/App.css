@@ -95,12 +95,71 @@ input {
   text-align: center;
 }
 
-.map-message.error {
-  top: auto;
-  bottom: 64px;
-  transform: translateX(-50%);
-  width: calc(100% - 32px);
-  z-index: 5;
+/* 방문 기록을 못 불러왔을 때 지도 가운데 뜨는 안내 카드 (src/DbNotice.jsx) */
+.db-notice {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, calc(100% - 32px));
+  padding: 20px 22px 22px;
+  border: 1px solid var(--none);
+  border-top: 2px solid var(--high);
+  background: var(--panel);
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: keep-all; /* 한글 낱말 중간에서 줄이 안 끊기게 */
+}
+
+.db-notice p {
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+
+.db-notice .db-notice-title {
+  margin-bottom: 10px;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.db-notice b {
+  color: var(--high);
+  font-weight: 400;
+}
+
+.db-notice-admin {
+  padding-top: 8px;
+  border-top: 1px dashed var(--none);
+}
+
+.db-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.db-notice-actions button,
+.db-notice-actions a {
+  padding: 7px 12px;
+  border: 1px solid var(--none);
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.db-notice-actions button {
+  border-color: var(--high);
+  color: var(--high);
+}
+
+.db-notice-actions button:hover,
+.db-notice-actions a:hover {
+  background: var(--none);
 }
 
 /* 커서 옆 툴팁 (PC) */
