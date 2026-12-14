@@ -10,3 +10,6 @@ export const supabaseConfigError =
   !url || !key ? 'Supabase 주소/키가 설정되지 않았어요. 환경 변수를 확인해 주세요.' : null
 
 export const supabase = supabaseConfigError ? null : createClient(url, key)
+
+// 주소 맨 앞 이름(https://<이것>.supabase.co): 관리자 안내에서 대시보드로 바로 가는 링크에 쓴다.
+export const supabaseProjectRef = url ? (url.match(/^https:\/\/([^.]+)\.supabase\.co/)?.[1] ?? null) : null

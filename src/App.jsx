@@ -3,11 +3,16 @@ import KoreaMap from './KoreaMap.jsx'
 import Hud from './Hud.jsx'
 import RegionSheet from './RegionSheet.jsx'
 import AdminPanel from './AdminPanel.jsx'
+import DbNotice from './DbNotice.jsx'
 import { supabase, supabaseConfigError } from './supabase.js'
 import { makeStatusMap, statusOf } from './visitStatus.js'
 import { groupByRegion } from './places.js'
 
 const NO_PLACES = []
+
+// 방문 기록이 이 시간(밀리초) 안에 안 오면 안내 카드를 띄운다.
+// Supabase가 잠들어 있으면 오류가 바로 오지 않고 한참 기다리기만 할 때가 있어서다.
+const SLOW_MS = 8000
 
 // 화면 아래에 붙은 판(시트·관리자 판)의 높이를 잰다. 장소 개수에 따라 높이가 달라지기 때문.
 // 지도는 이 높이만큼 피해서, 고른 지역이 판에 가려지지 않게 위로 밀려 올라간다.
@@ -41,6 +46,7 @@ export default function App({ admin = false }) {
   const [visits, setVisits] = useState(null) // DB에서 받은 방문 기록
   const [places, setPlaces] = useState([]) // DB에서 받은 인상적인 장소 (전체)
   const [error, setError] = useState(supabaseConfigError)
+  const [slow, setSlow] = useState(false) // 방문 기록이 SLOW_MS 넘게 안 오는 중
   const [regions, setRegions] = useState(null) // 지도에 있는 모든 지역 정보
   const [picked, setPicked] = useState(null) // 탭(휴대폰)하거나 관리자가 고른 지역
   const touch = useTouchDevice()
@@ -51,7 +57,11 @@ export default function App({ admin = false }) {
     supabase
       .from('visits')
       .select('id:region_id, rating')
-      .then(({ data, error }) => (error ? setError(error.message) : setVisits(data)))
+      .then(({ data, error }) => {
+        if (!error) return setVisits(data)
+        console.warn('방문 기록을 불러오지 못했어요:', error.message)
+        setError(error.message)
+      })
     // 장소는 부수 기능이라, 불러오지 못해도(예: 아직 places 표를 안 만듦) 지도는 그대로 보여준다.
     supabase
       .from('places')
@@ -59,6 +69,11 @@ export default function App({ admin = false }) {
       .then(({ data, error }) =>
         error ? console.warn('장소를 불러오지 못했어요:', error.message) : setPlaces(data),
       )
+  }, [])
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_MS)
+    return () => clearTimeout(timer)
   }, [])
 
   // 저장에 성공하면 화면의 목록도 바로 고친다. rating이 없으면 = 안 가봄 = 목록에서 뺀다.
@@ -98,7 +113,8 @@ export default function App({ admin = false }) {
 
       <Hud regionIds={ready ? regionIds : null} statusMap={statusMap} />
 
-      {error && <p className="map-message error">방문 기록을 불러오지 못했어요 ({error})</p>}
+      {/* 방문 기록이 없는데 오류가 났거나 너무 오래 걸리면 안내. 늦게라도 도착하면 저절로 사라진다. */}
+      {!visits && (error || slow) && <DbNotice admin={admin} />}
 
       {showSheet && (
         <RegionSheet
