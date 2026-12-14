@@ -182,7 +182,7 @@ function drawStats(ctx, format, starMap, ids) {
   const bw = write(ctx, String(visited), x - 4, by, { size: big, bold: true })
   write(ctx, ` / ${total}`, x + bw, by, { size: Math.round(big / 3), color: MUTED })
 
-  // "정복률 27%"
+  // "여정 27%"
   const py = by + 50
   const pw = write(ctx, `${VISIT_RATE_LABEL} `, x, py, { size: 26 })
   write(ctx, `${percent}%`, x + pw, py, { size: 26, bold: true, color: LIME })
