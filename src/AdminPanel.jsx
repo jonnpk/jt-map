@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
-import { KEY_TO_RATING, STATUSES, STATUS_BY_KEY, statusOf } from './visitStatus.js'
+import { starText, starsOf } from './visitStatus.js'
+import StarPicker from './StarPicker.jsx'
 import AdminPlaces from './AdminPlaces.jsx'
 import SharePanel from './SharePanel.jsx'
 
 // /admin 화면의 편집 패널 (PC: 오른쪽 아래 카드, 휴대폰: 아래쪽에 붙은 판).
-// 로그인 전엔 로그인 폼, 로그인 후엔 지역 고르기 + 상태 버튼 + 인상적인 장소.
+// 로그인 전엔 로그인 폼, 로그인 후엔 지역 고르기 + 별점 + 인상적인 장소.
 // 실제로 "누가 고칠 수 있는지"는 여기가 아니라 Supabase RLS 규칙이 정한다.
 // ref: 휴대폰에서 이 판이 화면 아래를 얼마나 가리는지 App이 재려고 붙인다.
 export default function AdminPanel({
   selected,
   regions,
   onSelect,
-  statusMap,
+  starMap,
   onSaved,
   places,
   onPlacesChange,
@@ -48,9 +49,9 @@ export default function AdminPanel({
     )
   }
 
-  async function save(key) {
+  // rating: 0.5 ~ 5 (별점), 0 이면 안 가봄 = DB에서 그 줄을 지운다
+  async function save(rating) {
     const { id, label } = selected
-    const rating = KEY_TO_RATING[key]
     setBusy(true)
     // .select()로 실제 바뀐 줄을 돌려받는다. RLS에 막히면 오류 없이 0줄이 오기 때문.
     const { data, error } = rating
@@ -60,7 +61,7 @@ export default function AdminPanel({
     if (error) return setMessage(`저장 실패: ${error.message}`)
     if (!data?.length) return setMessage('저장 실패: 이 계정에는 수정 권한이 없어요.')
     onSaved(id, rating)
-    setMessage(`${label} → ${STATUS_BY_KEY[key].label} 저장됨`)
+    setMessage(`${label} → ${rating ? `별 ${starText(rating)}점` : '안 가봄'} 저장됨`)
   }
 
   if (session === undefined) return null
@@ -77,7 +78,7 @@ export default function AdminPanel({
     )
   }
 
-  const current = selected && statusOf(statusMap, selected.id)
+  const current = selected ? starsOf(starMap, selected.id) : 0
 
   // 이름으로 지역 고르기: 지도에서 누르기 어려운 작은 도시(과천, 군포 등)도 쉽게 고를 수 있다.
   function pickByName(e) {
@@ -105,18 +106,11 @@ export default function AdminPanel({
       {selected ? (
         <>
           <strong className="admin-region">{selected.label}</strong>
-          <div className="admin-buttons">
-            {STATUSES.map((s) => (
-              <button
-                key={s.key}
-                aria-pressed={s.key === current}
-                disabled={busy || s.key === current}
-                onClick={() => save(s.key)}
-              >
-                <span className={`dot dot-${s.key}`} />
-                {s.label}
-              </button>
-            ))}
+          <div className="admin-stars">
+            <StarPicker value={current} disabled={busy} onPick={save} />
+            <button className="admin-none" disabled={busy || !current} aria-pressed={!current} onClick={() => save(0)}>
+              안 가봄
+            </button>
           </div>
           <AdminPlaces region={selected} places={places} onChange={onPlacesChange} />
         </>
@@ -124,7 +118,7 @@ export default function AdminPanel({
         <>
           <span className="admin-hint">지도에서 지역을 고르세요</span>
           {/* 지역을 고르지 않았을 때만: 지금 지도를 인스타용 이미지로 */}
-          <SharePanel statusMap={statusMap} />
+          <SharePanel starMap={starMap} />
         </>
       )}
       <span className="admin-account">

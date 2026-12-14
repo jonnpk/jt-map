@@ -1,6 +1,17 @@
 import { buildGrid, paintDots } from './dotGrid.js'
 import { rewind } from './regions.js'
-import { BOARD, STATUSES, STATUS_BY_KEY, statusOf } from './visitStatus.js'
+import {
+  BOARD,
+  NONE_COLOR,
+  STAR_MAX,
+  STAR_VALUES,
+  colorOf,
+  glows,
+  hpCells,
+  starText,
+  summarize,
+} from './visitStatus.js'
+import { VISIT_RATE_LABEL } from './texts.js'
 
 // ─────────────────────────────────────────────────────────────
 // 공유용 그림 만들기.
@@ -18,6 +29,7 @@ const TEXT = '#E4EBD8'
 const MUTED = 'rgba(228, 235, 216, 0.55)'
 const FAINT = 'rgba(228, 235, 216, 0.32)'
 const HP_CELLS = 32 // 진행 바 칸 수 (화면 Hud.jsx와 같게)
+const LIME = colorOf(STAR_MAX) // 가장 밝은 라임색 (5점 색)
 
 export const SHARE_FORMATS = {
   feed: { label: '피드 4:5', w: 1080, h: 1350 },
@@ -78,7 +90,7 @@ function write(ctx, str, x, y, { size, bold = false, color = TEXT, align = 'left
 function logo(ctx, x, y, size) {
   let cx = x
   cx += write(ctx, 'JT', cx, y, { size, bold: true })
-  cx += write(ctx, '·', cx, y, { size, bold: true, color: STATUS_BY_KEY.high.color })
+  cx += write(ctx, '·', cx, y, { size, bold: true, color: LIME })
   write(ctx, 'MAP', cx, y, { size, bold: true })
 }
 
@@ -95,34 +107,21 @@ function today() {
   return `${d.getFullYear()}.${two(d.getMonth() + 1)}.${two(d.getDate())}`
 }
 
-// 상태별 지역 수 세기
-function countStatuses(features, statusMap) {
-  const counts = Object.fromEntries(STATUSES.map((s) => [s.key, 0]))
-  for (const f of features) counts[statusOf(statusMap, f.properties.id)] += 1
-  return counts
-}
-
 // 게임 체력바처럼 칸으로 나눈 진행 바 (Hud.jsx와 같은 규칙)
-function hpBar(ctx, x, y, width, height, counts, total) {
+function hpBar(ctx, x, y, width, height, cells) {
   const gap = 3
-  const cw = (width - gap * (HP_CELLS - 1)) / HP_CELLS
-  let acc = 0
-  let k = 0
-  for (let j = 0; j < HP_CELLS; j++) {
-    const t = ((j + 0.5) / HP_CELLS) * total
-    while (k < STATUSES.length - 1 && acc + counts[STATUSES[k].key] < t) {
-      acc += counts[STATUSES[k].key]
-      k += 1
-    }
-    ctx.fillStyle = STATUSES[k].color
+  const cw = (width - gap * (cells.length - 1)) / cells.length
+  cells.forEach((stars, j) => {
+    ctx.fillStyle = colorOf(stars)
     ctx.fillRect(Math.round(x + j * (cw + gap)), y, Math.round(cw), height)
-  }
+  })
 }
 
-function dot(ctx, x, y, r, key) {
-  const color = STATUS_BY_KEY[key].color
+// 범례용 동그란 점 (5점이면 빛번짐)
+function dot(ctx, x, y, r, stars) {
+  const color = colorOf(stars)
   ctx.fillStyle = color
-  if (key === BOARD.glow) {
+  if (glows(stars)) {
     ctx.shadowColor = color
     ctx.shadowBlur = r * 1.6
   }
@@ -132,12 +131,46 @@ function dot(ctx, x, y, r, key) {
   ctx.shadowBlur = 0
 }
 
+// 픽셀 별 (화면의 Stars.jsx와 같은 9×9 모양). fill: 0 / 0.5 / 1
+const STAR_PIXELS = [
+  '....#....',
+  '...###...',
+  '...###...',
+  '#########',
+  '.#######.',
+  '..#####..',
+  '..#####..',
+  '.###.###.',
+  '.##...##.',
+]
+function pixelStar(ctx, x0, y0, size, fill) {
+  const px = Math.max(1, Math.round(size / 9)) // 칸 크기를 정수로 해야 칸 사이에 틈이 안 생긴다
+  const x = Math.round(x0)
+  const y = Math.round(y0)
+  STAR_PIXELS.forEach((row, r) =>
+    [...row].forEach((c, k) => {
+      if (c !== '#') return
+      ctx.fillStyle = '#2E332C'
+      ctx.fillRect(x + k * px, y + r * px, px, px)
+      const lit = Math.max(0, Math.min(1, fill * 9 - k)) // 이 칸을 얼마나 칠할지 (반 개 별의 가운데 칸은 절반)
+      if (!lit) return
+      ctx.fillStyle = LIME
+      ctx.fillRect(x + k * px, y + r * px, Math.round(px * lit) || 1, px)
+    }),
+  )
+}
+
+function starRow(ctx, x, y, size, value) {
+  for (let i = 0; i < STAR_MAX; i++) {
+    pixelStar(ctx, x + i * (size + size / 4), y, size, Math.max(0, Math.min(1, value - i)))
+  }
+}
+
 // 인스타용(feed / story): 로고, 큰 숫자, 진행 바, 지도, 범례, 주소
-function drawStats(ctx, format, grid, counts, total) {
+function drawStats(ctx, format, starMap, ids) {
   const L = LAYOUTS[format]
   const { w } = SHARE_FORMATS[format]
-  const visited = total - counts.none
-  const percent = total ? Math.round((visited / total) * 100) : 0
+  const { total, visited, none, percent, average } = summarize(starMap, ids)
   const { x, y } = L.head
 
   logo(ctx, x, y, 44)
@@ -149,27 +182,41 @@ function drawStats(ctx, format, grid, counts, total) {
   const bw = write(ctx, String(visited), x - 4, by, { size: big, bold: true })
   write(ctx, ` / ${total}`, x + bw, by, { size: Math.round(big / 3), color: MUTED })
 
-  // "시·군 방문 · 27%"
+  // "정복률 27%"
   const py = by + 50
-  const pw = write(ctx, '시·군 방문 · ', x, py, { size: 26 })
-  write(ctx, `${percent}%`, x + pw, py, { size: 26, bold: true, color: STATUS_BY_KEY.high.color })
+  const pw = write(ctx, `${VISIT_RATE_LABEL} `, x, py, { size: 26 })
+  write(ctx, `${percent}%`, x + pw, py, { size: 26, bold: true, color: LIME })
 
   // 진행 바: 스토리는 가로 전체, 피드는 왼쪽 카드 폭만큼
   const barW = format === 'story' ? w - x * 2 : 340
-  hpBar(ctx, x, py + 24, barW, 16, counts, total)
+  hpBar(ctx, x, py + 24, barW, 16, hpCells(starMap, ids, HP_CELLS))
 
-  // 범례 (오른쪽 아래 바다 자리)
+  // 범례 (오른쪽 아래 바다 자리): 별점 색 10칸, 평균 별점, 안 가봄
   const lx = L.legend.x
-  STATUSES.forEach((s, i) => {
-    const ly = L.legend.y + i * 44
-    dot(ctx, lx + 9, ly - 8, 9, s.key)
-    write(ctx, s.label, lx + 32, ly, { size: 22 })
-    write(ctx, String(counts[s.key]), w - 64, ly, { size: 22, color: MUTED, align: 'right' })
-  })
+  const right = w - 64
+  let ly = L.legend.y
+  write(ctx, '별점', lx, ly, { size: 18, color: MUTED })
+  ly += 30
+  const step = (right - lx - 16) / (STAR_VALUES.length - 1)
+  STAR_VALUES.forEach((s, i) => dot(ctx, lx + 8 + i * step, ly - 7, 7, s))
+  ly += 30
+  write(ctx, '0.5', lx, ly, { size: 16, color: MUTED })
+  write(ctx, '5', right, ly, { size: 16, color: MUTED, align: 'right' })
+  ly += 48
+  starRow(ctx, lx, ly - 18, 18, Math.round(average * 2) / 2)
+  write(ctx, '평균', lx + 120, ly, { size: 22, color: MUTED })
+  write(ctx, starText(average), right, ly, { size: 22, align: 'right' })
+  ly += 44
+  ctx.fillStyle = NONE_COLOR
+  ctx.beginPath()
+  ctx.arc(lx + 9, ly - 8, 9, 0, Math.PI * 2)
+  ctx.fill()
+  write(ctx, '안 가봄', lx + 32, ly, { size: 22 })
+  write(ctx, String(none), right, ly, { size: 22, color: MUTED, align: 'right' })
 
   // 맨 아래: 주소, 날짜, 출처
   const fy = L.foot.y
-  write(ctx, SITE_URL, x, fy, { size: 26, bold: true, color: STATUS_BY_KEY.high.color })
+  write(ctx, SITE_URL, x, fy, { size: 26, bold: true, color: LIME })
   write(ctx, `${today()} 기준`, w - 64, fy, { size: 22, color: MUTED, align: 'right' })
   write(ctx, CREDIT, x, fy + 34, { size: 15, color: FAINT })
 }
@@ -181,12 +228,12 @@ function drawBrand(ctx, total) {
   write(ctx, 'JONN이 다녀온 대한민국', x, 282, { size: 33 })
   write(ctx, `시·군 ${total}곳, 가본 곳과 안 가본 곳을`, x, 352, { size: 22, color: MUTED })
   write(ctx, '도트 지도로 한눈에', x, 386, { size: 22, color: MUTED })
-  write(ctx, SITE_URL, x, 540, { size: 26, bold: true, color: STATUS_BY_KEY.high.color })
+  write(ctx, SITE_URL, x, 540, { size: 26, bold: true, color: LIME })
 }
 
 // 그림 한 장을 만들어 캔버스로 돌려준다.
-// statusMap: 지역 id → 상태 ('og'에서는 안 씀)
-export async function renderShareImage(format, statusMap = new Map()) {
+// starMap: 지역 id → 별점 ('og'에서는 안 씀)
+export async function renderShareImage(format, starMap = new Map()) {
   const { w, h } = SHARE_FORMATS[format]
   const [features] = await Promise.all([loadFeatures(), loadFonts()])
 
@@ -199,21 +246,21 @@ export async function renderShareImage(format, statusMap = new Map()) {
 
   const grid = buildGrid(features, w, h, { mobile: false, ...LAYOUTS[format].map })
   if (format === 'og') {
-    // 대표 그림: 모든 지역을 '중' 라임색으로 (실제 방문 기록처럼 보이지 않게 한 가지 색)
-    paintDots(ctx, grid, features, statusMap, grid.cell, () => 'mid')
+    // 대표 그림: 모든 지역을 3.5점 라임색으로 (실제 방문 기록처럼 보이지 않게 한 가지 색)
+    paintDots(ctx, grid, features, starMap, grid.cell, () => 3.5)
     insetLabels(ctx, grid, 13)
     drawBrand(ctx, features.length)
   } else {
-    paintDots(ctx, grid, features, statusMap, grid.cell)
+    paintDots(ctx, grid, features, starMap, grid.cell)
     insetLabels(ctx, grid, 18)
-    drawStats(ctx, format, grid, countStatuses(features, statusMap), features.length)
+    drawStats(ctx, format, starMap, features.map((f) => f.properties.id))
   }
   return canvas
 }
 
 // 만든 그림을 PNG 파일로 (파일 이름 예: jt-map-feed-20261208.png)
-export async function shareImageFile(format, statusMap) {
-  const canvas = await renderShareImage(format, statusMap)
+export async function shareImageFile(format, starMap) {
+  const canvas = await renderShareImage(format, starMap)
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
   const name = `jt-map-${format}-${today().replaceAll('.', '')}.png`
   return new File([blob], name, { type: 'image/png' })

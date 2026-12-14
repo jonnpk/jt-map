@@ -1,23 +1,26 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { buildGrid, drawBase, drawOverlay, regionAt } from './dotGrid.js'
+import { buildGrid, drawBase, drawOverlay, makeLayout, regionAt } from './dotGrid.js'
 import { makeRegions, rewind } from './regions.js'
-import { STATUS_BY_KEY, statusOf } from './visitStatus.js'
+import { starsOf, starText } from './visitStatus.js'
+import Stars from './Stars.jsx'
 import PlaceList from './PlaceList.jsx'
 
 const TOOLTIP_MAX_PLACES = 5 // 툴팁에는 이만큼만 보여주고 나머지는 "외 N곳"
 
 // 화면 전체를 덮는 도트 전광판 지도.
-// - PC: 마우스를 올리면 그 지역에 흰 고리 + 커서 옆 툴팁 (이름, 상태, 인상적인 장소)
+// - PC: 마우스를 올리면 그 지역에 흰 고리 + 커서 옆 툴팁 (이름, 별점, 인상적인 장소)
 // - 클릭/탭: onPick(지역 정보) 를 불러 준다 (휴대폰 시트, PC 카드, 관리자 편집에 쓴다)
 // - avoidBottom: 아래에서 올라온 시트가 고른 지역을 가리면 지도를 그만큼 위로 밀어 올린다
+// - searchBar: 위쪽에 검색칸이 있는 화면(공개 화면)이면 휴대폰에서 지도를 조금 아래로
 export default function KoreaMap({
-  statusMap,
+  starMap,
   placesByRegion,
   onLoad,
   onPick,
   pickedId,
   avoidBottom = 0,
   ariaLabel,
+  searchBar = false,
 }) {
   const boardRef = useRef(null)
   const baseRef = useRef(null)
@@ -63,16 +66,19 @@ export default function KoreaMap({
 
   const regions = useMemo(() => (features ? makeRegions(features) : null), [features])
   const grid = useMemo(
-    () => (features && size?.w && size?.h ? buildGrid(features, size.w, size.h) : null),
-    [features, size],
+    () =>
+      features && size?.w && size?.h
+        ? buildGrid(features, size.w, size.h, makeLayout(size.w, size.h, { search: searchBar }))
+        : null,
+    [features, size, searchBar],
   )
   const indexOf = useMemo(() => new Map(regions?.map((r, i) => [r.id, i]) ?? []), [regions])
   const pickedIndex = pickedId ? (indexOf.get(pickedId) ?? -1) : -1
 
   // 3) 바탕 그림 (점 수만 개) — 격자나 방문 기록이 바뀔 때만
   useEffect(() => {
-    if (grid) drawBase(baseRef.current, grid, features, statusMap)
-  }, [grid, features, statusMap])
+    if (grid) drawBase(baseRef.current, grid, features, starMap)
+  }, [grid, features, starMap])
 
   // 4) 고리 덧그리기 — 마우스/선택이 바뀔 때마다 (가벼움)
   useEffect(() => {
@@ -114,6 +120,7 @@ export default function KoreaMap({
   // 이미 클릭해서 카드로 열어 둔 지역 위에서는 툴팁을 또 띄우지 않는다.
   const hovered = hover && hover.index !== pickedIndex && regions[hover.index]
   const hoveredPlaces = hovered ? (placesByRegion?.get(hovered.id) ?? []) : []
+  const hoveredStars = hovered ? starsOf(starMap, hovered.id) : 0
 
   // 툴팁이 화면 밖으로 나가면 커서의 왼쪽/위쪽으로 뒤집는다.
   let tipStyle
@@ -162,7 +169,14 @@ export default function KoreaMap({
           <div className="tooltip-head">
             <b>{hovered.label}</b>
             {hovered.sidoShort && <span className="tooltip-sub"> · {hovered.sidoShort}</span>}
-            <span className="tooltip-sub"> · {STATUS_BY_KEY[statusOf(statusMap, hovered.id)].label}</span>
+            {hoveredStars ? (
+              <span className="tooltip-stars">
+                <Stars value={hoveredStars} size={11} />
+                {starText(hoveredStars)}
+              </span>
+            ) : (
+              <span className="tooltip-sub"> · 안 가봄</span>
+            )}
           </div>
           {hoveredPlaces.length > 0 && (
             <>

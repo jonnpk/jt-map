@@ -1,5 +1,5 @@
 import * as d3 from 'd3'
-import { BOARD, STATUS_BY_KEY, statusOf } from './visitStatus.js'
+import { BOARD, NONE_COLOR, STAR_VALUES, colorOf, glows, starsOf } from './visitStatus.js'
 
 // ─────────────────────────────────────────────────────────────
 // 도트 지도의 원리: 화면 위에 모눈종이(격자)를 깔고,
@@ -11,10 +11,11 @@ const ULLEUNG_ID = '47940' // 울릉군: 본토와 멀어서 오른쪽 위 작�
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
 // 화면 크기에 따라 지도가 들어갈 자리와 점 간격을 정한다.
-function makeLayout(w, h) {
+// search: 휴대폰 위쪽에 검색칸 줄이 있으면(공개 화면) 그만큼 지도를 아래로 내린다.
+export function makeLayout(w, h, { search = false } = {}) {
   const mobile = w < 700
   if (mobile) {
-    const top = 84 // 위쪽 숫자 줄
+    const top = search ? 136 : 84 // 위쪽 숫자 줄 (+ 검색칸)
     const bottom = 64 // 아래쪽 범례 줄
     const rect = { x: 10, y: top, w: w - 70, h: h - top - bottom }
     return { mobile, rect, cell: clamp(Math.round(rect.h / 104), 4, 6), insetSize: [80, 52] }
@@ -142,21 +143,23 @@ function fit(canvas, w, h) {
 }
 
 // 바탕 그림: 바다 점 + 지역 점. 방문 기록이 바뀔 때만 다시 그린다.
-export function drawBase(canvas, grid, features, statusMap) {
+export function drawBase(canvas, grid, features, starMap) {
   const { ctx, dpr } = fit(canvas, grid.w, grid.h)
-  paintDots(ctx, grid, features, statusMap, 6 * dpr)
+  paintDots(ctx, grid, features, starMap, 6 * dpr)
 }
 
 // 점 찍기 (화면 지도와 공유 이미지가 함께 쓴다).
-// glowBlur: '상' 점의 빛번짐 크기. keyOf를 주면 방문 기록 대신 그 규칙으로 색을 고른다.
-export function paintDots(ctx, grid, features, statusMap, glowBlur, keyOf) {
+// glowBlur: 5점 점의 빛번짐 크기. starsFor를 주면 방문 기록 대신 그 규칙으로 별점(색)을 고른다.
+export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor) {
   const { cell, cols, rows, owner, inset } = grid
   ctx.fillStyle = BOARD.bg
   ctx.fillRect(0, 0, grid.w, grid.h)
 
   // 같은 색끼리 모아서 한 번에 칠한다 (점이 수만 개라 이렇게 해야 빠르다).
-  const keys = features.map((f) => (keyOf ? keyOf(f) : statusOf(statusMap, f.properties.id)))
-  const batches = { sea: new Path2D(), none: new Path2D(), low: new Path2D(), mid: new Path2D(), high: new Path2D() }
+  // 별점(0 = 안 가봄, 0.5 ~ 5)마다 붓 하나씩
+  const keys = features.map((f) => (starsFor ? starsFor(f) : starsOf(starMap, f.properties.id)))
+  const levels = [0, ...STAR_VALUES]
+  const batches = { sea: new Path2D(), ...Object.fromEntries(levels.map((s) => [s, new Path2D()])) }
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const i = owner[r * cols + c]
@@ -170,22 +173,22 @@ export function paintDots(ctx, grid, features, statusMap, glowBlur, keyOf) {
   }
   ctx.fillStyle = BOARD.sea
   ctx.fill(batches.sea)
-  for (const key of ['none', 'low', 'mid', 'high']) {
-    const color = STATUS_BY_KEY[key].color
+  for (const stars of levels) {
+    const color = colorOf(stars)
     ctx.fillStyle = color
-    if (key === BOARD.glow) {
+    if (glows(stars)) {
       // 네온사인처럼 살짝 빛이 번지게
       ctx.shadowColor = color
       ctx.shadowBlur = glowBlur
     }
-    ctx.fill(batches[key])
+    ctx.fill(batches[stars])
     ctx.shadowBlur = 0
   }
 
   // 울릉도·독도 상자 테두리 (점선)
   // (공유 이미지처럼 점이 큰 그림에서는 선도 조금 굵게)
   const line = Math.max(1, Math.round(cell / 7))
-  ctx.strokeStyle = STATUS_BY_KEY.none.color
+  ctx.strokeStyle = NONE_COLOR
   ctx.setLineDash([3 * line, 3 * line])
   ctx.lineWidth = line
   ctx.strokeRect(Math.round(inset.x) + 0.5, Math.round(inset.y) + 0.5, inset.w, inset.h)

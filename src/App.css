@@ -12,17 +12,18 @@
   font-display: swap;
 }
 
-/* ───────── 색 (src/visitStatus.js 와 같은 값) ───────── */
+/* ───────── 색 (src/visitStatus.js 와 같은 값. 별점 10단계 색은 visitStatus.js에만 있다) ───────── */
 :root {
   --bg: #050605;
   --panel: rgba(5, 6, 5, 0.84);
   --line: #1a1d19;
   --text: #e4ebd8;
   --muted: rgba(228, 235, 216, 0.55);
-  --high: #c8ff00;
-  --mid: #7fb21c;
-  --low: #527018;
-  --none: #262a25;
+  --high: #c8ff00; /* 5점 · 강조색 */
+  --mid: #7fb21c; /* 3.5점 */
+  --low: #527018; /* 낮은 별점 쪽 (장소 꼬리표 테두리) */
+  --none: #262a25; /* 안 가봄 */
+  --star-empty: #2e332c; /* 빈 별 */
   --glow: 0 0 6px var(--high);
 }
 
@@ -201,7 +202,15 @@ input {
   color: var(--muted);
 }
 
-/* ───────── 상태 점 (범례·시트·관리자 버튼에 공통) ───────── */
+.tooltip-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 10px;
+  color: var(--high);
+}
+
+/* ───────── 동그란 점 (범례) ───────── */
 .dot {
   display: inline-block;
   flex: none;
@@ -209,22 +218,38 @@ input {
   height: 10px;
   border-radius: 50%;
 }
-.dot-high {
-  background: var(--high);
-  box-shadow: var(--glow);
+/* ───────── 별점: 픽셀 별 5개 (src/Stars.jsx) ───────── */
+.stars {
+  display: inline-flex;
+  gap: calc(var(--star) / 4);
+  vertical-align: middle;
 }
-.dot-mid {
-  background: var(--mid);
+
+.star {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--star, 13px);
+  height: var(--star, 13px);
 }
-.dot-low {
-  background: var(--low);
+
+.star svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--star-empty);
 }
-.dot-none {
-  background: var(--none);
+
+/* 칠한 별: 빈 별 위에 겹쳐 놓고 폭을 잘라서 반 개를 만든다 */
+.star-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
 }
-.dot-empty {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--none);
+
+.star-fill svg {
+  width: var(--star, 13px);
+  fill: var(--high);
 }
 
 /* ───────── 떠 있는 정보 카드 (PC) ───────── */
@@ -299,19 +324,6 @@ input {
   flex: 1;
   height: 10px;
 }
-.hp-high {
-  background: var(--high);
-}
-.hp-mid {
-  background: var(--mid);
-}
-.hp-low {
-  background: var(--low);
-}
-.hp-none {
-  background: var(--none);
-}
-
 .hud-legend {
   position: absolute;
   z-index: 3;
@@ -327,8 +339,9 @@ input {
   display: flex;
   flex-direction: column;
   gap: 9px;
-  margin: 0;
-  padding: 0;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px dashed var(--none);
   list-style: none;
   font-size: 13px;
 }
@@ -339,8 +352,115 @@ input {
   gap: 8px;
 }
 
-.legend-short {
+/* 별점 색 10칸: 0.5 ●●●●●●●●●● 5 */
+.legend-scale {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.legend-star-word {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  margin-bottom: 2px;
+}
+
+.legend-scale .legend-end {
+  grid-row: 2;
+}
+
+.legend-dots {
+  grid-row: 2;
+  display: flex;
+  justify-content: space-between;
+}
+
+.legend-dots .dot {
+  width: 9px;
+  height: 9px;
+}
+
+/* ───────── 지역 검색 (공개 화면, src/RegionSearch.jsx) ───────── */
+.search {
+  position: relative;
+  margin-top: 20px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--none);
+  border-radius: 0;
+  background: var(--bg);
+  outline: none;
+  font-size: 13px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-input::placeholder {
+  color: var(--muted);
+}
+
+.search-input:focus {
+  border-color: var(--high);
+}
+
+.search-input::-webkit-search-cancel-button {
   display: none;
+}
+
+/* 검색 결과: 툴팁과 같은 모양 (흰 테두리 + 라임 그림자) */
+.search-results {
+  position: absolute;
+  z-index: 9;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  margin: 0;
+  padding: 4px 0;
+  border: 2px solid var(--text);
+  background: var(--bg);
+  box-shadow: 4px 4px 0 var(--high);
+  list-style: none;
+  font-size: 13px;
+}
+
+.search-results li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.search-results li.is-active {
+  background: var(--line);
+}
+
+.search-results li.is-active .search-name {
+  color: var(--high);
+}
+
+.search-sido {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.search-none {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.search-results li.search-empty {
+  color: var(--muted);
+  cursor: default;
 }
 
 .legend-count {
@@ -424,25 +544,11 @@ input {
   font-size: 15px;
 }
 
-.sheet-status .level {
-  display: flex;
-  gap: 6px;
-}
-
-.sheet-status .dot {
-  width: 12px;
-  height: 12px;
-}
-
-.status-high {
+.sheet-status b {
   color: var(--high);
+  font-size: 17px;
 }
-.status-mid {
-  color: var(--mid);
-}
-.status-low {
-  color: #8fae4a; /* 글자로 쓸 때는 '하' 색이 어두워서 조금 밝게 */
-}
+
 .status-none {
   color: var(--muted);
 }
@@ -621,10 +727,73 @@ a.place-name:focus-visible {
   color: var(--muted);
 }
 
-.admin-buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+/* 관리자: 별점 고르기 (src/StarPicker.jsx) + 안 가봄 버튼 */
+.admin-stars {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.star-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.star-picker-row {
+  display: flex;
+  gap: 4px;
+}
+
+.star-big {
+  --star: 27px; /* 9칸 별이라 9의 배수일 때 가장 또렷하다 */
+}
+
+/* 별 하나 위에 투명한 버튼 두 개: 왼쪽 반 = .5점, 오른쪽 반 = 1점 */
+.admin-panel button.star-hit {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 50%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.admin-panel button.star-hit:disabled {
+  opacity: 1;
+}
+
+.star-hit-left {
+  left: 0;
+}
+
+.star-hit-right {
+  right: 0;
+}
+
+.admin-panel button.star-hit:focus-visible {
+  outline: 1px solid var(--text);
+  outline-offset: 1px;
+}
+
+.star-picker-value {
+  min-width: 3.6em;
+  color: var(--high);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.star-picker-value.is-preview {
+  color: var(--muted);
+}
+
+.admin-panel button.admin-none {
+  flex: none;
+  font-size: 12px;
 }
 
 .admin-account {
@@ -850,9 +1019,38 @@ a.place-name:focus-visible {
     pointer-events: none;
   }
 
+  /* 아래쪽 한 줄: 0.5 ●●●●●●●●●● 5   평균 3.6   ● 안 가봄 118 */
+  .hud-legend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .legend-scale {
+    grid-template-columns: auto auto auto;
+    gap: 6px;
+  }
+
+  .legend-star-word {
+    display: none;
+  }
+
+  .legend-dots {
+    gap: 4px;
+  }
+
+  .legend-dots .dot {
+    width: 7px;
+    height: 7px;
+  }
+
   .hud-legend ul {
     flex-direction: row;
-    justify-content: space-between;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    border: 0;
     font-size: 12px;
   }
 
@@ -860,12 +1058,8 @@ a.place-name:focus-visible {
     gap: 5px;
   }
 
-  .legend-long {
+  .legend-avg .stars {
     display: none;
-  }
-
-  .legend-short {
-    display: inline;
   }
 
   .legend-count {
@@ -875,6 +1069,19 @@ a.place-name:focus-visible {
   .hud-legend .dot {
     width: 8px;
     height: 8px;
+  }
+
+  /* 검색칸: 진행 바 아래 한 줄 전체 */
+  .search {
+    grid-column: 1 / -1;
+    margin-top: 12px;
+    pointer-events: auto;
+  }
+
+  /* 아이폰은 글자가 16px보다 작은 입력칸을 누르면 화면을 확대해 버려서 16px로 맞춘다. */
+  .search-input {
+    padding: 7px 10px;
+    font-size: 16px;
   }
 
   .credit {
@@ -917,6 +1124,11 @@ a.place-name:focus-visible {
 
   .admin-panel button {
     min-height: 40px;
+  }
+
+  /* 휴대폰: 별 반 개를 손가락으로 누르기 쉽게 별을 키운다 */
+  .star-big {
+    --star: 36px;
   }
 
   /* 공유 이미지: 지도를 너무 가리지 않게 작은 그림 + 글자를 옆으로 */
