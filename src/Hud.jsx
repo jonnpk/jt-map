@@ -4,7 +4,7 @@ import { VISIT_RATE_LABEL } from './texts.js'
 
 const HP_CELLS = 32 // 진행 바 칸 수
 
-// 화면 위에 떠 있는 정보: 로고, "43 / 161" 큰 숫자, 정복률, 칸 진행 바, 지역 검색, 범례.
+// 화면 위에 떠 있는 정보: 로고, "43 / 161" 큰 숫자, 여정(가본 비율), 칸 진행 바, 지역 검색, 범례.
 // PC에서는 왼쪽 위 카드 + 왼쪽 아래 범례 카드, 휴대폰에서는 위쪽 + 아래쪽 한 줄 (CSS가 바꿔 준다).
 // search: 지역 검색칸 (App이 넘겨준다). 카드 맨 아래에 붙는다.
 export default function Hud({ regionIds, starMap, search }) {
