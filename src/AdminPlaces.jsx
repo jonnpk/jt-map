@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
-import { CATEGORIES, cleanNaverUrl } from './places.js'
+import { CATEGORIES, CATEGORY_COLORS, cleanNaverUrl } from './places.js'
+import { CategoryCounts, PlaceName, PlaceTag, usePages } from './PlaceBits.jsx'
+import { PLACES_TITLE } from './texts.js'
 
 const EMPTY = { name: '', category: CATEGORIES[0], link: '' }
 
-// /admin 에서 고른 지역의 "인상적인 장소"를 추가·수정·삭제하는 칸 (AdminPanel 안에 들어간다).
+// /admin 에서 고른 지역의 장소(JONN's Pick)를 추가·수정·삭제하는 칸 (AdminPanel 안에 들어간다).
 // 저장에 성공하면 onChange(바꾸는 함수)로 App의 장소 목록도 바로 고친다.
 export default function AdminPlaces({ region, places, onChange }) {
   const [form, setForm] = useState(EMPTY)
@@ -20,6 +22,8 @@ export default function AdminPlaces({ region, places, onChange }) {
     setConfirmId(null)
     setMessage('')
   }, [region.id])
+
+  const { shown, pager, goTo } = usePages(places, region.id)
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
@@ -57,6 +61,7 @@ export default function AdminPlaces({ region, places, onChange }) {
     onChange((list) =>
       editingId ? list.map((p) => (p.id === saved.id ? saved : p)) : [...list, saved],
     )
+    if (!editingId) goTo(places.length) // 새로 추가한 장소가 보이게 마지막 쪽으로
     setMessage(`${saved.name} ${editingId ? '수정됨' : '추가됨'}`)
     setEditingId(null)
     setForm(EMPTY)
@@ -78,20 +83,18 @@ export default function AdminPlaces({ region, places, onChange }) {
 
   return (
     <div className="admin-places">
-      <strong className="admin-sub">인상적인 장소 {places.length > 0 && <span>{places.length}</span>}</strong>
+      <strong className="admin-sub">
+        {PLACES_TITLE} {places.length > 0 && <span>{places.length}</span>}
+        <CategoryCounts places={places} />
+      </strong>
 
       {places.length > 0 && (
         <ul className="admin-place-list">
-          {places.map((p) => (
+          {shown.map((p) => (
             <li key={p.id} className={p.id === editingId ? 'editing' : undefined}>
-              <span className="place-tag">{p.category}</span>
+              <PlaceTag category={p.category} />
               <span className="admin-place-name">
-                {p.name}
-                {p.naver_url && (
-                  <a href={p.naver_url} target="_blank" rel="noopener noreferrer" aria-label="네이버 지도에서 보기">
-                    ↗
-                  </a>
-                )}
+                <PlaceName place={p} />
               </span>
               <button type="button" disabled={busy} onClick={() => startEdit(p)}>
                 수정
@@ -109,6 +112,7 @@ export default function AdminPlaces({ region, places, onChange }) {
           ))}
         </ul>
       )}
+      {pager}
 
       <form className="admin-place-form" onSubmit={submit}>
         <input
@@ -125,6 +129,7 @@ export default function AdminPlaces({ region, places, onChange }) {
               type="button"
               role="radio"
               aria-checked={form.category === c}
+              style={{ '--tag': CATEGORY_COLORS[c] }}
               onClick={() => setForm((f) => ({ ...f, category: c }))}
             >
               {c}
