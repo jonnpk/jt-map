@@ -1,7 +1,7 @@
 -- 별점으로 바꾸기: 만족도 상·중·하(rating 1·2·3) → 별점 0.5 ~ 5점 (0.5점 단위)
 -- Supabase 대시보드 > SQL Editor 에 통째로 붙여넣고 Run 한다. 한 번만 실행한다.
 --
--- 바꾸는 규칙: 하(1) → 2점 / 중(2) → 3.5점 / 상(3) → 5점
+-- 바꾸는 규칙: 하(1) → 1.5점 / 중(2) → 3점 / 상(3) → 4.5점 (JONN이 2026-12-14에 고름)
 -- 혹시 몰라 바꾸기 전 기록을 visits_backup_20261214 표에 그대로 복사해 둔다.
 
 begin;
@@ -20,7 +20,7 @@ begin
     -- 칸 종류를 "소수 한 자리 숫자"로 바꾸면서 값도 별점으로 옮긴다
     alter table public.visits
       alter column rating type numeric(2, 1)
-      using (case rating when 1 then 2.0 when 2 then 3.5 when 3 then 5.0 end);
+      using (case rating when 1 then 1.5 when 2 then 3.0 when 3 then 4.5 end);
     -- 새 규칙: 0.5 ~ 5, 0.5 단위만 허용
     alter table public.visits add constraint visits_rating_check
       check (rating between 0.5 and 5 and rating * 2 = trunc(rating * 2));
