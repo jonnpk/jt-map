@@ -44,13 +44,14 @@
 - 검색칸 (2026-12-15): 왼쪽 도트 돋보기 + 어두운 라임 테두리, 누르면 형광 라임으로 빛남. 비어 있을 땐 안내 문구 앞에 라임 커서가 깜빡인다 (`src/RegionSearch.jsx`, `src/App.css`의 `.search-`).
 - 휴대폰 시트는 아래로 쓸어내리면 닫힌다 (`src/RegionSheet.jsx`의 useSwipeDown).
 - 울릉도·독도는 오른쪽 위 점선 상자. 지도 데이터에 독도 모양이 없어서 점 하나로 직접 표시한다.
-- 슈퍼커브 탄 JONN 도트 애니메이션 (2026-12-15): 범례 카드 위에 올라타서 제자리 달리기 (휴대폰은 검색칸 바로 아래 왼쪽 위에 PC의 0.7배 크기, 지도 확대 중엔 숨김, 관리자 화면엔 없음). 그림은 `src/riderSprite.js`(글자 하나 = 점 하나), 움직임은 `src/Rider.jsx`, 크기·위치는 `src/App.css`의 `.rider`. 미리보기: 프로젝트 파일 `rider/`
+- 슈퍼커브 탄 JONN 도트 애니메이션 (2026-12-15): 범례 카드 위에 올라타서 제자리 달리기 (휴대폰은 아래 범례 줄 바로 위 오른쪽, 제주 오른쪽 빈 바다에 한 칸 2px. 2026-12-15 왼쪽 위 0.7배는 너무 작아 보여서 되돌림 — 원래 크기로 왼쪽 위에 두면 인천·경기 지도를 가린다. 지도 확대 중엔 숨김, 관리자 화면엔 없음). 그림은 `src/riderSprite.js`(글자 하나 = 점 하나), 움직임은 `src/Rider.jsx`, 크기·위치는 `src/App.css`의 `.rider`. 미리보기: 프로젝트 파일 `rider/`
 - 방문자 재미 요소 (2026-12-15, 공개 화면만, 움직임 줄이기 설정이면 애니메이션 생략):
   - 첫 화면 등장: 가본 지역이 북→남으로 하나씩 번쩍 켜지고 숫자·진행 바가 0부터 올라간다 (`src/KoreaMap.jsx`의 runIntro, `src/dotGrid.js`의 paintRegions)
   - 범례 별점 점을 누르면 그 별점 지역만 빛나고 나머지는 어둡게. 다시 누르기·✕·Esc로 해제 (`src/Hud.jsx`, dotGrid.js의 focus)
   - 검색칸 오른쪽 주사위 버튼 = 랜덤 Pick: JONN's Pick 장소 하나를 골라 그 지역으로 지도가 날아가고 카드(시트)에서 그 장소를 라임으로 강조 (`src/RandomPick.jsx`). 평소엔 4초마다 눈이 한 번 바뀌고, PC에서 마우스를 올리면 빠르게 바뀐다 (IDLE_MS·HOVER_MS)
   - JONN 캐릭터를 누르면 경적 말풍선 + 잠깐 빨리 달리기 (`src/Rider.jsx`의 HONKS)
   - 미리보기: 프로젝트 파일 `fun/`
+- 파비콘 (2026-12-15): 동그란 라임 점으로 그린 한반도 (`public/favicon.svg`·`favicon.ico`·`apple-touch-icon.png`·`icon-192/512.png`, 안드로이드용 `site.webmanifest`). 다시 만들기: `node scripts/make-favicon.mjs` (다른 시안: `pin` 핀 / `jt` 글자). 미리보기: 프로젝트 파일 `favicon/`
 - 시안과 결정 과정: 프로젝트 파일 `design-review/`
 
 ## 기술 스택
@@ -61,7 +62,7 @@
   - vuski/admdongkor `ver20260701` 행정동 GeoJSON을 위 규칙대로 합쳐서(mapshaper dissolve) 만든다.
 - 데이터 저장과 로그인: Supabase (표: `visits` 방문 기록(rating = 별점 0.5~5), `places` 인상적인 장소. SQL은 `supabase/`)
 - Supabase 무료 플랜은 7일쯤 안 쓰면 잠든다(일시정지). 막으려고 GitHub Actions가 6시간마다 방문 기록을 한 줄 읽는다 (`.github/workflows/keep-supabase-awake.yml`). 그래도 잠들면 화면에 안내 카드가 뜬다 (`src/DbNotice.jsx`).
-- 배포: Vercel (https://jt-map.vercel.app). 환경 변수 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY는 Vercel 프로젝트 설정에 있다.
+- 배포: Vercel. 주소 https://www.jt-map.com (2026-12-15 Cloudflare에서 산 도메인, jt-map.com은 www로 넘어감. 예전 주소 jt-map.vercel.app도 아직 열림). 링크 미리보기·canonical(`index.html`)과 공유 이미지 글자(`src/shareImage.js`의 SITE_URL)가 이 주소를 쓴다. 환경 변수 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY는 Vercel 프로젝트 설정에 있다.
 
 ## 진행 단계
 - [x] 1. 지도 데이터 준비 (public/korea-sigun.json, 변환 스크립트는 scripts/)
@@ -69,7 +70,7 @@
 - [x] 3. 방문 여부·만족도 색칠: 임시 JSON 데이터로 4가지 상태 색 표시 + "전국 N곳 중 M곳 방문" 통계
 - [x] 4. Supabase 연결: 임시 데이터를 DB로 옮기기
 - [x] 5. 관리자 페이지(/admin): 로그인 후 지역별 방문 여부·만족도 편집
-- [x] 6. Vercel 배포 + 모바일 대응 (https://jt-map.vercel.app, main에 합쳐지면 자동 배포)
+- [x] 6. Vercel 배포 + 모바일 대응 (https://www.jt-map.com, main에 합쳐지면 자동 배포)
 - [x] 7. 인상적인 장소 기능 (부수 기능): 지역별 장소 등록, PC 툴팁(클릭하면 링크 카드) / 모바일 바텀시트. DB 표는 `supabase/places.sql`
 - [x] 8. 디벨롭: 인스타 공유용 이미지(관리자 화면에서 피드 4:5·스토리 9:16 저장, `src/shareImage.js`), 링크 미리보기(OG) 대표 이미지 `public/og.png` (다시 만들기: `scripts/make-og.cjs`)
 

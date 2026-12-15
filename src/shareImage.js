@@ -21,7 +21,7 @@ import { VISIT_RATE_LABEL } from './texts.js'
 //            방문 기록과 상관없는 "대표 그림"이라 숫자 없이 지도 전체를 라임색으로 칠한다.
 // ─────────────────────────────────────────────────────────────
 
-export const SITE_URL = 'jt-map.vercel.app'
+export const SITE_URL = 'jt-map.com'
 const CREDIT = '지도 데이터: 통계청 SGIS, vuski/admdongkor (CC BY 4.0)'
 const FONT = 'Galmuri11'
 const TEXT = '#E4EBD8'

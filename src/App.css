@@ -1535,14 +1535,14 @@ button.legend-col:focus-visible {
     pointer-events: none;
   }
 
-  /* 슈퍼커브 JONN: 검색칸 바로 아래 왼쪽 위 (PC보다 작게, 한 칸 1.4px).
-     범례 줄 안에 들어 있지만 position: fixed 라서 화면 기준으로 자리를 잡는다. */
+  /* 슈퍼커브 JONN: 아래 범례 줄 바로 위, 오른쪽 바다 자리 (한 칸 2px).
+     2026-12-15: 검색칸 아래 왼쪽 위에 0.7배로 두었더니 세부 표현이 너무 촘촘해서 도트 지도와 따로 놀아 보였다.
+     원래 크기로 키우면 왼쪽 위에선 인천·경기 쪽 지도를 가려서, 제주 오른쪽 빈 바다로 옮겼다. */
   .rider {
-    position: fixed;
-    left: 12px;
-    top: 125px; /* 검색칸 아래 끝(115px) + 10px */
-    bottom: auto;
-    width: 106px;
+    left: auto;
+    right: 12px;
+    bottom: calc(100% - 4px);
+    width: 152px;
   }
 
   /* 아래쪽 한 줄: 0.5 ●●●●●●●●●● 5   평균 3.6   ● 안 가봄 118 */
@@ -1628,18 +1628,16 @@ button.legend-col:focus-visible {
     margin: -8px 0;
   }
 
-  /* 휴대폰 JONN 말풍선: 위쪽은 검색칸이라 오른쪽 옆에 */
+  /* 휴대폰 JONN 말풍선: JONN이 화면 오른쪽 끝에 붙어 있어서, 머리 위에서 왼쪽으로 펼친다 */
   .rider-bubble {
-    left: calc(100% + 8px);
-    bottom: auto;
-    top: 4px;
+    left: auto;
+    right: 32%;
   }
 
   .rider-bubble::after {
     left: auto;
-    right: 100%;
-    top: 6px;
-    clip-path: polygon(100% 0, 100% 100%, 0 0);
+    right: 8px;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
   }
 
   /* 아이폰은 글자가 16px보다 작은 입력칸을 누르면 화면을 확대해 버려서 16px로 맞춘다. */
