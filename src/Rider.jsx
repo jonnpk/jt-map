@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BIKE, LUGGAGE, MUFFLER, PALETTE, RIDER, SPRITE_H, SPRITE_W, WHEELS, WHEEL_R } from './riderSprite.js'
 import { NONE_COLOR, STAR_COLORS } from './visitStatus.js'
 
@@ -19,6 +19,11 @@ const ROAD_Y = SPRITE_H - 1 // 도로 점선 줄 (타이어 바로 아래)
 
 const FRAMES = 8 // 한 바퀴(반복 한 번)에 장면 8장
 const FPS = 10 // 1초에 장면 10장: 도트 게임처럼 살짝 뚝뚝 끊기는 맛
+const BOOST_FPS = 28 // 이스터에그: JONN을 누르면 잠깐 이만큼 빨리 달린다
+const BOOST_MS = 1400 // 빨리 달리는 시간
+const BUBBLE_MS = 1800 // 말풍선이 떠 있는 시간
+// 누를 때마다 차례대로 바뀌는 말풍선
+const HONKS = ['빵빵!', '부릉부릉~', '다음 여정은 어디로?', '꽉 잡아!']
 
 // 차체가 들썩이는 높이 (프레임마다, 칸). JONN은 이 값을 한 프레임 늦게 따라간다.
 const BOB = [0, 0, 1, 1, 0, 0, 1, 1]
@@ -137,8 +142,23 @@ export function drawRiderFrame(ctx, f, cell, shape = 'round') {
   ctx.shadowBlur = 0
 }
 
+// 이스터에그: JONN을 누르면(탭하면) 경적 말풍선이 뜨고 잠깐 빨리 달린다.
 export default function Rider({ shape = 'round', className = '' }) {
   const ref = useRef(null)
+  const boostUntil = useRef(0) // 이 시각까지 빨리 달린다
+  const [honk, setHonk] = useState(null) // { text, n } — n이 바뀌면 말풍선이 새로 튀어나온다
+  const honkCount = useRef(0)
+  const honkTimer = useRef(0)
+
+  useEffect(() => () => clearTimeout(honkTimer.current), [])
+
+  function onHonk() {
+    const n = honkCount.current++
+    setHonk({ text: HONKS[n % HONKS.length], n })
+    clearTimeout(honkTimer.current)
+    honkTimer.current = setTimeout(() => setHonk(null), BUBBLE_MS)
+    boostUntil.current = performance.now() + BOOST_MS
+  }
 
   useEffect(() => {
     const canvas = ref.current
@@ -165,7 +185,8 @@ export default function Rider({ shape = 'round', className = '' }) {
 
     const tick = (t) => {
       raf = requestAnimationFrame(tick)
-      if (t - last < 1000 / FPS) return
+      const fps = t < boostUntil.current ? BOOST_FPS : FPS
+      if (t - last < 1000 / fps) return
       last = t
       frame = (frame + 1) % FRAMES
       drawRiderFrame(ctx, frame, cell, shape)
@@ -178,5 +199,19 @@ export default function Rider({ shape = 'round', className = '' }) {
     }
   }, [shape])
 
-  return <canvas ref={ref} className={`rider ${className}`} aria-hidden="true" />
+  return (
+    <button
+      type="button"
+      className={`rider ${honk ? 'is-honking' : ''} ${className}`}
+      onClick={onHonk}
+      aria-label="JONN에게 경적 울리기"
+    >
+      <canvas ref={ref} aria-hidden="true" />
+      {honk && (
+        <span key={honk.n} className="rider-bubble" role="status">
+          {honk.text}
+        </span>
+      )}
+    </button>
+  )
 }

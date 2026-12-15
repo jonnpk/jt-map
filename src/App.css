@@ -600,6 +600,136 @@ input {
   font-variant-numeric: tabular-nums;
 }
 
+/* ───────── 검색칸 + 랜덤 Pick 주사위 (src/RandomPick.jsx) ───────── */
+.search-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 20px;
+}
+
+.search-row .search {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+
+/* 네모 테두리 = 주사위 모서리, 안쪽 동그란 점 = 주사위 눈. 검색칸과 같은 어두운 라임 테두리 */
+.random-pick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  padding: 0;
+  border: 1px solid var(--low);
+  background: var(--bg);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.random-pick svg {
+  width: 15px;
+  height: 15px;
+  fill: var(--mid);
+  transition: fill 0.15s;
+}
+
+/* 마우스를 올리거나 굴리는 중이면 검색칸을 눌렀을 때처럼 형광 라임으로 빛난다 */
+.random-pick:hover,
+.random-pick:focus-visible,
+.random-pick.is-rolling {
+  border-color: var(--high);
+  box-shadow: var(--glow);
+  outline: none;
+}
+
+.random-pick:hover svg,
+.random-pick:focus-visible svg,
+.random-pick.is-rolling svg {
+  fill: var(--high);
+  filter: drop-shadow(0 0 2px var(--high));
+}
+
+.random-pick.is-rolling svg {
+  animation: dice-shake 0.14s steps(2, end) infinite;
+}
+
+@keyframes dice-shake {
+  50% {
+    transform: rotate(14deg) translateY(-1px);
+  }
+}
+
+/* ───────── 범례 별점 거르기 (src/Hud.jsx): 점을 누르면 그 별점 지역만 빛난다 ───────── */
+button.legend-col {
+  padding: 3px 0 4px;
+  margin: -3px 0 -4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s;
+}
+
+button.legend-col:disabled {
+  cursor: default;
+}
+
+button.legend-col:not(:disabled):hover .dot,
+button.legend-col:focus-visible .dot {
+  outline: 1px solid var(--muted);
+  outline-offset: 2px;
+}
+
+button.legend-col:focus-visible {
+  outline: none;
+}
+
+/* 고른 별점: 점에 흰 고리, 개수는 라임색. 나머지 별점은 흐리게 */
+.legend-col.is-on .dot {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+
+.legend-col.is-on em {
+  color: var(--high);
+}
+
+.legend-dots.has-focus .legend-col:not(.is-on) {
+  opacity: 0.35;
+}
+
+.legend-tip {
+  color: rgba(228, 235, 216, 0.35);
+}
+
+/* "별 4.5점만 보는 중 ✕": 누르면 전체로 */
+.legend-clear {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--high);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.legend-clear:hover span {
+  color: var(--text);
+}
+
+/* 랜덤 Pick으로 고른 장소: 왼쪽 라임 막대 + 라임 이름 */
+.places li.is-pick {
+  margin-left: -8px;
+  padding-left: 6px;
+  box-shadow: inset 2px 0 0 var(--high);
+  background: rgba(200, 255, 0, 0.07);
+}
+
+.places li.is-pick .place-name {
+  color: var(--high);
+}
+
 /* ───────── 슈퍼커브 탄 JONN (src/Rider.jsx) ─────────
    범례 카드 위에 올라타서 달린다. 폭(width)만 정하면 점 크기는 저절로 맞춰진다.
    장면은 가로 76칸이라, 폭 304px = 한 칸 4px. 화면이 낮으면 작게, 더 낮으면 숨긴다
@@ -609,13 +739,89 @@ input {
   left: 0;
   bottom: calc(100% + 14px);
   width: 304px;
-  pointer-events: none;
+  /* 누를 수 있는 버튼 (이스터에그). 버튼 기본 모양은 없앤다 */
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto; /* 휴대폰은 범례 줄(누를 수 없음) 안에 있어서 따로 켠다 */
+  -webkit-tap-highlight-color: transparent;
   transition: opacity 0.3s;
+}
+
+.rider canvas {
+  display: block;
+  width: 100%;
+}
+
+.rider:focus-visible {
+  outline: 1px dashed var(--mid);
+  outline-offset: 4px;
 }
 
 /* 지도를 확대해서 보는 동안에는 잠깐 비켜 준다 (확대한 지도와 '처음으로' 버튼을 가리지 않게) */
 .app:has(.zoom-ctrl.is-zoomed) .rider {
   opacity: 0;
+  pointer-events: none;
+}
+
+/* 이스터에그: 누르면 앞으로 살짝 튀어 나갔다가(부스터) 제자리로 */
+.rider.is-honking canvas {
+  animation: rider-dash 1.4s steps(4, end) both;
+}
+
+@keyframes rider-dash {
+  20%,
+  70% {
+    transform: translateX(6%);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* 경적 말풍선: 툴팁·검색 결과처럼 흰 테두리 + 라임 그림자. JONN 머리 위에 뜬다 */
+.rider-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2px);
+  padding: 5px 9px 4px;
+  border: 2px solid var(--text);
+  background: var(--bg);
+  box-shadow: 3px 3px 0 var(--high);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: bubble-pop 0.16s steps(2, end) both;
+}
+
+/* 말풍선 꼬리: 왼쪽 아래로 뾰족 */
+.rider-bubble::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 100%;
+  width: 9px;
+  height: 9px;
+  background: var(--text);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+@keyframes bubble-pop {
+  from {
+    transform: translateY(6px) scale(0.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rider.is-honking canvas,
+  .rider-bubble {
+    animation: none;
+  }
 }
 
 @media (min-width: 1100px) and (max-height: 760px) {
@@ -1222,7 +1428,7 @@ input {
     height: 8px;
   }
 
-  .search {
+  .search-row {
     margin-top: 16px;
   }
 
@@ -1398,11 +1604,41 @@ input {
     height: 8px;
   }
 
-  /* 검색칸: 진행 바 아래 한 줄 전체 */
-  .search {
+  /* 검색칸 + 주사위: 진행 바 아래 한 줄 전체 */
+  .search-row {
     grid-column: 1 / -1;
     margin-top: 12px;
     pointer-events: auto;
+  }
+
+  .random-pick {
+    width: 40px;
+  }
+
+  .random-pick svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  /* 범례 줄은 지도를 가리지 않게 누를 수 없지만, 별점 점만은 누를 수 있게. 손가락 자리를 위아래로 넓힌다 */
+  button.legend-col {
+    pointer-events: auto;
+    padding: 8px 0;
+    margin: -8px 0;
+  }
+
+  /* 휴대폰 JONN 말풍선: 위쪽은 검색칸이라 오른쪽 옆에 */
+  .rider-bubble {
+    left: calc(100% + 8px);
+    bottom: auto;
+    top: 4px;
+  }
+
+  .rider-bubble::after {
+    left: auto;
+    right: 100%;
+    top: 6px;
+    clip-path: polygon(100% 0, 100% 100%, 0 0);
   }
 
   /* 아이폰은 글자가 16px보다 작은 입력칸을 누르면 화면을 확대해 버려서 16px로 맞춘다. */

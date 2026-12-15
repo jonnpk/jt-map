@@ -8,7 +8,9 @@ const HP_CELLS = 32 // 진행 바 칸 수
 // PC에서는 왼쪽 위 카드 + 왼쪽 아래 범례 카드, 휴대폰에서는 위쪽 + 아래쪽 한 줄 (CSS가 바꿔 준다).
 // search: 지역 검색칸 (App이 넘겨준다). 카드 맨 아래에 붙는다.
 // rider: 슈퍼커브 탄 JONN 애니메이션을 보여줄지 (공개 화면에서만). 범례 카드 위에 올라타 있다.
-export default function Hud({ regionIds, starMap, search, rider = false }) {
+// focusStars / onFocusStars: 범례의 별점 점을 누르면 그 별점인 지역만 지도에서 빛난다 (다시 누르면 전체).
+//   onFocusStars가 없으면(관리자 화면) 누를 수 없는 그냥 범례.
+export default function Hud({ regionIds, starMap, search, rider = false, focusStars = 0, onFocusStars }) {
   const { total, visited, none, percent, byStars } = summarize(starMap, regionIds)
   const cells = hpCells(starMap, regionIds, HP_CELLS)
 
@@ -49,18 +51,53 @@ export default function Hud({ regionIds, starMap, search, rider = false }) {
           {rider && <Rider />}
           {/* 별점 색 10칸, 점 아래에 그 별점인 지역 수 */}
           <div className="legend-scale">
-            <span className="legend-star-word">별점</span>
+            {focusStars ? (
+              <button type="button" className="legend-star-word legend-clear" onClick={() => onFocusStars?.(0)}>
+                별 {focusStars}점만 보는 중 <span aria-hidden="true">✕</span>
+              </button>
+            ) : (
+              <span className="legend-star-word">
+                별점{onFocusStars && <span className="legend-tip"> · 점을 누르면 그 별점만</span>}
+              </span>
+            )}
             <span className="legend-end">0.5</span>
-            <span className="legend-dots">
-              {STAR_VALUES.map((s) => (
-                <span key={s} className="legend-col" title={`별 ${s}점: ${byStars[s]}곳`}>
-                  <i
-                    className="dot"
-                    style={{ background: colorOf(s), boxShadow: s >= BOARD.glowFrom ? 'var(--glow)' : undefined }}
-                  />
-                  <em className={byStars[s] ? undefined : 'is-zero'}>{byStars[s]}</em>
-                </span>
-              ))}
+            <span className={focusStars ? 'legend-dots has-focus' : 'legend-dots'}>
+              {STAR_VALUES.map((s) => {
+                const on = focusStars === s
+                const dot = (
+                  <>
+                    <i
+                      className="dot"
+                      style={{
+                        background: colorOf(s),
+                        boxShadow: s >= BOARD.glowFrom || on ? 'var(--glow)' : undefined,
+                      }}
+                    />
+                    <em className={byStars[s] ? undefined : 'is-zero'}>{byStars[s]}</em>
+                  </>
+                )
+                const title = `별 ${s}점: ${byStars[s]}곳`
+                if (!onFocusStars)
+                  return (
+                    <span key={s} className="legend-col" title={title}>
+                      {dot}
+                    </span>
+                  )
+                return (
+                  <button
+                    type="button"
+                    key={s}
+                    className={on ? 'legend-col is-on' : 'legend-col'}
+                    title={on ? `${title} · 다시 누르면 전체` : `${title} · 누르면 이 별점만 보기`}
+                    aria-label={`별 ${s}점 지역만 보기 (${byStars[s]}곳)`}
+                    aria-pressed={on}
+                    disabled={!byStars[s] && !on}
+                    onClick={() => onFocusStars(on ? 0 : s)}
+                  >
+                    {dot}
+                  </button>
+                )
+              })}
             </span>
             <span className="legend-end">5</span>
           </div>

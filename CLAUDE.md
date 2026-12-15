@@ -45,6 +45,12 @@
 - 휴대폰 시트는 아래로 쓸어내리면 닫힌다 (`src/RegionSheet.jsx`의 useSwipeDown).
 - 울릉도·독도는 오른쪽 위 점선 상자. 지도 데이터에 독도 모양이 없어서 점 하나로 직접 표시한다.
 - 슈퍼커브 탄 JONN 도트 애니메이션 (2026-12-15): 범례 카드 위에 올라타서 제자리 달리기 (휴대폰은 검색칸 바로 아래 왼쪽 위에 PC의 0.7배 크기, 지도 확대 중엔 숨김, 관리자 화면엔 없음). 그림은 `src/riderSprite.js`(글자 하나 = 점 하나), 움직임은 `src/Rider.jsx`, 크기·위치는 `src/App.css`의 `.rider`. 미리보기: 프로젝트 파일 `rider/`
+- 방문자 재미 요소 (2026-12-15, 공개 화면만, 움직임 줄이기 설정이면 애니메이션 생략):
+  - 첫 화면 등장: 가본 지역이 북→남으로 하나씩 번쩍 켜지고 숫자·진행 바가 0부터 올라간다 (`src/KoreaMap.jsx`의 runIntro, `src/dotGrid.js`의 paintRegions)
+  - 범례 별점 점을 누르면 그 별점 지역만 빛나고 나머지는 어둡게. 다시 누르기·✕·Esc로 해제 (`src/Hud.jsx`, dotGrid.js의 focus)
+  - 검색칸 오른쪽 주사위 버튼 = 랜덤 Pick: JONN's Pick 장소 하나를 골라 그 지역으로 지도가 날아가고 카드(시트)에서 그 장소를 라임으로 강조 (`src/RandomPick.jsx`)
+  - JONN 캐릭터를 누르면 경적 말풍선 + 잠깐 빨리 달리기 (`src/Rider.jsx`의 HONKS)
+  - 미리보기: 프로젝트 파일 `fun/`
 - 시안과 결정 과정: 프로젝트 파일 `design-review/`
 
 ## 기술 스택

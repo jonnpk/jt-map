@@ -9,7 +9,8 @@ import { PLACES_TITLE } from './texts.js'
 // - 휴대폰(card = false): 아래에서 올라오는 시트
 // - PC(card = true): 클릭하면 오른쪽 아래에 떠 있는 카드 (툴팁과 달리 링크를 누를 수 있다)
 // ref: 화면 아래를 얼마나 가리는지 App이 재려고 붙인다.
-export default function RegionSheet({ region, stars, places, card = false, onClose, ref }) {
+// focusPlaceId: 랜덤 Pick으로 고른 장소. 목록에서 그 장소가 있는 쪽을 펴고 라임색으로 강조한다.
+export default function RegionSheet({ region, stars, places, focusPlaceId, card = false, onClose, ref }) {
   const sheetRef = useRef(null)
   useSwipeDown(card ? null : sheetRef, onClose)
   // 시트 하나에 이름표(ref) 두 개: App이 높이를 재는 것 + 쓸어내리기용
@@ -47,7 +48,7 @@ export default function RegionSheet({ region, stars, places, card = false, onClo
             {PLACES_TITLE} <b>{places.length}</b>
             <CategoryCounts places={places} />
           </h3>
-          <PlaceList places={places} links resetKey={region.id} />
+          <PlaceList places={places} links resetKey={region.id} focusId={focusPlaceId} />
         </div>
       )}
     </section>
