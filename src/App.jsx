@@ -116,6 +116,7 @@ export default function App({ admin = false }) {
       <Hud
         regionIds={ready ? regionIds : null}
         starMap={starMap}
+        rider={!admin}
         search={
           // 공개 화면에만: 관리자 화면에는 편집 판 안에 따로 검색칸이 있다
           !admin && ready && <RegionSearch regions={regions} starMap={starMap} onPick={setPicked} />
