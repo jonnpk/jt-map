@@ -457,22 +457,87 @@ input {
 
 .search-input {
   width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--none);
+  padding: 8px 10px 8px 34px; /* 왼쪽은 돋보기 자리 */
+  border: 1px solid var(--low); /* 어두운 라임 테두리 */
   border-radius: 0;
   background: var(--bg);
   outline: none;
   font-size: 13px;
+  caret-color: var(--high); /* 누르면 나오는 진짜 커서도 라임색 */
   -webkit-appearance: none;
   appearance: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.search-input::placeholder {
-  color: var(--muted);
-}
-
+/* 누르면(입력 중) 테두리가 형광 라임으로 빛난다 */
 .search-input:focus {
   border-color: var(--high);
+  box-shadow: var(--glow);
+}
+
+/* 도트 돋보기 (입력칸 왼쪽 안) */
+.search-icon {
+  position: absolute;
+  z-index: 1;
+  left: 11px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  margin-top: -7.5px;
+  fill: var(--mid);
+  pointer-events: none;
+  transition: fill 0.15s;
+}
+
+.search:focus-within .search-icon {
+  fill: var(--high);
+  filter: drop-shadow(0 0 2px var(--high));
+}
+
+/* 안내 문구 + 깜빡이는 커서 (입력칸 위에 겹쳐 그린다) */
+.search-hint {
+  position: absolute;
+  z-index: 1;
+  left: 34px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none; /* 글자 위를 눌러도 입력칸이 눌리게 */
+}
+
+.search-cursor {
+  width: 0.5em;
+  height: 1em;
+  background: var(--high);
+  box-shadow: var(--glow);
+  animation: cursor-blink 1s steps(1) infinite;
+}
+
+/* 누르면 진짜 커서가 같은 자리에 나오니까 가짜 커서는 숨기고, 문구는 조금 흐리게 */
+.search:focus-within .search-cursor {
+  visibility: hidden;
+}
+
+.search:focus-within .search-hint {
+  color: rgba(228, 235, 216, 0.35);
+}
+
+@keyframes cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* 움직임 줄이기 설정을 켠 사람에게는 깜빡이지 않고 켜진 채로 */
+@media (prefers-reduced-motion: reduce) {
+  .search-cursor {
+    animation: none;
+  }
 }
 
 .search-input::-webkit-search-cancel-button {
@@ -1342,7 +1407,19 @@ input {
 
   /* 아이폰은 글자가 16px보다 작은 입력칸을 누르면 화면을 확대해 버려서 16px로 맞춘다. */
   .search-input {
-    padding: 7px 10px;
+    padding: 7px 10px 7px 38px;
+    font-size: 16px;
+  }
+
+  .search-icon {
+    left: 12px;
+    width: 17px;
+    height: 17px;
+    margin-top: -8.5px;
+  }
+
+  .search-hint {
+    left: 38px;
     font-size: 16px;
   }
 

@@ -3,6 +3,31 @@ import Stars from './Stars.jsx'
 import { starsOf } from './visitStatus.js'
 
 const MAX_RESULTS = 8
+const HINT = '지역 찾기 (예: 강릉)'
+
+// 도트 돋보기: 7×7칸 그림 (X = 점 하나). 지도와 같은 동그란 점으로 그린다.
+const MAGNIFIER = [
+  '.XXX...',
+  'X...X..',
+  'X...X..',
+  'X...X..',
+  '.XXX...',
+  '.....X.',
+  '......X',
+]
+const MAGNIFIER_DOTS = MAGNIFIER.flatMap((row, y) =>
+  [...row].map((c, x) => (c === 'X' ? [x, y] : null)).filter(Boolean),
+)
+
+function DotMagnifier() {
+  return (
+    <svg className="search-icon" viewBox="0 0 7 7" aria-hidden="true">
+      {MAGNIFIER_DOTS.map(([x, y]) => (
+        <circle key={`${x}-${y}`} cx={x + 0.5} cy={y + 0.5} r={0.45} />
+      ))}
+    </svg>
+  )
+}
 
 // 지역 이름으로 찾기 (공개 화면). 글자를 치면 이름에 그 글자가 들어간 지역이 아래에 뜨고,
 // 하나를 고르면 지도에서 지역을 누른 것과 똑같이 정보 카드(휴대폰은 아래 시트)가 열린다.
@@ -50,12 +75,19 @@ export default function RegionSearch({ regions, starMap, onPick }) {
 
   return (
     <div className="search">
+      <DotMagnifier />
+      {/* 안내 문구: 입력칸이 비어 있을 때만. 앞에 라임색 커서가 깜빡인다 (누르면 진짜 커서로 바뀐다) */}
+      {query === '' && (
+        <span className="search-hint" aria-hidden="true">
+          <i className="search-cursor" />
+          {HINT}
+        </span>
+      )}
       <input
         ref={inputRef}
         className="search-input"
         type="search"
         value={query}
-        placeholder="지역 찾기 (예: 강릉)"
         aria-label="지역 이름으로 찾기"
         role="combobox"
         aria-expanded={showList}
