@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
-import { CATEGORIES, CATEGORY_COLORS, cleanNaverUrl } from './places.js'
+import { CATEGORIES, CATEGORY_COLORS, categoryLabel, cleanNaverUrl } from './places.js'
 import { CategoryCounts, PlaceName, PlaceTag, usePages } from './PlaceBits.jsx'
 import { PLACES_TITLE } from './texts.js'
 
@@ -132,7 +132,7 @@ export default function AdminPlaces({ region, places, onChange }) {
               style={{ '--tag': CATEGORY_COLORS[c] }}
               onClick={() => setForm((f) => ({ ...f, category: c }))}
             >
-              {c}
+              {categoryLabel(c)}
             </button>
           ))}
         </div>

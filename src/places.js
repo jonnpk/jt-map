@@ -12,6 +12,14 @@ export const CATEGORY_COLORS = {
   전시: '#5A82FF', // 코발트 파랑 (박물관·미술관·갤러리)
 }
 
+// 화면에 보이는 분류 이름. DB에는 왼쪽 값이 그대로 저장되고, 화면에만 오른쪽 이름으로 보인다.
+// (2026-12-15 카페 → "카페·간식": 떡집·빵집처럼 간식으로 사 먹는 곳도 여기에. 식사로 먹으면 식당)
+// 이름만 바꾸고 싶으면 여기만 고치면 된다. DB는 건드리지 않아도 된다.
+export const CATEGORY_LABELS = {
+  카페: '카페·간식',
+}
+export const categoryLabel = (c) => CATEGORY_LABELS[c] ?? c
+
 // 한 쪽(페이지)에 보여주는 장소 수
 export const PLACES_PER_PAGE = 5
 
