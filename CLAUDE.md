@@ -51,7 +51,7 @@
   - 검색칸 오른쪽 주사위 버튼 = 랜덤 Pick: JONN's Pick 장소 하나를 골라 그 지역으로 지도가 날아가고 카드(시트)에서 그 장소를 라임으로 강조 (`src/RandomPick.jsx`). 평소엔 4초마다 눈이 한 번 바뀌고, PC에서 마우스를 올리면 빠르게 바뀐다 (IDLE_MS·HOVER_MS)
   - JONN 캐릭터를 누르면 경적 말풍선 + 잠깐 빨리 달리기 (`src/Rider.jsx`의 HONKS)
   - 미리보기: 프로젝트 파일 `fun/`
-- 파비콘 (2026-12-15): 동그란 라임 점으로 그린 한반도 (`public/favicon.svg`·`favicon.ico`·`apple-touch-icon.png`·`icon-192/512.png`, 안드로이드용 `site.webmanifest`). 다시 만들기: `node scripts/make-favicon.mjs` (다른 시안: `pin` 핀 / `jt` 글자). 미리보기: 프로젝트 파일 `favicon/`
+- 파비콘 (2026-12-15): 굵은 라임 점 "JT" 글자 (처음엔 도트 한반도였지만 16px 탭에서 덩어리로 보여서 바꿈. `public/favicon.svg`·`favicon.ico`·`apple-touch-icon.png`·`icon-192/512.png`, 안드로이드용 `site.webmanifest`). 다시 만들기: `node scripts/make-favicon.mjs jtBold` (다른 시안: `koreaBold` 굵은 한반도 / `pinBold` 굵은 핀 / `korea` 도트 한반도). 미리보기: 프로젝트 파일 `favicon/`
 - 시안과 결정 과정: 프로젝트 파일 `design-review/`
 
 ## 기술 스택

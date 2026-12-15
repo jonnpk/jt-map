@@ -2,9 +2,10 @@
 // 사이트 지도처럼 "동그란 점"으로 그린다. 색은 네온 라임 (src/visitStatus.js와 같은 값).
 //
 // 쓰는 법 (디자인을 바꿀 때만 필요):
-//   node scripts/make-favicon.mjs            → 기본 시안(korea: 도트 한반도)
-//   node scripts/make-favicon.mjs pin        → 도트 지도 핀
-//   node scripts/make-favicon.mjs jt         → JT 도트 글자
+//   node scripts/make-favicon.mjs            → 기본 시안(jtBold: 굵은 JT 글자, 지금 사이트에 쓰는 것)
+//   node scripts/make-favicon.mjs koreaBold  → 굵은 한반도 / pinBold → 굵은 핀
+//   node scripts/make-favicon.mjs korea      → 도트 한반도 (16칸, 탭에선 덩어리로 보여서 안 씀)
+//   pin, jt → 처음 시안 (13칸)
 // 만들어지는 파일 (public/ 안):
 //   favicon.svg          요즘 브라우저 탭 (선명하게 어떤 크기든)
 //   favicon.ico          옛날 브라우저·검색 결과용 (16·32·48px 그림 묶음)
@@ -30,22 +31,22 @@ const HIGH = '#C8FF00' // 형광 라임 (빛번짐)
 // ── 점 목록 → SVG ─────────────────────────────────────────────
 // 64×64 그림 위에 n×n 격자를 깔고, 칸마다 동그란 점을 찍는다 (사이트 지도와 같은 원리).
 // rounded: 탭 아이콘은 모서리를 둥글게, 휴대폰 홈 화면 아이콘은 꽉 찬 네모 (휴대폰이 알아서 깎는다)
-function toSvg(dots, n, { rounded = true } = {}) {
-  const pad = 4
+// 시안마다: pad 가장자리 여백, sea 바다 점을 깔지, r 점 크기(칸 대비), glow 빛번짐 세기
+function toSvg(dots, n, { rounded = true, pad = 4, sea = true, r = 0.42, glow = 1.6 } = {}) {
   const pitch = (64 - pad * 2) / n
   const at = (v) => (pad + (v + 0.5) * pitch).toFixed(2)
-  const dot = (d, r, c = d.c) => `<circle cx="${at(d.x)}" cy="${at(d.y)}" r="${(pitch * r).toFixed(2)}" fill="${c}"/>`
+  const dot = (d, rr, c = d.c) => `<circle cx="${at(d.x)}" cy="${at(d.y)}" r="${(pitch * rr).toFixed(2)}" fill="${c}"/>`
   const taken = new Set(dots.map((d) => `${d.x},${d.y}`))
-  const sea = []
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!taken.has(`${x},${y}`)) sea.push(dot({ x, y }, 0.3, SEA))
-  const glow = dots.filter((d) => d.c === HIGH).map((d) => dot(d, 0.5))
+  const seaDots = []
+  if (sea) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!taken.has(`${x},${y}`)) seaDots.push(dot({ x, y }, 0.3, SEA))
+  const glows = glow ? dots.filter((d) => d.c === HIGH).map((d) => dot(d, 0.5)) : []
   return [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">',
-    '<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>',
+    glows.length ? `<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${glow}"/></filter></defs>` : '',
     `<rect width="64" height="64"${rounded ? ' rx="14"' : ''} fill="${BG}"/>`,
-    sea.join(''),
-    glow.length ? `<g filter="url(#glow)" opacity="0.85">${glow.join('')}</g>` : '',
-    dots.map((d) => dot(d, d.r ?? 0.42)).join(''),
+    seaDots.join(''),
+    glows.length ? `<g filter="url(#glow)" opacity="0.85">${glows.join('')}</g>` : '',
+    dots.map((d) => dot(d, d.r ?? r)).join(''),
     '</svg>',
   ].join('')
 }
@@ -59,13 +60,12 @@ function fromRows(rows, color, ox, oy) {
 
 // ── 시안 1: 도트 한반도 (기본) ────────────────────────────────
 // 지도 파일을 16×16 격자에 얹고, 칸의 절반 이상이 땅이면 점을 찍는다. 울릉도는 너무 작아서 뺐다.
-function korea() {
-  const n = 16
+function korea(n = 16, { th = 8, names = ['울릉군'] } = {}) {
   const geo = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'korea-sigun.json'), 'utf8'))
   // 사이트(src/regions.js의 rewind)처럼 꼭짓점 순서를 d3가 원하는 쪽으로 뒤집는다
   const flip = (poly) => poly.map((ring) => [...ring].reverse())
   const feats = geo.features
-    .filter((f) => f.properties.name !== '울릉군')
+    .filter((f) => !names.includes(f.properties.name))
     .map((f) => {
       const g = f.geometry
       return { ...f, geometry: { ...g, coordinates: g.type === 'Polygon' ? flip(g.coordinates) : g.coordinates.map(flip) } }
@@ -80,7 +80,7 @@ function korea() {
     for (let x = 0; x < n; x++) {
       let hit = 0
       for (let sy = 0; sy < 4; sy++) for (let sx = 0; sx < 4; sx++) if (land([x + (sx + 0.5) / 4, y + (sy + 0.5) / 4])) hit++
-      if (hit >= 8) dots.push({ x, y, c: HIGH })
+      if (hit >= th) dots.push({ x, y, c: HIGH })
     }
   // 가로 가운데로
   const xs = dots.map((d) => d.x)
@@ -132,8 +132,38 @@ function jt() {
   return { n: 13, dots }
 }
 
-export const DESIGNS = { korea, pin, jt }
-export const svgFor = (name, opts) => { const { n, dots } = DESIGNS[name](); return toSvg(dots, n, opts) }
+// ── 굵은 시안들: 16px 탭에서도 알아보게, 칸을 확 줄이고 점을 크게 ──
+// 바다 점은 빼고(작으면 지저분), 점끼리 거의 닿을 만큼 크게, 빛번짐은 약하게.
+const BOLD = { pad: 5, sea: false, r: 0.47, glow: 1 }
+
+// 굵은 핀: 7×8칸, 동그란 고리 + 아래 뾰족
+function pinBold() {
+  const dots = fromRows(['..###..', '.#####.', '##...##', '##...##', '##...##', '.##.##.', '..###..', '...#...'], HIGH, 0.5, 0)
+  return { n: 8, dots, style: BOLD }
+}
+
+// 굵은 한반도: 7×9칸에 손으로 그린 모양 (비스듬한 휴전선, 서해 태안 반도, 동해안 포항, 남해, 제주)
+function koreaBold() {
+  const dots = fromRows(
+    ['....##.', '..####.', '.#####.', '######.', '.######', '.#####.', '#####..', '.......', '.#.....'],
+    HIGH,
+    0,
+    0,
+  )
+  return { n: 9, dots: dots.map((d) => ({ ...d, x: d.x + 1 })), style: BOLD }
+}
+
+// 굵은 JT: 3×5 도트 글자 두 개
+function jtBold() {
+  const dots = fromRows(['###.###', '..#..#.', '..#..#.', '#.#..#.', '.#...#.'], HIGH, 0, 1)
+  return { n: 7, dots, style: BOLD }
+}
+
+export const DESIGNS = { korea, pin, jt, pinBold, koreaBold, jtBold }
+export const svgFor = (name, opts) => {
+  const { n, dots, style } = DESIGNS[name]()
+  return toSvg(dots, n, { ...style, ...opts })
+}
 
 // ── PNG·ICO 만들기 ────────────────────────────────────────────
 // .ico = PNG 여러 장을 한 파일에 묶은 것 (머리글 + 그림 목록 + 그림들)
@@ -157,12 +187,11 @@ function toIco(pngs) {
 }
 
 async function main() {
-  const name = process.argv[2] || 'korea'
+  const name = process.argv[2] || 'jtBold'
   if (!DESIGNS[name]) throw new Error(`시안 이름은 ${Object.keys(DESIGNS).join(' / ')} 중 하나`)
-  const { n, dots } = DESIGNS[name]()
   const pub = path.join(ROOT, 'public')
-  const tabSvg = toSvg(dots, n)
-  const homeSvg = toSvg(dots, n, { rounded: false })
+  const tabSvg = svgFor(name)
+  const homeSvg = svgFor(name, { rounded: false })
   fs.writeFileSync(path.join(pub, 'favicon.svg'), tabSvg + '\n')
 
   const { chromium } = require('playwright')
