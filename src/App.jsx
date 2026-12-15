@@ -5,6 +5,7 @@ import RegionSheet from './RegionSheet.jsx'
 import AdminPanel from './AdminPanel.jsx'
 import DbNotice from './DbNotice.jsx'
 import RegionSearch from './RegionSearch.jsx'
+import RandomPick from './RandomPick.jsx'
 import { supabase, supabaseConfigError } from './supabase.js'
 import { makeStarMap, starsOf } from './visitStatus.js'
 import { groupByRegion } from './places.js'
@@ -50,6 +51,12 @@ export default function App({ admin = false }) {
   const [slow, setSlow] = useState(false) // 방문 기록이 SLOW_MS 넘게 안 오는 중
   const [regions, setRegions] = useState(null) // 지도에 있는 모든 지역 정보
   const [picked, setPicked] = useState(null) // 탭(휴대폰)하거나 관리자가 고른 지역
+  const [pickedPlace, setPickedPlace] = useState(null) // 랜덤 Pick으로 고른 장소 id (목록에서 강조)
+  const [fly, setFly] = useState(null) // 랜덤 Pick: 지도가 날아갈 지역 { id }
+  const [focusStars, setFocusStars] = useState(0) // 범례에서 고른 별점 (0 = 전체)
+  // 첫 화면 등장 애니메이션 동안 지금까지 불이 켜진 지역들 (null = 다 켜짐).
+  // 공개 화면은 처음에 "아직 하나도 안 켜짐"으로 시작해서, 숫자가 0부터 올라가게 한다.
+  const [introLit, setIntroLit] = useState(() => (admin ? null : new Set()))
   const touch = useTouchDevice()
   const [bottomRef, bottomHeight] = useHeight()
 
@@ -77,6 +84,34 @@ export default function App({ admin = false }) {
     return () => clearTimeout(timer)
   }, [])
 
+  // 지역 고르기 (지도·검색). 랜덤 Pick으로 고른 장소 강조는 지운다.
+  function pick(region) {
+    setPicked(region)
+    setPickedPlace(null)
+  }
+
+  // 랜덤 Pick: JONN's Pick 장소 중 하나를 골라 그 지역으로 날아가고 정보 카드(시트)를 연다.
+  function randomPick() {
+    const byId = new Map(regions?.map((r) => [r.id, r]))
+    const pool = places.filter((p) => byId.has(p.region_id))
+    if (!pool.length) return
+    // 방금 본 장소는 다시 안 나오게 (장소가 둘 이상일 때)
+    const fresh = pool.length > 1 ? pool.filter((p) => p.id !== pickedPlace) : pool
+    const place = fresh[Math.floor(Math.random() * fresh.length)]
+    setFocusStars(0) // 별점 거르기 중이면 풀어서 날아간 지역이 어둡게 보이지 않게
+    setPicked(byId.get(place.region_id))
+    setPickedPlace(place.id)
+    setFly({ id: place.region_id, at: Date.now() })
+  }
+
+  // 범례 별점 거르기: Esc를 누르면 풀린다
+  useEffect(() => {
+    if (!focusStars) return
+    const onKey = (e) => e.key === 'Escape' && setFocusStars(0)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [focusStars])
+
   // 저장에 성공하면 화면의 목록도 바로 고친다. rating(별점)이 없으면 = 안 가봄 = 목록에서 뺀다.
   function updateVisit(id, rating) {
     setVisits((list) => [...list.filter((v) => v.id !== id), ...(rating ? [{ id, rating }] : [])])
@@ -96,16 +131,27 @@ export default function App({ admin = false }) {
 
   const visited = ready ? regionIds.filter((id) => starsOf(starMap, id) > 0).length : 0
 
+  // 위쪽 숫자·진행 바·범례 개수는 등장 애니메이션 동안 켜진 지역만 센다 (0부터 차르르 올라간다)
+  const hudStarMap = useMemo(
+    () => (introLit ? new Map([...starMap].filter(([id]) => introLit.has(id))) : starMap),
+    [starMap, introLit],
+  )
+
   return (
     <div className="app">
       <KoreaMap
         starMap={starMap}
         onLoad={setRegions}
         placesByRegion={placesByRegion}
-        onPick={setPicked}
+        onPick={pick}
         pickedId={picked?.id}
         avoidBottom={avoidBottom}
         searchBar={!admin}
+        intro={!admin}
+        dataReady={!!visits}
+        onIntro={setIntroLit}
+        focusStars={focusStars}
+        fly={fly}
         ariaLabel={
           ready
             ? `대한민국 시·군 방문 지도: 전국 ${regionIds.length}곳 중 ${visited}곳 방문`
@@ -115,11 +161,19 @@ export default function App({ admin = false }) {
 
       <Hud
         regionIds={ready ? regionIds : null}
-        starMap={starMap}
+        starMap={hudStarMap}
         rider={!admin}
+        focusStars={focusStars}
+        onFocusStars={admin ? undefined : setFocusStars}
         search={
           // 공개 화면에만: 관리자 화면에는 편집 판 안에 따로 검색칸이 있다
-          !admin && ready && <RegionSearch regions={regions} starMap={starMap} onPick={setPicked} />
+          !admin &&
+          ready && (
+            <div className="search-row">
+              <RegionSearch regions={regions} starMap={starMap} onPick={pick} />
+              {places.length > 0 && <RandomPick onPick={randomPick} />}
+            </div>
+          )
         }
       />
 
@@ -131,8 +185,9 @@ export default function App({ admin = false }) {
           region={picked}
           stars={starsOf(starMap, picked.id)}
           places={placesOf(picked.id)}
+          focusPlaceId={pickedPlace}
           card={!touch}
-          onClose={() => setPicked(null)}
+          onClose={() => pick(null)}
           ref={touch ? bottomRef : undefined}
         />
       )}
@@ -141,7 +196,7 @@ export default function App({ admin = false }) {
         <AdminPanel
           selected={picked}
           regions={regions}
-          onSelect={setPicked}
+          onSelect={pick}
           starMap={starMap}
           onSaved={updateVisit}
           places={picked ? placesOf(picked.id) : NO_PLACES}

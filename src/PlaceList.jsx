@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { PlaceName, PlaceTag, usePages } from './PlaceBits.jsx'
 
 // 한 지역의 장소 목록. 모바일 시트, PC 카드, PC 툴팁이 함께 쓴다.
@@ -5,8 +6,14 @@ import { PlaceName, PlaceTag, usePages } from './PlaceBits.jsx'
 // - links = false : 이름만 보여준다 (툴팁은 마우스를 따라다녀서 누를 수 없으니까)
 // - max : 이 개수까지만 보여주고 나머지는 "외 N곳"으로 줄인다 (툴팁)
 // - resetKey : 바뀌면 첫 쪽으로 (지역 id)
-export default function PlaceList({ places, links = false, max = Infinity, resetKey }) {
-  const { shown: paged, pager } = usePages(places ?? [], resetKey)
+// - focusId : 랜덤 Pick으로 고른 장소. 그 장소가 있는 쪽을 펴고, 이름 앞에 라임 ▶ 표시
+export default function PlaceList({ places, links = false, max = Infinity, resetKey, focusId }) {
+  const { shown: paged, pager, goTo } = usePages(places ?? [], resetKey)
+  useEffect(() => {
+    const i = focusId ? (places ?? []).findIndex((p) => p.id === focusId) : -1
+    if (i >= 0) goTo(i)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusId, resetKey])
   if (!places?.length) return null
   const shown = links ? paged : places.slice(0, max)
   const rest = links ? 0 : places.length - shown.length
@@ -15,7 +22,7 @@ export default function PlaceList({ places, links = false, max = Infinity, reset
     <>
       <ul className="places">
         {shown.map((p) => (
-          <li key={p.id}>
+          <li key={p.id} className={p.id === focusId ? 'is-pick' : undefined}>
             <PlaceTag category={p.category} />
             <PlaceName place={p} link={links} />
           </li>

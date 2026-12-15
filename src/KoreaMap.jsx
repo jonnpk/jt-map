@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
-import { buildGrid, drawBase, drawOverlay, makeLayout, regionAt } from './dotGrid.js'
+import { buildGrid, drawBase, drawOverlay, makeLayout, paintRegions, regionAt } from './dotGrid.js'
 import { makeRegions, rewind } from './regions.js'
-import { starsOf, starText } from './visitStatus.js'
+import { colorOf, glows, starsOf, starText } from './visitStatus.js'
 import Stars from './Stars.jsx'
 import PlaceList from './PlaceList.jsx'
 
@@ -10,12 +10,29 @@ const TOOLTIP_MAX_PLACES = 5 // 툴팁에는 이만큼만 보여주고 나머지
 const MAX_ZOOM = 8 // 가장 크게 확대했을 때 배율 (전국 화면의 8배)
 const TAP_MOVE = 8 // 손가락·마우스가 이만큼(px) 넘게 움직이면 "누르기"가 아니라 "끌기"로 본다
 const same = (a, b) => a.k === b.k && a.x === b.x && a.y === b.y
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+
+// "움직임 줄이기"를 켠 사람에게는 등장 애니메이션·날아가기를 건너뛴다
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// 첫 화면 등장 애니메이션 (가본 지역에 하나씩 불이 들어온다)
+const INTRO_DELAY = 300 // 지도가 보이고 이만큼 쉬었다가 시작 (밀리초)
+const INTRO_FLASH = '#F4FFD6' // 막 켜진 순간 한 번 번쩍이는 색 (전구가 켜질 때처럼)
+const introDuration = (n) => Math.min(2200, 500 + n * 60) // 지역이 많아도 2.2초 안에 끝
+
+// 랜덤 Pick으로 날아갈 때
+const FLY_MS = 1500
+const FLY_ZOOM = [2.5, 6] // 날아간 뒤 배율 범위 (지역 크기에 맞춰 이 안에서 고른다)
 
 // 화면 전체를 덮는 도트 전광판 지도.
 // - PC: 마우스를 올리면 그 지역에 흰 고리 + 커서 옆 툴팁 (이름, 별점, 인상적인 장소)
 // - 클릭/탭: onPick(지역 정보) 를 불러 준다 (휴대폰 시트, PC 카드, 관리자 편집에 쓴다)
 // - avoidBottom: 아래에서 올라온 시트가 고른 지역을 가리면 지도를 그만큼 위로 밀어 올린다
 // - searchBar: 위쪽에 검색칸이 있는 화면(공개 화면)이면 휴대폰에서 지도를 조금 아래로
+// - intro: 첫 화면 등장 애니메이션을 할지 (공개 화면). dataReady(방문 기록 도착) 후 한 번만.
+//   켜지는 동안 onIntro(지금까지 켜진 지역 id들)를 불러 주고, 끝나면 onIntro(null).
+// - focusStars: 범례에서 고른 별점. 그 별점인 지역만 빛난다 (0 = 거르지 않음)
+// - fly: { id } 가 바뀌면 그 지역으로 지도가 날아가서 확대한다 (랜덤 Pick)
 // - 확대·축소: 휴대폰은 두 손가락 벌리기·두 번 탭, PC는 마우스 휠·더블클릭·+/− 버튼, 끌면 이동
 //   (d3-zoom이 손가락·마우스 움직임을 배율과 이동 거리로 바꿔 준다)
 export default function KoreaMap({
@@ -27,6 +44,11 @@ export default function KoreaMap({
   avoidBottom = 0,
   ariaLabel,
   searchBar = false,
+  intro = false,
+  dataReady = false,
+  onIntro,
+  focusStars = 0,
+  fly = null,
 }) {
   const boardRef = useRef(null)
   const baseRef = useRef(null)
@@ -50,6 +72,8 @@ export default function KoreaMap({
   const pointersRef = useRef(new Set()) // 화면에 닿아 있는 손가락(또는 마우스) 수
   const tapRef = useRef(null) // 누르기 시작한 곳 { id, x, y }
   const [zoomK, setZoomK] = useState(1) // 버튼을 켜고 끄는 데 쓰는 현재 배율
+  const introRef = useRef({ started: false, stop: null }) // 등장 애니메이션 진행 상태
+  const [flying, setFlying] = useState(false) // 랜덤 Pick으로 날아가는 중
 
   // 1) 처음 한 번 지도 파일을 불러온다.
   useEffect(() => {
@@ -72,7 +96,12 @@ export default function KoreaMap({
     const el = boardRef.current
     if (!el) return
     let timer
-    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight })
+    // 크기가 그대로면 같은 값을 둔다 (괜히 지도를 다시 계산하거나 등장 애니메이션을 끊지 않게)
+    const measure = () => {
+      const w = el.clientWidth
+      const h = el.clientHeight
+      setSize((s) => (s && s.w === w && s.h === h ? s : { w, h }))
+    }
     measure()
     const ro = new ResizeObserver(() => {
       clearTimeout(timer)
@@ -135,14 +164,66 @@ export default function KoreaMap({
     }
   }, [size])
 
-  // 4) 바탕 그림 (점 수만 개) — 격자(화면 크기·확대 정도)나 방문 기록이 바뀔 때만.
+  // 4) 바탕 그림 (점 수만 개) — 격자(화면 크기·확대 정도)나 방문 기록, 거르는 별점이 바뀔 때만.
   //    새 그림을 그리는 순간 미리보기 늘림을 풀어야 깜빡이지 않아서, 화면에 보이기 전(LayoutEffect)에 한다.
+  //    방문 기록이 처음 도착하면 (공개 화면) 가본 곳을 모두 끈 채로 그리고 등장 애니메이션을 시작한다.
   useLayoutEffect(() => {
     if (!grid) return
-    drawBase(baseRef.current, grid, features, starMap)
+    // 등장 애니메이션 도중에 화면이 바뀌면(확대, 창 크기, 범례 누르기) 애니메이션은 끝내고 다 켠다
+    introRef.current.stop?.()
     drawnRef.current = grid.view
+    const startIntro = intro && dataReady && !introRef.current.started
+    if (startIntro) introRef.current.started = true
+    const order = startIntro && !reducedMotion() ? introOrder(grid, regions, starMap) : []
+    drawBase(baseRef.current, grid, features, starMap, { focus: focusStars, dark: order.length > 0 })
     preview()
-  }, [grid, features, starMap])
+    if (order.length) introRef.current.stop = runIntro(order)
+    else if (startIntro) onIntro?.(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [grid, features, starMap, focusStars, dataReady])
+
+  // 화면을 떠날 때 애니메이션도 멈춘다
+  useEffect(() => () => introRef.current.stop?.(), [])
+
+  // 등장 애니메이션: order 순서대로 지역에 불을 켠다. 멈추는 함수를 돌려준다.
+  // 막 켜진 지역은 한 장면 동안 밝은 색으로 번쩍였다가 자기 색으로 바뀐다.
+  function runIntro(order) {
+    const base = baseRef.current
+    const g = grid
+    const total = introDuration(order.length)
+    const lit = new Set()
+    let shown = 0
+    let flashing = []
+    let raf = 0
+    let t0 = 0
+    onIntro?.(lit)
+    const colorFor = ({ index, stars }) => ({ index, color: colorOf(stars), glow: glows(stars) })
+    const tick = (t) => {
+      t0 ||= t
+      const p = clamp((t - t0 - INTRO_DELAY) / total, 0, 1)
+      // 처음엔 천천히, 갈수록 빠르게 켜진다 (차르르)
+      const n = Math.round(order.length * p ** 1.4)
+      const settle = flashing.map(colorFor)
+      flashing = order.slice(shown, n)
+      paintRegions(base, g, [...settle, ...flashing.map(({ index }) => ({ index, color: INTRO_FLASH }))])
+      if (n > shown) {
+        flashing.forEach((o) => lit.add(o.id))
+        shown = n
+        onIntro?.(new Set(lit))
+      }
+      if (p < 1 || flashing.length) raf = requestAnimationFrame(tick)
+      else finish(false)
+    }
+    // 끝까지 갔거나 중간에 멈췄을 때: 바탕을 한 번 깨끗하게 다시 그리고 숫자도 전부 보여준다
+    const finish = (redraw) => {
+      cancelAnimationFrame(raf)
+      introRef.current.stop = null
+      if (redraw === false) drawBase(base, g, features, starMap, { focus: focusStars })
+      onIntro?.(null)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => finish(true)
+  }
 
   // 5) 고리 덧그리기 — 마우스/선택이 바뀔 때마다 (가벼움)
   useLayoutEffect(() => {
@@ -168,6 +249,50 @@ export default function KoreaMap({
     // 고른 지역이 바뀔 때만 (확대할 때마다 끌려가면 안 되니까)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pickedIndex])
+
+  // 7) 랜덤 Pick: 고른 지역으로 지도가 날아간다. 멀리 있으면 한 번 물러났다가 다가간다
+  //    (d3가 비행기처럼 "높이 떴다가 내려앉는" 길을 계산해 준다). 지역 크기에 맞춰 배율을 고른다.
+  useEffect(() => {
+    if (!fly || !grid) return
+    const i = indexOf.get(fly.id)
+    if (i == null) return
+    const V = grid.view
+    // 지역 점들이 차지하는 네모 (확대 전 기준 좌표로 바꿔서)
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+    for (const c of grid.cellsOf[i]) {
+      const x = ((c % grid.cols) + 0.5) * grid.cell
+      const y = (Math.floor(c / grid.cols) + 0.5) * grid.cell
+      x0 = Math.min(x0, x)
+      y0 = Math.min(y0, y)
+      x1 = Math.max(x1, x)
+      y1 = Math.max(y1, y)
+    }
+    if (x0 === Infinity) [x0, x1, y0, y1] = [grid.centroids[i][0], grid.centroids[i][0], grid.centroids[i][1], grid.centroids[i][1]]
+    const toBase = (v, d) => (v - V[d]) / V.k
+    const cx = toBase((x0 + x1) / 2, 'x')
+    const cy = toBase((y0 + y1) / 2, 'y')
+    const bw = (x1 - x0) / V.k + grid.cell
+    const bh = (y1 - y0) / V.k + grid.cell
+    const { rect } = grid
+    const k = clamp(Math.min((rect.w * 0.3) / bw, (rect.h * 0.3) / bh), ...FLY_ZOOM)
+    // 휴대폰은 아래에서 시트가 올라오니까 지도 자리의 위쪽에, PC는 지도 자리 한가운데에
+    const mx = rect.x + rect.w / 2
+    const my = grid.mobile ? rect.y + (grid.h - rect.y) * 0.28 : rect.y + rect.h / 2
+    const zoom = zoomRef.current
+    const extent = [
+      [0, 0],
+      [grid.w, grid.h],
+    ]
+    const target = zoom.constrain()(d3.zoomIdentity.translate(mx - cx * k, my - cy * k).scale(k), extent, extent)
+    setFlying(true)
+    setHover(null)
+    d3.select(layerRef.current)
+      .transition()
+      .duration(reducedMotion() ? 0 : FLY_MS)
+      .call(zoom.transform, target)
+      .on('end interrupt', () => setFlying(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fly])
 
   // +/− 버튼과 "전체" 버튼
   function zoomBy(factor) {
@@ -218,7 +343,7 @@ export default function KoreaMap({
 
   // 시트가 고른 지역을 가리면 지도를 위로 밀어 올린다.
   let shift = 0
-  if (grid && pickedIndex >= 0 && avoidBottom > 0) {
+  if (grid && pickedIndex >= 0 && avoidBottom > 0 && !flying) {
     const limit = grid.h - avoidBottom - 28
     const [, cy] = grid.centroids[pickedIndex]
     shift = Math.max(0, cy - limit)
@@ -315,4 +440,15 @@ export default function KoreaMap({
       )}
     </div>
   )
+}
+
+// 등장 애니메이션에서 불이 켜지는 순서: 가본 지역을 북쪽에서 남쪽으로 (전광판을 위에서부터 훑듯이).
+// 조금씩 순서를 섞어서 줄 맞춰 켜지는 것보다 자연스럽게 "차르르" 켜지게 한다.
+function introOrder(grid, regions, starMap) {
+  if (!regions) return []
+  return regions
+    .map((r, index) => ({ index, id: r.id, stars: starsOf(starMap, r.id) }))
+    .filter((o) => o.stars > 0 && grid.cellsOf[o.index].length > 0)
+    .map((o) => ({ ...o, y: grid.centroids[o.index][1] + (Math.random() - 0.5) * grid.h * 0.12 }))
+    .sort((a, b) => a.y - b.y)
 }

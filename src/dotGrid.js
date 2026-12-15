@@ -200,22 +200,31 @@ function fit(canvas, w, h) {
 }
 
 // 바탕 그림: 바다 점 + 지역 점. 방문 기록이 바뀔 때만 다시 그린다.
-export function drawBase(canvas, grid, features, starMap) {
+// - focus: 범례에서 고른 별점 (0 = 고르지 않음). 그 별점인 지역만 빛나고 나머지는 어둡게.
+// - dark: true면 가본 곳도 모두 '안 가봄' 색으로 (첫 화면 등장 애니메이션이 하나씩 켜기 전 상태)
+export function drawBase(canvas, grid, features, starMap, { focus = 0, dark = false } = {}) {
   const { ctx, dpr } = fit(canvas, grid.w, grid.h)
-  paintDots(ctx, grid, features, starMap, 6 * dpr)
+  paintDots(ctx, grid, features, starMap, 6 * dpr, dark ? () => 0 : undefined, focus)
 }
+
+// 별점 거르기 중일 때 고르지 않은 지역 색: '안 가봄'보다도 한 단계 어둡게 (불 꺼진 전광판)
+const DIM_COLOR = '#151814'
 
 // 점 찍기 (화면 지도와 공유 이미지가 함께 쓴다).
 // glowBlur: 5점 점의 빛번짐 크기. starsFor를 주면 방문 기록 대신 그 규칙으로 별점(색)을 고른다.
-export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor) {
+// focus: 이 별점인 지역만 빛번짐을 주고, 나머지 지역은 어둡게 (0이면 평소대로)
+export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor, focus = 0) {
   const { cell, cols, rows, owner, inset } = grid
   ctx.fillStyle = BOARD.bg
   ctx.fillRect(0, 0, grid.w, grid.h)
 
   // 같은 색끼리 모아서 한 번에 칠한다 (점이 수만 개라 이렇게 해야 빠르다).
-  // 별점(0 = 안 가봄, 0.5 ~ 5)마다 붓 하나씩
-  const keys = features.map((f) => (starsFor ? starsFor(f) : starsOf(starMap, f.properties.id)))
-  const levels = [0, ...STAR_VALUES]
+  // 별점(0 = 안 가봄, 0.5 ~ 5)마다 붓 하나씩 + 거르기 중 어둡게 칠할 붓(dim)
+  const keys = features.map((f) => {
+    const s = starsFor ? starsFor(f) : starsOf(starMap, f.properties.id)
+    return focus && s !== focus ? 'dim' : s
+  })
+  const levels = ['dim', 0, ...STAR_VALUES]
   const batches = { sea: new Path2D(), ...Object.fromEntries(levels.map((s) => [s, new Path2D()])) }
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -231,9 +240,9 @@ export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor) {
   ctx.fillStyle = BOARD.sea
   ctx.fill(batches.sea)
   for (const stars of levels) {
-    const color = colorOf(stars)
+    const color = stars === 'dim' ? DIM_COLOR : colorOf(stars)
     ctx.fillStyle = color
-    if (glows(stars)) {
+    if (glows(stars) || (focus && stars === focus)) {
       // 네온사인처럼 살짝 빛이 번지게
       ctx.shadowColor = color
       ctx.shadowBlur = glowBlur
@@ -250,6 +259,35 @@ export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor) {
   ctx.lineWidth = line
   ctx.strokeRect(Math.round(inset.x) + 0.5, Math.round(inset.y) + 0.5, inset.w, inset.h)
   ctx.setLineDash([])
+}
+
+// 첫 화면 등장 애니메이션: 지역 몇 곳의 점만 골라서 덧칠한다 (전광판 전구에 하나씩 불이 들어오듯).
+// list: [{ index: 지역 번호, color, glow }] — 바탕 전체를 다시 그리지 않아서 1초에 60번 해도 가볍다.
+export function paintRegions(canvas, grid, list) {
+  const ctx = canvas.getContext('2d') // drawBase가 맞춰 둔 화면 선명도(dpr) 설정이 그대로 남아 있다
+  const dpr = window.devicePixelRatio || 1
+  const { cell, cols, cellsOf } = grid
+  for (const { index, color, glow } of list) {
+    const wipe = new Path2D()
+    const dots = new Path2D()
+    for (const k of cellsOf[index]) {
+      const x = ((k % cols) + 0.5) * cell
+      const y = (Math.floor(k / cols) + 0.5) * cell
+      wipe.rect(x - cell / 2, y - cell / 2, cell, cell)
+      dots.moveTo(x + cell * 0.38, y)
+      dots.arc(x, y, cell * 0.38, 0, Math.PI * 2)
+    }
+    // 원래 있던 점을 바탕색으로 지우고 새 색으로 찍는다 (테두리에 회색이 비치지 않게)
+    ctx.fillStyle = BOARD.bg
+    ctx.fill(wipe)
+    ctx.fillStyle = color
+    if (glow) {
+      ctx.shadowColor = color
+      ctx.shadowBlur = 6 * dpr
+    }
+    ctx.fill(dots)
+    ctx.shadowBlur = 0
+  }
 }
 
 // 위에 덧그리는 그림: 마우스를 올린 지역 / 고른 지역의 점에 흰 고리.
