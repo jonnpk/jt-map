@@ -1191,15 +1191,8 @@ input {
   }
 }
 
-/* 세로로 긴 화면은 지도가 카드 아래 전체를 쓰니까, JONN은 범례·확대 버튼 오른쪽으로 */
-@media (min-width: 700px) and (max-width: 1099px) and (orientation: portrait) {
-  .rider {
-    left: calc(100% + 10px + 34px + 16px);
-    bottom: 14px; /* 오른쪽 아래 출처 글자와 안 겹치게 살짝 띄움 */
-  }
-}
-
-@media (min-width: 700px) and (max-width: 1099px) and (max-height: 560px) {
+/* 정보 카드와 범례 카드 사이에 자리가 모자라면 숨긴다 */
+@media (min-width: 700px) and (max-width: 1099px) and (max-height: 600px) {
   .rider {
     display: none;
   }
@@ -1270,12 +1263,14 @@ input {
     pointer-events: none;
   }
 
-  /* 슈퍼커브 JONN: 아래 범례 줄 바로 위, 오른쪽 바다 자리 (한 칸 2px) */
+  /* 슈퍼커브 JONN: 검색칸 바로 아래 왼쪽 위 (PC보다 작게, 한 칸 1.4px).
+     범례 줄 안에 들어 있지만 position: fixed 라서 화면 기준으로 자리를 잡는다. */
   .rider {
-    left: auto;
-    right: 12px;
-    bottom: calc(100% - 4px);
-    width: 152px;
+    position: fixed;
+    left: 12px;
+    top: 125px; /* 검색칸 아래 끝(115px) + 10px */
+    bottom: auto;
+    width: 106px;
   }
 
   /* 아래쪽 한 줄: 0.5 ●●●●●●●●●● 5   평균 3.6   ● 안 가봄 118 */
