@@ -421,7 +421,8 @@ input {
 
 .legend-scale .legend-end {
   grid-row: 2;
-  line-height: 9px; /* 점 높이와 맞춰서 점 줄에 나란히 */
+  align-self: end;
+  line-height: 9px; /* 점 높이와 맞춰서 맨 아래 색 점 줄에 나란히 */
 }
 
 .legend-dots {
@@ -430,24 +431,31 @@ input {
   grid-template-columns: repeat(10, 1fr); /* 칸 폭을 똑같이: 숫자가 두 자리여도 점 간격이 고르게 */
 }
 
-/* 점 하나 + 그 아래 개수 */
+/* 한 칸 = 위에 지역 수 막대(작은 점 쌓기) + 맨 아래 별점 색 점.
+   2026-12-15: 예전엔 색 점 아래에 지역 수를 숫자로 썼는데, 방문자들이 그 숫자를 점수로 읽어서 막대로 바꿈 */
 .legend-col {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
-.legend-col em {
-  color: var(--text);
-  font-size: 10px;
-  font-style: normal;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+/* 막대: 아래부터 위로 쌓는 작은 점. 높이는 늘 5칸 자리를 잡아 둬서 색 점 줄이 가지런하다 */
+.legend-bar {
+  --bar-dot: 5px;
+  --bar-gap: 2px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: var(--bar-gap);
+  height: calc(var(--bar-dot) * 5 + var(--bar-gap) * 4);
 }
 
-.legend-col em.is-zero {
-  color: rgba(228, 235, 216, 0.25);
+.legend-bar i {
+  flex: none;
+  width: var(--bar-dot);
+  height: var(--bar-dot);
+  border-radius: 50%;
 }
 
 .legend-dots .dot {
@@ -724,6 +732,8 @@ button.legend-col {
   background: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  /* 아이폰: 같은 점을 빨리 두 번 누르면 "두 번 탭 = 화면 확대"로 먹혀서 두 번째 누르기가 사라진다. 그걸 끈다 */
+  touch-action: manipulation;
   transition: opacity 0.15s;
 }
 
@@ -731,7 +741,14 @@ button.legend-col:disabled {
   cursor: default;
 }
 
-button.legend-col:not(:disabled):hover .dot,
+/* 마우스를 올렸을 때 고리. 휴대폰은 손을 뗀 뒤에도 "올린 상태"가 남아서 고른 것처럼 보이니 마우스 기기에서만 */
+@media (hover: hover) {
+  button.legend-col:not(:disabled):hover .dot {
+    outline: 1px solid var(--muted);
+    outline-offset: 2px;
+  }
+}
+
 button.legend-col:focus-visible .dot {
   outline: 1px solid var(--muted);
   outline-offset: 2px;
@@ -747,9 +764,6 @@ button.legend-col:focus-visible {
   outline-offset: 2px;
 }
 
-.legend-col.is-on em {
-  color: var(--high);
-}
 
 .legend-dots.has-focus .legend-col:not(.is-on) {
   opacity: 0.35;
@@ -772,6 +786,28 @@ button.legend-col:focus-visible {
 
 .legend-clear:hover span {
   color: var(--text);
+}
+
+/* 휴대폰 전용 "4.5점 12곳 ✕" 단추 (PC에서는 숨기고 위 제목 줄을 쓴다) */
+.legend-clear-row {
+  display: none !important;
+}
+
+.legend-clear-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid var(--high);
+  background: var(--bg);
+  color: var(--high);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  pointer-events: auto;
 }
 
 /* 랜덤 Pick으로 고른 장소: 왼쪽 라임 막대 + 라임 이름 */
@@ -1645,11 +1681,21 @@ button.legend-col:focus-visible {
   }
 
   .legend-col {
-    gap: 4px;
+    gap: 3px;
   }
 
-  .legend-col em {
-    font-size: 9px;
+  .legend-bar {
+    --bar-dot: 4px;
+    --bar-gap: 1px;
+  }
+
+  /* 거르는 중: "안 가봄" 자리에 "4.5점 12곳 ✕" 단추 */
+  .legend-clear-row {
+    display: flex !important;
+  }
+
+  .legend-none.is-hidden-mobile {
+    display: none;
   }
 
   .legend-count {
@@ -1677,7 +1723,12 @@ button.legend-col:focus-visible {
     height: 17px;
   }
 
-  /* 범례 줄은 지도를 가리지 않게 누를 수 없지만, 별점 점만은 누를 수 있게. 손가락 자리를 위아래로 넓힌다 */
+  /* 범례 줄은 지도를 가리지 않게 누를 수 없지만, 별점 점 묶음만은 누를 수 있게. 손가락 자리를 위아래로 넓힌다.
+     점 사이 틈이나 0.5·5 글자를 누르면 그 밑의 지도 지역이 눌려 버려서, 묶음 전체(.legend-scale)가 손가락을 받는다 */
+  .legend-scale {
+    pointer-events: auto;
+  }
+
   button.legend-col {
     pointer-events: auto;
     padding: 8px 0;

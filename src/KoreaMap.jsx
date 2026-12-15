@@ -33,7 +33,7 @@ const FLY_ZOOM = [2.5, 6] // 날아간 뒤 배율 범위 (지역 크기에 맞�
 // - searchBar: 위쪽에 검색칸이 있는 화면(공개 화면)이면 휴대폰에서 지도를 조금 아래로
 // - intro: 첫 화면 등장 애니메이션을 할지 (공개 화면). dataReady(방문 기록 도착) 후 한 번만.
 //   켜지는 동안 onIntro(지금까지 켜진 지역 id들)를 불러 주고, 끝나면 onIntro(null).
-// - focusStars: 범례에서 고른 별점. 그 별점인 지역만 빛난다 (0 = 거르지 않음)
+// - focusStars: 범례에서 고른 별점. 그 별점인 지역만 빛나고, 그 지역만 누를 수 있다 (0 = 거르지 않음)
 // - fly: { id } 가 바뀌면 그 지역으로 지도가 날아가서 확대한다 (랜덤 Pick)
 // - 확대·축소: 휴대폰은 두 손가락 벌리기·두 번 탭, PC는 마우스 휠·더블클릭·+/− 버튼, 끌면 이동
 //   (d3-zoom이 손가락·마우스 움직임을 배율과 이동 거리로 바꿔 준다)
@@ -131,6 +131,15 @@ export default function KoreaMap({
   )
   const indexOf = useMemo(() => new Map(regions?.map((r, i) => [r.id, i]) ?? []), [regions])
   const pickedIndex = pickedId ? (indexOf.get(pickedId) ?? -1) : -1
+  // 범례에서 별점을 골라 거르는 중이면, 그 별점으로 빛나는 지역만 누르고(마우스를 올리고) 고를 수 있다.
+  // 어둡게 꺼진 지역은 눌러도 바다를 누른 것과 같다.
+  const canPick = useMemo(
+    () => (focusStars && regions ? (i) => starsOf(starMap, regions[i].id) === focusStars : null),
+    [focusStars, regions, starMap],
+  )
+
+  // 거르기를 켜고 끄면, 떠 있던 툴팁은 닫는다 (꺼진 지역 위에 툴팁이 남아 있지 않게)
+  useEffect(() => setHover(null), [focusStars])
 
   // 미리보기: 그려 둔 그림(drawn)을 지금 상태(live)에 맞게 늘리고 옮긴다.
   function preview() {
@@ -356,7 +365,7 @@ export default function KoreaMap({
     if (e.pointerType !== 'mouse' || !grid) return // 휴대폰 탭이 흉내 내는 "가짜 마우스"는 무시
     if (e.buttons) return setHover(null) // 끌어서 옮기는 중
     const [x, y] = local(e)
-    const index = regionAt(grid, x, y, 2)
+    const index = regionAt(grid, x, y, 2, canPick)
     setHover(index >= 0 ? { index, x: e.clientX, y: e.clientY } : null)
   }
 
@@ -375,7 +384,7 @@ export default function KoreaMap({
     if (!tap || tap.id !== e.pointerId || !grid) return
     if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP_MOVE) return
     const [x, y] = local(e)
-    const index = regionAt(grid, x, y, e.pointerType === 'mouse' ? 2 : 3)
+    const index = regionAt(grid, x, y, e.pointerType === 'mouse' ? 2 : 3, canPick)
     onPick?.(index >= 0 ? regions[index] : null)
   }
 
