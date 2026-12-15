@@ -1,7 +1,7 @@
 // "인상적인 장소" 관련 공통 규칙 (분류 목록, 네이버 지도 링크 검사, 지역별로 묶기).
 
-// 분류 4가지. DB에도 이 한글 그대로 저장한다 (supabase/places.sql 의 check 규칙과 같아야 한다).
-export const CATEGORIES = ['유적지', '관광지', '식당', '카페']
+// 분류 5가지 (전시 = 박물관·미술관·갤러리, 2026-12-15 추가). DB에도 이 한글 그대로 저장한다 (supabase/places.sql 의 check 규칙과 같아야 한다).
+export const CATEGORIES = ['유적지', '관광지', '전시', '식당', '카페']
 
 // 분류마다 꼬리표 색 (어두운 바탕 위 네온사인 색). 주황·호박색 계열은 쓰지 않는다.
 export const CATEGORY_COLORS = {
@@ -9,6 +9,7 @@ export const CATEGORY_COLORS = {
   관광지: '#4FD8FF', // 하늘
   식당: '#FF6FAE', // 분홍
   카페: '#5CFFB0', // 민트
+  전시: '#5A82FF', // 코발트 파랑 (박물관·미술관·갤러리)
 }
 
 // 한 쪽(페이지)에 보여주는 장소 수

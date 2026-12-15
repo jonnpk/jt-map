@@ -6,7 +6,7 @@ create table if not exists public.places (
   id uuid primary key default gen_random_uuid(),
   region_id text not null,                          -- public/korea-sigun.json 의 id (visits 표와 같은 번호)
   name text not null check (char_length(name) between 1 and 60),
-  category text not null check (category in ('유적지', '관광지', '식당', '카페')),
+  category text not null check (category in ('유적지', '관광지', '전시', '식당', '카페')),
   naver_url text check (naver_url is null or naver_url ~ '^https://'),  -- 네이버 지도 링크 (없어도 됨)
   created_at timestamptz not null default now()     -- 등록한 순서대로 보여주려고 기록
 );
