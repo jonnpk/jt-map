@@ -5,6 +5,7 @@ import { makeRegions, rewind } from './regions.js'
 import { colorOf, glows, starsOf, starText } from './visitStatus.js'
 import Stars from './Stars.jsx'
 import PlaceList from './PlaceList.jsx'
+import { ShopList } from './JjBits.jsx'
 
 const TOOLTIP_MAX_PLACES = 5 // 툴팁에는 이만큼만 보여주고 나머지는 "외 N곳"
 const MAX_ZOOM = 8 // 가장 크게 확대했을 때 배율 (전국 화면의 8배)
@@ -49,6 +50,7 @@ export default function KoreaMap({
   onIntro,
   focusStars = 0,
   fly = null,
+  shopsByRegion = null, // 짬뽕 모드(시안): 툴팁에 장소 대신 짬뽕집
 }) {
   const boardRef = useRef(null)
   const baseRef = useRef(null)
@@ -351,13 +353,14 @@ export default function KoreaMap({
 
   // 이미 클릭해서 카드로 열어 둔 지역 위에서는 툴팁을 또 띄우지 않는다.
   const hovered = hover && hover.index !== pickedIndex && regions[hover.index]
-  const hoveredPlaces = hovered ? (placesByRegion?.get(hovered.id) ?? []) : []
+  const hoveredPlaces = hovered && !shopsByRegion ? (placesByRegion?.get(hovered.id) ?? []) : []
+  const hoveredShops = hovered && shopsByRegion ? (shopsByRegion.get(hovered.id) ?? []) : []
   const hoveredStars = hovered ? starsOf(starMap, hovered.id) : 0
 
   // 툴팁이 화면 밖으로 나가면 커서의 왼쪽/위쪽으로 뒤집는다.
   let tipStyle
   if (hovered) {
-    const lines = Math.min(hoveredPlaces.length, TOOLTIP_MAX_PLACES + 1)
+    const lines = Math.min(hoveredPlaces.length || hoveredShops.length, TOOLTIP_MAX_PLACES + 1)
     const tipH = 44 + (lines ? 34 + lines * 21 : 0)
     const flipX = hover.x + 16 + 300 > (size?.w ?? 0)
     const flipY = hover.y + 16 + tipH > (size?.h ?? 0) - 8
@@ -425,9 +428,15 @@ export default function KoreaMap({
                 {starText(hoveredStars)}
               </span>
             ) : (
-              <span className="tooltip-sub"> · 안 가봄</span>
+              <span className="tooltip-sub"> · {shopsByRegion ? '안 먹어봄' : '안 가봄'}</span>
             )}
           </div>
+          {hoveredShops.length > 0 && (
+            <>
+              <ShopList shops={hoveredShops} compact />
+              <p className="tooltip-hint">클릭하면 맵기·불맛·면 점수</p>
+            </>
+          )}
           {hoveredPlaces.length > 0 && (
             <>
               <PlaceList places={hoveredPlaces} max={TOOLTIP_MAX_PLACES} />

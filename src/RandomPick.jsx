@@ -30,7 +30,7 @@ const otherFace = (last) => {
 
 const LABEL = `${PLACES_TITLE} 중 한 곳 랜덤으로 보기`
 
-export default function RandomPick({ onPick }) {
+export default function RandomPick({ onPick, label = LABEL }) {
   const [face, setFace] = useState(4) // 처음엔 5 눈
   const [rolling, setRolling] = useState(false)
   const [hover, setHover] = useState(false) // 마우스를 올려 둔 상태 (PC)
@@ -77,8 +77,8 @@ export default function RandomPick({ onPick }) {
       onClick={roll}
       onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(true)}
       onPointerLeave={() => setHover(false)}
-      aria-label={LABEL}
-      title={LABEL}
+      aria-label={label}
+      title={label}
     >
       <svg viewBox="0 0 3 3" aria-hidden="true">
         {FACES[face].map(([x, y]) => (
