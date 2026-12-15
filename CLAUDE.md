@@ -29,6 +29,14 @@
 - 장소 정보: 이름, 분류(관광지 / 전시 / 밥·술 / 카페·간식 / 상점, 상점 = 소품샵·기프트샵·편집숍·서점처럼 구경하고 사 오는 곳. 전시 = 박물관·미술관·갤러리 2026-12-15 추가. 같은 날 유적지는 관광지로 합침(`supabase/merge-heritage.sql`, 옮기기 전 유적지 4곳은 `places_backup_20261215` 표에 백업). DB 규칙 바꾸는 SQL: `supabase/add-exhibition.sql`. "밥·술"·"카페·간식"은 화면 이름만이고 DB 값은 '식당'·'카페' 그대로(`src/places.js`의 CATEGORY_LABELS). 기준: 식사로 먹거나 술 마시는 곳은 밥·술, 떡집·빵집처럼 간식으로 사 먹으면 카페·간식), 네이버 지도 링크
 - PC에서는 지역에 마우스를 올리면 툴팁으로, 모바일에서는 지역을 탭하면 아래에서 올라오는 시트로 보여준다.
 
+## 짬뽕 모드 (2026-12-15, 부수 기능)
+- JONN은 짬뽕 매니아. 같은 도트 지도를 로고 옆 `[● 여행 | 🍜 짬뽕]` 스위치로 "짬뽕 안경"으로 바꿔 끼운다. 주소 `?mode=jj`로 짬뽕 모드로 바로 열 수 있다.
+- 지역 색 = 그 지역 짬뽕집 중 가장 높은 종합 점수(0.5~5). 색은 고추기름 레드 10단계 (`src/jjamppong.js`의 JJ_PALETTE, 5점 #FF2A2A 빛번짐). 주황 쪽 빨강은 쓰지 않는다.
+- 기록: Supabase `jjamppong` 표 (`supabase/jjamppong.sql`, 한 줄 = 짬뽕집 한 곳). 꼭: 이름·종합 점수 / 선택: 국물(빨간·하얀·굴·기타), 맵기 고추 1~5, 불맛·면 0.5~5, 인생 짬뽕(왕관), 한 줄 평 40자, 네이버 지도 링크. 관리자 화면에서 짬뽕 모드로 바꾸고 지역을 고르면 입력 칸 (`src/AdminJjamppong.jsx`).
+- 문구: "짬뽕집 N곳" (그릇 수는 세지 않는다), "안 먹어봄", 범례 "짬뽕 점수", 주사위 = 오늘의 짬뽕.
+- 짬뽕 비주얼: 캐릭터는 슈퍼커브 대신 번개무늬 그릇 짬뽕 국물 속 JONN (`src/soupScene.js`, 누르면 후루룩 말풍선) / 바다 = 국물 물결 + 떠다니는 건더기, 4.5점 이상 지역 위로 김, 모드 바꿀 때 국물 붓기(여행으로는 국물 빠지기) (`src/soupFx.js`, 지도 위 효과 캔버스) / 카드 윗변 빨간 번개무늬 띠 (CSS `--meander`) / 진행 바는 그릇 20개.
+- 미리보기와 결정 과정: 프로젝트 파일 `jjamppong/`
+
 ## 관리자
 - `/admin` 경로에서 관리자 계정으로 로그인한 경우에만 편집할 수 있다.
 - 관리자 비밀번호를 프런트엔드 코드에 절대 넣지 않는다.
@@ -61,7 +69,7 @@
   - 원리: 화면에 격자를 깔고 칸마다 어느 시·군 안인지 판정해서 점을 찍는다 (`src/dotGrid.js`)
 - 지도 데이터: `public/korea-sigun.json`
   - vuski/admdongkor `ver20260701` 행정동 GeoJSON을 위 규칙대로 합쳐서(mapshaper dissolve) 만든다.
-- 데이터 저장과 로그인: Supabase (표: `visits` 방문 기록(rating = 별점 0.5~5), `places` 인상적인 장소. SQL은 `supabase/`)
+- 데이터 저장과 로그인: Supabase (표: `visits` 방문 기록(rating = 별점 0.5~5), `places` 인상적인 장소, `jjamppong` 짬뽕집. SQL은 `supabase/`)
 - Supabase 무료 플랜은 7일쯤 안 쓰면 잠든다(일시정지). 막으려고 GitHub Actions가 6시간마다 방문 기록을 한 줄 읽는다 (`.github/workflows/keep-supabase-awake.yml`). 그래도 잠들면 화면에 안내 카드가 뜬다 (`src/DbNotice.jsx`).
 - 배포: Vercel. 주소 https://www.jt-map.com (2026-12-15 Cloudflare에서 산 도메인, jt-map.com은 www로 넘어감. 예전 주소 jt-map.vercel.app도 아직 열림). 링크 미리보기·canonical(`index.html`)과 공유 이미지 글자(`src/shareImage.js`의 SITE_URL)가 이 주소를 쓴다. 환경 변수 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY는 Vercel 프로젝트 설정에 있다.
 
@@ -74,6 +82,7 @@
 - [x] 6. Vercel 배포 + 모바일 대응 (https://www.jt-map.com, main에 합쳐지면 자동 배포)
 - [x] 7. 인상적인 장소 기능 (부수 기능): 지역별 장소 등록, PC 툴팁(클릭하면 링크 카드) / 모바일 바텀시트. DB 표는 `supabase/places.sql`
 - [x] 8. 디벨롭: 인스타 공유용 이미지(관리자 화면에서 피드 4:5·스토리 9:16 저장, `src/shareImage.js`), 링크 미리보기(OG) 대표 이미지 `public/og.png` (다시 만들기: `scripts/make-og.cjs`)
+- [x] 9. 짬뽕 모드 (부수 기능): 여행/짬뽕 스위치, `jjamppong` 표, 관리자 짬뽕 입력, 짬뽕 비주얼
 
 ## 작업 방식
 - "다음 단계 진행해줘"라고 하면 위 진행 단계에서 체크되지 않은 첫 단계를 진행한다.

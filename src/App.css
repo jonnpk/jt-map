@@ -2084,3 +2084,107 @@ button.legend-col:focus-visible {
     margin: -24px -20px 10px;
   }
 }
+
+.jj-soup.is-empty {
+  --tag: rgba(236, 230, 232, 0.4);
+}
+
+/* 관리자: 짬뽕집 편집 (src/AdminJjamppong.jsx) */
+.admin-jj .admin-place-list li {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.admin-jj-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.admin-jj-row .jj-score {
+  margin-left: 0;
+  font-size: 13px;
+}
+
+.admin-jj .jj-detail {
+  padding-left: 0;
+}
+
+.admin-jj-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-jj-label {
+  flex: none;
+  width: 2.6em;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.admin-jj-field .admin-soups {
+  flex: 1;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.admin-chilis {
+  display: flex;
+  gap: 4px;
+}
+
+.admin-panel .admin-chilis button {
+  min-height: 32px;
+  width: 34px;
+  padding: 0;
+}
+
+.admin-chilis svg {
+  width: 14px;
+  height: 14px;
+  fill: #3a3033;
+}
+
+.admin-chilis button.on svg {
+  fill: var(--high);
+}
+
+.admin-jj-pair label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-jj-pair select {
+  flex: 1;
+  min-height: 32px;
+  border: 1px solid var(--none);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.admin-jj-best {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.admin-panel .admin-jj-best input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--high);
+}
+
+.admin-jj-best .jj-crown {
+  margin: 0;
+}

@@ -8,16 +8,14 @@ import RegionSearch from './RegionSearch.jsx'
 import RandomPick from './RandomPick.jsx'
 import { supabase, supabaseConfigError } from './supabase.js'
 import { makeStarMap, setPalette, starsOf } from './visitStatus.js'
-import { JJ_PALETTES, SAMPLE_SHOPS, bestScoreMap, groupShops, meanderUrl } from './jjamppong.js'
+import { JJ_PALETTE, bestScoreMap, groupShops, meanderUrl } from './jjamppong.js'
 import { groupByRegion } from './places.js'
 
 const NO_PLACES = []
 
-// 짬뽕 모드 시안: 주소 뒤 ?pal=A|B|C 로 빨간색 후보를 바꿔 본다, ?mode=jj 로 짬뽕 모드로 시작
-const params = new URLSearchParams(window.location.search)
-const JJ_PAL = JJ_PALETTES[params.get('pal')] ?? JJ_PALETTES.B // 2026-12-15 JONN: 고추기름 레드
-const shopMap = bestScoreMap(SAMPLE_SHOPS)
-const shopsByRegion = groupShops(SAMPLE_SHOPS)
+// 주소 뒤에 ?mode=jj 를 붙이면 짬뽕 모드로 시작한다 (예: https://www.jt-map.com/?mode=jj — 짬뽕 지도만 공유할 때)
+const startMode = new URLSearchParams(window.location.search).get('mode') === 'jj' ? 'jj' : 'travel'
+const JJ_PAL = JJ_PALETTE
 
 // 짬뽕 모드에서 화면 곳곳(글자 강조·테두리·별)에 쓰는 색 (App.css 의 :root 값을 덮어쓴다)
 const jjVars = (p) => ({
@@ -67,6 +65,7 @@ function useTouchDevice() {
 export default function App({ admin = false }) {
   const [visits, setVisits] = useState(null) // DB에서 받은 방문 기록
   const [places, setPlaces] = useState([]) // DB에서 받은 인상적인 장소 (전체)
+  const [shops, setShops] = useState([]) // DB에서 받은 짬뽕집 (전체, 짬뽕 모드)
   const [error, setError] = useState(supabaseConfigError)
   const [slow, setSlow] = useState(false) // 방문 기록이 SLOW_MS 넘게 안 오는 중
   const [regions, setRegions] = useState(null) // 지도에 있는 모든 지역 정보
@@ -74,8 +73,8 @@ export default function App({ admin = false }) {
   const [pickedPlace, setPickedPlace] = useState(null) // 랜덤 Pick으로 고른 장소 id (목록에서 강조)
   const [fly, setFly] = useState(null) // 랜덤 Pick: 지도가 날아갈 지역 { id }
   const [focusStars, setFocusStars] = useState(0) // 범례에서 고른 별점 (0 = 전체)
-  const [mode, setMode] = useState(() => (params.get('mode') === 'jj' ? 'jj' : 'travel')) // 여행 | 짬뽕(jj)
-  const jj = !admin && mode === 'jj'
+  const [mode, setMode] = useState(startMode) // 여행 | 짬뽕(jj)
+  const jj = mode === 'jj'
   setPalette(jj ? JJ_PAL : null)
   // 첫 화면 등장 애니메이션 동안 지금까지 불이 켜진 지역들 (null = 다 켜짐).
   // 공개 화면은 처음에 "아직 하나도 안 켜짐"으로 시작해서, 숫자가 0부터 올라가게 한다.
@@ -99,6 +98,13 @@ export default function App({ admin = false }) {
       .select('id, region_id, name, category, naver_url, created_at')
       .then(({ data, error }) =>
         error ? console.warn('장소를 불러오지 못했어요:', error.message) : setPlaces(data),
+      )
+    // 짬뽕집도 부수 기능: 못 불러와도(예: 아직 jjamppong 표를 안 만듦) 지도는 그대로
+    supabase
+      .from('jjamppong')
+      .select('id, region_id, name, score, soup, spicy, fire, noodle, best, memo, naver_url, created_at')
+      .then(({ data, error }) =>
+        error ? console.warn('짬뽕집을 불러오지 못했어요:', error.message) : setShops(data),
       )
   }, [])
 
@@ -131,7 +137,8 @@ export default function App({ admin = false }) {
   // 짬뽕 모드 주사위 = 오늘의 짬뽕: 짬뽕집 하나를 골라 그 지역으로 날아간다
   function randomShop() {
     const byId = new Map(regions?.map((r) => [r.id, r]))
-    const pool = SAMPLE_SHOPS.filter((s) => byId.has(s.region_id) && s.id !== pickedPlace)
+    const pool = shops.filter((s) => byId.has(s.region_id) && s.id !== pickedPlace)
+    if (!pool.length) return
     const shop = pool[Math.floor(Math.random() * pool.length)]
     setFocusStars(0)
     setPicked(byId.get(shop.region_id))
@@ -159,6 +166,8 @@ export default function App({ admin = false }) {
   }
 
   const visitMap = useMemo(() => makeStarMap(visits ?? []), [visits])
+  const shopMap = useMemo(() => bestScoreMap(shops), [shops])
+  const shopsByRegion = useMemo(() => groupShops(shops), [shops])
   const starMap = jj ? shopMap : visitMap
   const placesByRegion = useMemo(() => groupByRegion(places), [places])
   const placesOf = (id) => placesByRegion.get(id) ?? NO_PLACES
@@ -210,15 +219,15 @@ export default function App({ admin = false }) {
         focusStars={focusStars}
         onFocusStars={admin ? undefined : setFocusStars}
         mode={jj ? 'jj' : 'travel'}
-        onMode={admin ? undefined : changeMode}
-        bowls={SAMPLE_SHOPS.length}
+        onMode={changeMode}
+        bowls={shops.length}
         search={
           // 공개 화면에만: 관리자 화면에는 편집 판 안에 따로 검색칸이 있다
           !admin &&
           ready && (
             <div className="search-row">
               <RegionSearch regions={regions} starMap={starMap} onPick={pick} />
-              {(jj || places.length > 0) && (
+              {(jj ? shops.length > 0 : places.length > 0) && (
                 <RandomPick onPick={randomPick} label={jj ? '오늘의 짬뽕: 짬뽕집 한 곳 랜덤으로 보기' : undefined} />
               )}
             </div>
@@ -251,6 +260,9 @@ export default function App({ admin = false }) {
           onSaved={updateVisit}
           places={picked ? placesOf(picked.id) : NO_PLACES}
           onPlacesChange={setPlaces}
+          jj={jj}
+          shops={picked ? (shopsByRegion.get(picked.id) ?? NO_PLACES) : NO_PLACES}
+          onShopsChange={setShops}
           ref={touch ? bottomRef : undefined}
         />
       )}

@@ -4,6 +4,7 @@ import { starText, starsOf } from './visitStatus.js'
 import StarPicker from './StarPicker.jsx'
 import AdminPlaces from './AdminPlaces.jsx'
 import SharePanel from './SharePanel.jsx'
+import AdminJjamppong from './AdminJjamppong.jsx'
 
 // /admin 화면의 편집 패널 (PC: 오른쪽 아래 카드, 휴대폰: 아래쪽에 붙은 판).
 // 로그인 전엔 로그인 폼, 로그인 후엔 지역 고르기 + 별점 + 인상적인 장소.
@@ -17,6 +18,9 @@ export default function AdminPanel({
   onSaved,
   places,
   onPlacesChange,
+  jj = false, // 짬뽕 모드: 별점·장소 대신 짬뽕집 편집
+  shops,
+  onShopsChange,
   ref,
 }) {
   const [session, setSession] = useState(undefined) // undefined = 아직 확인 중
@@ -106,6 +110,10 @@ export default function AdminPanel({
       {selected ? (
         <>
           <strong className="admin-region">{selected.label}</strong>
+          {jj ? (
+            <AdminJjamppong region={selected} shops={shops} onChange={onShopsChange} />
+          ) : (
+            <>
           <div className="admin-stars">
             <StarPicker value={current} disabled={busy} onPick={save} />
             <button className="admin-none" disabled={busy || !current} aria-pressed={!current} onClick={() => save(0)}>
@@ -113,12 +121,14 @@ export default function AdminPanel({
             </button>
           </div>
           <AdminPlaces region={selected} places={places} onChange={onPlacesChange} />
+            </>
+          )}
         </>
       ) : (
         <>
-          <span className="admin-hint">지도에서 지역을 고르세요</span>
-          {/* 지역을 고르지 않았을 때만: 지금 지도를 인스타용 이미지로 */}
-          <SharePanel starMap={starMap} />
+          <span className="admin-hint">{jj ? '짬뽕집을 기록할 지역을 고르세요' : '지도에서 지역을 고르세요'}</span>
+          {/* 지역을 고르지 않았을 때만: 지금 지도를 인스타용 이미지로 (여행 모드만) */}
+          {!jj && <SharePanel starMap={starMap} />}
         </>
       )}
       <span className="admin-account">

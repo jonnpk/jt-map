@@ -2,7 +2,7 @@ import { usePages } from './PlaceBits.jsx'
 import { SOUP_COLORS } from './jjamppong.js'
 import { starText } from './visitStatus.js'
 
-// 짬뽕 모드(시안)에 쓰는 작은 조각들: 도트 아이콘, 모드 스위치, 짬뽕집 목록.
+// 짬뽕 모드에 쓰는 작은 조각들: 도트 아이콘, 모드 스위치, 짬뽕집 목록 (공개 화면·관리자 화면 공통).
 
 // 글자 그림 → 도트 아이콘 ('#' 자리를 칠한다. 별 아이콘(Stars.jsx)과 같은 방식)
 function Pixel({ rows, className }) {
@@ -46,6 +46,7 @@ const CROWN = [
   '.#######.',
 ]
 
+export const ChiliIcon = (p) => <Pixel rows={CHILI} {...p} />
 export const BowlIcon = (p) => <Pixel rows={BOWL} {...p} />
 
 // 진행 바 한 칸 = 작은 그릇 (7×5칸)
@@ -85,11 +86,54 @@ export function Spicy({ value }) {
   )
 }
 
+// 국물 꼬리표. 국물을 안 적은 집은 흐린 [짬뽕] 꼬리표 (이름 줄이 가지런하게)
 export function SoupTag({ soup }) {
+  if (!soup) return <span className="place-tag jj-soup is-empty">짬뽕</span>
   return (
     <span className="place-tag jj-soup" style={{ '--tag': SOUP_COLORS[soup] }}>
       {soup === '기타' ? '기타' : `${soup} 국물`}
     </span>
+  )
+}
+
+// 이름 (+ 네이버 지도 링크). 링크가 없으면 글자만
+function ShopName({ shop }) {
+  const inner = (
+    <>
+      {shop.best && <CrownIcon className="jj-crown" />}
+      <span className="place-name">{shop.name}</span>
+    </>
+  )
+  if (!shop.naver_url) return <span className="place-link">{inner}</span>
+  return (
+    <a className="place-link" href={shop.naver_url} target="_blank" rel="noopener noreferrer" title={`${shop.name} (네이버 지도)`}>
+      {inner}
+      <span className="place-go" aria-label="네이버 지도에서 보기">
+        ↗
+      </span>
+    </a>
+  )
+}
+
+// 맵기·불맛·면·한 줄 평 (적은 것만)
+export function ShopDetail({ shop }) {
+  const has = shop.spicy || shop.fire || shop.noodle || shop.memo
+  if (!has) return null
+  return (
+    <div className="jj-detail">
+      {shop.spicy > 0 && <Spicy value={shop.spicy} />}
+      {shop.fire > 0 && (
+        <span>
+          불맛 <em>{starText(Number(shop.fire))}</em>
+        </span>
+      )}
+      {shop.noodle > 0 && (
+        <span>
+          면 <em>{starText(Number(shop.noodle))}</em>
+        </span>
+      )}
+      {shop.memo && <span className="jj-memo">“{shop.memo}”</span>}
+    </div>
   )
 }
 
@@ -105,7 +149,7 @@ export function ShopList({ shops, compact = false, resetKey, focusId }) {
             <SoupTag soup={s.soup} />
             {s.best && <CrownIcon className="jj-crown" />}
             <span className="place-name">{s.name}</span>
-            <b className="jj-score">{starText(s.score)}</b>
+            <b className="jj-score">{starText(Number(s.score))}</b>
           </li>
         ))}
         {shops.length > 4 && <li className="places-more">외 {shops.length - 4}곳</li>}
@@ -118,24 +162,11 @@ export function ShopList({ shops, compact = false, resetKey, focusId }) {
           <li key={s.id} className={s.id === focusId ? 'is-pick' : undefined}>
             <div className="jj-line">
               <SoupTag soup={s.soup} />
-              <a className="place-link" href={s.naver_url} target="_blank" rel="noopener noreferrer">
-                {s.best && <CrownIcon className="jj-crown" />}
-                <span className="place-name">{s.name}</span>
-                <span className="place-go">↗</span>
-              </a>
+              <ShopName shop={s} />
               {s.best && <span className="jj-life">인생 짬뽕</span>}
-              <b className="jj-score">{starText(s.score)}</b>
+              <b className="jj-score">{starText(Number(s.score))}</b>
             </div>
-            <div className="jj-detail">
-              <Spicy value={s.spicy} />
-              <span>
-                불맛 <em>{starText(s.fire)}</em>
-              </span>
-              <span>
-                면 <em>{starText(s.noodle)}</em>
-              </span>
-              {s.memo && <span className="jj-memo">“{s.memo}”</span>}
-            </div>
+            <ShopDetail shop={s} />
           </li>
         ))}
       </ul>
