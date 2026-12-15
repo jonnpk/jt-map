@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BIKE, LUGGAGE, MUFFLER, PALETTE, RIDER, SPRITE_H, SPRITE_W, WHEELS, WHEEL_R } from './riderSprite.js'
 import { NONE_COLOR, STAR_COLORS } from './visitStatus.js'
+import { SLURPS, SOUP, makeSoupScene } from './soupScene.js'
 
 // ─────────────────────────────────────────────────────────────
 // 슈퍼커브를 타고 달리는 JONN (반복 애니메이션)
@@ -115,22 +116,26 @@ function makeScene(f) {
   return cells
 }
 
-// 장면은 8장뿐이라 처음에 한 번 만들어 두고 돌려 쓴다
-let SCENES = null
-const scenes = () => (SCENES ??= Array.from({ length: FRAMES }, (_, f) => makeScene(f)))
+// 장면은 8장뿐이라 처음에 한 번 만들어 두고 돌려 쓴다.
+// variant: 'bike' = 슈퍼커브 / 'soup' = 짬뽕 모드 (짬뽕 국물 속 JONN, src/soupScene.js)
+const SCENES = {}
+const MAKERS = { bike: makeScene, soup: (f) => makeSoupScene(f, FRAMES) }
+const scenes = (variant) => (SCENES[variant] ??= Array.from({ length: FRAMES }, (_, f) => MAKERS[variant](f)))
+// 빛번짐을 주는 점: 전조등(슈퍼커브), 고추기름 방울(짬뽕)
+const GLOW = { [PALETTE.X]: 'rgba(220, 255, 120, 0.9)', [SOUP.oil]: 'rgba(255, 45, 85, 0.9)' }
 
 // 장면 한 장을 캔버스에 그린다. cell = 한 칸의 크기(캔버스 픽셀).
 // shape: 'round' = 사이트 지도처럼 동그란 점 / 'square' = 네모 픽셀
-export function drawRiderFrame(ctx, f, cell, shape = 'round') {
+export function drawRiderFrame(ctx, f, cell, shape = 'round', variant = 'bike') {
   ctx.clearRect(0, 0, SCENE_W * cell, SCENE_H * cell)
   const r = cell * 0.46
-  for (const [i, color] of scenes()[f % FRAMES]) {
+  for (const [i, color] of scenes(variant)[f % FRAMES]) {
     const x = (i % SCENE_W) * cell
     const y = Math.floor(i / SCENE_W) * cell
     ctx.fillStyle = color
     // 전조등만 빛번짐 (별점 5점 지역처럼)
-    ctx.shadowColor = color === PALETTE.X ? 'rgba(220, 255, 120, 0.9)' : 'transparent'
-    ctx.shadowBlur = color === PALETTE.X ? cell * 2 : 0
+    ctx.shadowColor = GLOW[color] ?? 'transparent'
+    ctx.shadowBlur = GLOW[color] ? cell * 2 : 0
     if (shape === 'square') {
       ctx.fillRect(x, y, cell, cell)
     } else {
@@ -143,7 +148,8 @@ export function drawRiderFrame(ctx, f, cell, shape = 'round') {
 }
 
 // 이스터에그: JONN을 누르면(탭하면) 경적 말풍선이 뜨고 잠깐 빨리 달린다.
-export default function Rider({ shape = 'round', className = '' }) {
+export default function Rider({ shape = 'round', className = '', variant = 'bike' }) {
+  const lines = variant === 'soup' ? SLURPS : HONKS
   const ref = useRef(null)
   const boostUntil = useRef(0) // 이 시각까지 빨리 달린다
   const [honk, setHonk] = useState(null) // { text, n } — n이 바뀌면 말풍선이 새로 튀어나온다
@@ -154,7 +160,7 @@ export default function Rider({ shape = 'round', className = '' }) {
 
   function onHonk() {
     const n = honkCount.current++
-    setHonk({ text: HONKS[n % HONKS.length], n })
+    setHonk({ text: lines[n % lines.length], n })
     clearTimeout(honkTimer.current)
     honkTimer.current = setTimeout(() => setHonk(null), BUBBLE_MS)
     boostUntil.current = performance.now() + BOOST_MS
@@ -177,7 +183,7 @@ export default function Rider({ shape = 'round', className = '' }) {
       cell = Math.max(1, Math.round((canvas.clientWidth * dpr) / SCENE_W))
       canvas.width = SCENE_W * cell
       canvas.height = SCENE_H * cell
-      drawRiderFrame(ctx, frame, cell, shape)
+      drawRiderFrame(ctx, frame, cell, shape, variant)
     }
     const ro = new ResizeObserver(resize)
     ro.observe(canvas)
@@ -189,7 +195,7 @@ export default function Rider({ shape = 'round', className = '' }) {
       if (t - last < 1000 / fps) return
       last = t
       frame = (frame + 1) % FRAMES
-      drawRiderFrame(ctx, frame, cell, shape)
+      drawRiderFrame(ctx, frame, cell, shape, variant)
     }
     if (!still) raf = requestAnimationFrame(tick)
 
@@ -197,14 +203,14 @@ export default function Rider({ shape = 'round', className = '' }) {
       cancelAnimationFrame(raf)
       ro.disconnect()
     }
-  }, [shape])
+  }, [shape, variant])
 
   return (
     <button
       type="button"
       className={`rider ${honk ? 'is-honking' : ''} ${className}`}
       onClick={onHonk}
-      aria-label="JONN에게 경적 울리기"
+      aria-label={variant === 'soup' ? '짬뽕 먹는 JONN 누르기' : 'JONN에게 경적 울리기'}
     >
       <canvas ref={ref} aria-hidden="true" />
       {honk && (

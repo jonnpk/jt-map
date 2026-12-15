@@ -63,7 +63,7 @@ export default function Hud({ regionIds, starMap, search, rider = false, focusSt
 
       {total > 0 && (
         <aside className="hud-legend" aria-label="범례">
-          {rider && <Rider />}
+          {rider && <Rider key={jj ? 'soup' : 'bike'} variant={jj ? 'soup' : 'bike'} />}
           {/* 별점 색 10칸, 점 아래에 그 별점인 지역 수 */}
           <div className="legend-scale">
             {focusStars ? (
