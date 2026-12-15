@@ -544,20 +544,70 @@ input {
   display: none;
 }
 
-/* 검색 결과: 툴팁과 같은 모양 (흰 테두리 + 라임 그림자) */
+/* 검색 결과: 툴팁과 같은 모양 (흰 테두리 + 라임 그림자).
+   높이는 RegionSearch.jsx가 화면(휴대폰은 자판 위)에 맞춰 정하고, 넘치는 줄은 안에서 스크롤 */
 .search-results {
   position: absolute;
   z-index: 9;
   left: 0;
   right: 0;
   top: calc(100% + 6px);
-  margin: 0;
-  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
   border: 2px solid var(--text);
   background: var(--bg);
   box-shadow: 4px 4px 0 var(--high);
-  list-style: none;
   font-size: 13px;
+}
+
+/* 맨 위 제목 줄: "가본 곳 23 · 별점 높은 순" (검색칸이 비어 있을 때만) */
+.search-head {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 9px 12px 8px;
+  border-bottom: 1px dashed var(--low);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.search-head b {
+  color: var(--high);
+  font-weight: normal;
+  text-shadow: var(--glow);
+  font-variant-numeric: tabular-nums;
+}
+
+.search-head span {
+  margin-left: auto;
+}
+
+.search-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain; /* 목록 끝까지 스크롤해도 뒤 화면이 따라 움직이지 않게 */
+  -webkit-overflow-scrolling: touch;
+  /* 스크롤 막대: 어두운 라임 네모 (파이어폭스) */
+  scrollbar-width: thin;
+  scrollbar-color: var(--low) transparent;
+}
+
+/* 스크롤 막대: 어두운 라임 네모 (크롬·사파리·엣지) */
+.search-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.search-list::-webkit-scrollbar-thumb {
+  background: var(--low);
+}
+
+.search-list::-webkit-scrollbar-thumb:hover {
+  background: var(--mid);
 }
 
 .search-results li {
@@ -1746,4 +1796,9 @@ button.legend-col:focus-visible {
   .share-story {
     width: 25px;
   }
+}
+
+/* 검색 목록이 열려 있는 동안에는 위 카드를 범례 카드·JONN·확대 버튼보다 위로 올려서 목록이 가려지지 않게 */
+.hud-top:has(.search-results) {
+  z-index: 4;
 }
