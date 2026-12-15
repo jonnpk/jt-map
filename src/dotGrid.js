@@ -51,9 +51,14 @@ export function makeLayout(w, h, { search = false } = {}) {
   return { mobile, candidates: [beside, below], insetSize }
 }
 
-// 격자 만들기: 칸마다 주인(지역 번호)을 정해 둔다. 화면 크기가 바뀔 때만 다시 계산한다.
+// 확대했을 때 점 간격이 커지는 정도. 지도가 4배 커지면 점은 2배(√4)만 커지고,
+// 나머지는 점 개수가 늘어나서 시·군 모양이 더 자세해진다 (네이버 지도가 확대하면 골목이 보이는 것처럼).
+const ZOOM_DOT_POWER = 0.5
+
+// 격자 만들기: 칸마다 주인(지역 번호)을 정해 둔다. 화면 크기나 확대 정도가 바뀔 때만 다시 계산한다.
 // layout을 주면 그 자리·점 간격을 쓴다 (공유 이미지처럼 화면이 아닌 그림을 만들 때).
-export function buildGrid(features, w, h, layout = makeLayout(w, h)) {
+// view: 확대·이동 상태 { k: 배율, x, y: 옮긴 거리 }. 없으면 전국이 다 보이는 기본 화면.
+export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null) {
   const L = layout
   const ul = features.findIndex((f) => f.properties.id === ULLEUNG_ID)
   const main = { type: 'FeatureCollection', features: features.filter((_, i) => i !== ul) }
@@ -65,27 +70,32 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h)) {
     ? L.candidates.reduce((a, b) => (fit(b.rect).scale() > fit(a.rect).scale() ? b : a))
     : L
   const projection = fit(spot.rect)
-  const path = d3.geoPath(projection)
-  const [[, top], [right, bottom]] = path.bounds(main)
+  const [[, top], [right, bottom]] = d3.geoPath(projection).bounds(main)
   // 점 간격: 정해 준 값이 없으면 실제로 그려진 지도 높이에 맞춘다 (지도가 작으면 점도 촘촘하게)
-  const cell = L.cell ?? clamp(Math.round((bottom - top) / 105), 5, 9)
+  const baseCell = L.cell ?? clamp(Math.round((bottom - top) / 105), 5, 9)
+  const V = view ?? { k: 1, x: 0, y: 0 }
+  const cell = V.k === 1 ? baseCell : Math.round(baseCell * V.k ** ZOOM_DOT_POWER)
 
   // 울릉도·독도 상자: 본토 오른쪽 위 (자리마다 따로 정해 둔 곳이 있으면 거기)
   const [iw, ih] = L.insetSize
-  const inset = L.mobile
+  const box = L.mobile
     ? { x: w - iw - 10, y: spot.rect.y + 8, w: iw, h: ih }
     : spot.inset
       ? { ...spot.inset, w: iw, h: ih }
       : { x: Math.min(right + 24, w - iw - 24), y: top + 60, w: iw, h: ih }
-  const insetPath =
+  const insetProjection =
     ul >= 0
-      ? d3.geoPath(
-          d3.geoMercator().fitExtent(
-            [[inset.x + 8, inset.y + 18], [inset.x + inset.w * 0.55, inset.y + inset.h - 8]],
-            features[ul],
-          ),
-        )
+      ? d3.geoMercator().fitExtent([[box.x + 8, box.y + 18], [box.x + box.w * 0.55, box.y + box.h - 8]], features[ul])
       : null
+
+  // 확대·이동: 돋보기를 대듯 모든 좌표를 k배 키우고 (x, y)만큼 옮긴다.
+  const zoomed = (p) => {
+    const [tx, ty] = p.translate()
+    return p.scale(p.scale() * V.k).translate([tx * V.k + V.x, ty * V.k + V.y])
+  }
+  const path = d3.geoPath(zoomed(projection))
+  const insetPath = insetProjection ? d3.geoPath(zoomed(insetProjection)) : null
+  const inset = { x: box.x * V.k + V.x, y: box.y * V.k + V.y, w: box.w * V.k, h: box.h * V.k }
   // 지도 데이터에 독도 모양이 없어서, 상자 안 오른쪽에 점 하나로 직접 표시한다 (울릉군 소속).
   const dokdo = [inset.x + inset.w * 0.8, inset.y + inset.h * 0.62]
   const pathOf = (i) => (i === ul ? insetPath : path)
@@ -93,8 +103,10 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h)) {
   const cols = Math.floor(w / cell)
   const rows = Math.floor(h / cell)
   const ctx = document.createElement('canvas').getContext('2d')
-  const shapes = features.map((f, i) => new Path2D(pathOf(i)(f) || ''))
   const boxes = features.map((f, i) => pathOf(i).bounds(f))
+  // 확대해서 화면 밖으로 나간 지역은 모양을 만들지 않는다 (확대했을 때 빨라지게)
+  const onScreen = ([[x0, y0], [x1, y1]]) => x1 >= 0 && y1 >= 0 && x0 <= w && y0 <= h
+  const shapes = features.map((f, i) => (onScreen(boxes[i]) ? new Path2D(pathOf(i)(f) || '') : null))
 
   // 칸마다 주인 정하기 (-1 = 바다)
   const owner = new Int16Array(cols * rows).fill(-1)
@@ -104,7 +116,7 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h)) {
       const y = (r + 0.5) * cell
       for (let i = 0; i < features.length; i++) {
         const [[x0, y0], [x1, y1]] = boxes[i]
-        if (x < x0 || x > x1 || y < y0 || y > y1) continue
+        if (!shapes[i] || x < x0 || x > x1 || y < y0 || y > y1) continue
         if (ctx.isPointInPath(shapes[i], x, y)) {
           owner[r * cols + c] = i
           break
@@ -135,7 +147,7 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h)) {
   const cellsOf = features.map(() => [])
   owner.forEach((i, k) => i >= 0 && cellsOf[i].push(k))
 
-  return { ...L, rect: spot.rect, cell, w, h, cols, rows, owner, cellsOf, centroids, inset, dokdo }
+  return { ...L, rect: spot.rect, cell, w, h, cols, rows, owner, cellsOf, centroids, inset, dokdo, view: V }
 }
 
 // (x, y) 위치의 지역 번호. 바다 위라면 radius 칸 안에서 가장 가까운 지역을 "자석처럼" 잡는다.
