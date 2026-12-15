@@ -16,10 +16,10 @@ export const SOUP = {
   bowl: '#E9ECEA', // 흰 사기그릇
   bowlShade: '#B9BEBB', // 그릇 아래쪽 그늘
   bowlDark: '#7E8481', // 굽(그릇 받침) 그늘, 그릇 안쪽 벽
-  pattern: '#D72346', // 중국집 그릇의 빨간 번개무늬(뇌문)
-  soup: '#8E1A2C', // 국물
-  soupLight: '#C41E3E', // 국물 밝은 결
-  oil: '#FF2D55', // 고추기름 방울 (빛남)
+  pattern: '#DA1E1E', // 중국집 그릇의 빨간 번개무늬(뇌문)
+  soup: '#8E1616', // 국물
+  soupLight: '#C81818', // 국물 밝은 결
+  oil: '#FF2A2A', // 고추기름 방울 (빛남)
   mussel: '#262A33', // 홍합 껍데기
   musselShine: '#55607A', // 홍합 껍데기 반짝
   squid: '#F2F0EC', // 오징어 링

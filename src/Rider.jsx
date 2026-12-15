@@ -122,7 +122,7 @@ const SCENES = {}
 const MAKERS = { bike: makeScene, soup: (f) => makeSoupScene(f, FRAMES) }
 const scenes = (variant) => (SCENES[variant] ??= Array.from({ length: FRAMES }, (_, f) => MAKERS[variant](f)))
 // 빛번짐을 주는 점: 전조등(슈퍼커브), 고추기름 방울(짬뽕)
-const GLOW = { [PALETTE.X]: 'rgba(220, 255, 120, 0.9)', [SOUP.oil]: 'rgba(255, 45, 85, 0.9)' }
+const GLOW = { [PALETTE.X]: 'rgba(220, 255, 120, 0.9)', [SOUP.oil]: 'rgba(255, 42, 42, 0.9)' }
 
 // 장면 한 장을 캔버스에 그린다. cell = 한 칸의 크기(캔버스 픽셀).
 // shape: 'round' = 사이트 지도처럼 동그란 점 / 'square' = 네모 픽셀

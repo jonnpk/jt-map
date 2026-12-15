@@ -14,10 +14,10 @@ const FPS = 12
 const POUR_MS = 900 // 국물이 화면 끝까지 차오르는 시간
 
 export const FX_COLORS = {
-  ripple: '#5A1626', // 바다 물결 (국물 밝은 결)
-  oil: '#E0284A', // 고추기름 방울
-  surface: '#C41E3E', // 붓는 국물의 표면 줄
-  surfaceHi: '#FF2D55',
+  ripple: '#5C1614', // 바다 물결 (국물 밝은 결)
+  oil: '#EC2424', // 고추기름 방울
+  surface: '#C81818', // 붓는 국물의 표면 줄
+  surfaceHi: '#FF2A2A',
   steam: ['rgba(236, 230, 232, 0.75)', 'rgba(236, 230, 232, 0.5)', 'rgba(236, 230, 232, 0.28)'],
   mussel: '#2E3340',
   musselShine: '#5D6884',

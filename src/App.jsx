@@ -15,7 +15,7 @@ const NO_PLACES = []
 
 // 짬뽕 모드 시안: 주소 뒤 ?pal=A|B|C 로 빨간색 후보를 바꿔 본다, ?mode=jj 로 짬뽕 모드로 시작
 const params = new URLSearchParams(window.location.search)
-const JJ_PAL = JJ_PALETTES[params.get('pal')] ?? JJ_PALETTES.A
+const JJ_PAL = JJ_PALETTES[params.get('pal')] ?? JJ_PALETTES.B // 2026-12-15 JONN: 고추기름 레드
 const shopMap = bestScoreMap(SAMPLE_SHOPS)
 const shopsByRegion = groupShops(SAMPLE_SHOPS)
 
