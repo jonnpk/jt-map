@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CATEGORY_COLORS, PLACES_PER_PAGE, countByCategory } from './places.js'
+import { CATEGORY_COLORS, PLACES_PER_PAGE, categoryLabel, countByCategory } from './places.js'
 
 // 장소 목록에 함께 쓰는 작은 조각들 (공개 시트·카드, 관리자 화면 공통)
 
@@ -7,7 +7,7 @@ import { CATEGORY_COLORS, PLACES_PER_PAGE, countByCategory } from './places.js'
 export function PlaceTag({ category }) {
   return (
     <span className="place-tag" style={{ '--tag': CATEGORY_COLORS[category] }}>
-      {category}
+      {categoryLabel(category)}
     </span>
   )
 }
@@ -40,7 +40,7 @@ export function CategoryCounts({ places }) {
     <span className="cat-counts">
       {counts.map(([c, n]) => (
         <span key={c} className="cat-count" style={{ '--tag': CATEGORY_COLORS[c] }}>
-          {c} {n}
+          {categoryLabel(c)} {n}
         </span>
       ))}
     </span>

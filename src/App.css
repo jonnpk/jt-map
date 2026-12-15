@@ -941,7 +941,7 @@ button.legend-col:focus-visible {
 /* 분류 꼬리표: [식당] 처럼 네모 칸. 색(--tag)은 분류마다 다르다 (src/places.js 의 CATEGORY_COLORS) */
 .place-tag {
   flex: none;
-  min-width: 4.4em; /* 2글자·3글자 분류의 폭을 맞춰서 장소 이름이 한 줄로 가지런하게 */
+  min-width: 5.6em; /* 가장 긴 분류('카페·간식')에 폭을 맞춰서 장소 이름이 한 줄로 가지런하게 */
   padding: 2px 4px 1px;
   border: 1px solid color-mix(in srgb, var(--tag, var(--mid)) 55%, transparent);
   text-align: center;
@@ -1366,7 +1366,8 @@ button.legend-col:focus-visible {
 
 .admin-panel .admin-cats button {
   min-height: 32px;
-  padding: 4px;
+  padding: 4px 2px;
+  white-space: nowrap; /* '카페·간식'이 두 줄로 꺾이지 않게 */
   font-size: 12px;
 }
 
