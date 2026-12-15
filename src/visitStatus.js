@@ -51,6 +51,7 @@ let active = LIME
 export function setPalette(palette) {
   active = palette ?? LIME
   BOARD.sea = active.sea
+  BOARD.seaR = active.seaR ?? 0.17
 }
 export const noneColor = () => active.none
 

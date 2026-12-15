@@ -8,7 +8,8 @@ export const JJ_PALETTES = {
   A: {
     name: '크림슨 칠리',
     none: '#2B2426',
-    sea: '#110D0E',
+    sea: '#2E0E17', // 바다 = 국물: 어두운 짬뽕 국물색 점
+    seaR: 0.22, // 국물 점은 여행 모드 바다 점보다 조금 크게
     colors: {
       0.5: '#4A1220', 1: '#5D1525', 1.5: '#70172A', 2: '#851A2F', 2.5: '#991C34',
       3: '#AE1D39', 3.5: '#C41E3E', 4: '#D72346', 4.5: '#EB284D', 5: '#FF2D55',
@@ -41,6 +42,15 @@ export const SOUP_COLORS = {
   하얀: '#F1EEF2',
   굴: '#7FD6E8',
   기타: '#B79BFF',
+}
+
+// 중국집 그릇의 빨간 번개무늬(뇌문) 띠를 CSS 배경 그림으로 만든다 (카드 윗변에 두른다).
+// 6칸마다 되풀이되는 무늬 + 위아래 줄. 짬뽕 그릇 그림(soupScene.js)과 같은 무늬다.
+const MEANDER = ['######', '#####.', '....#.', '###.#.', '#...#.', '#####.', '######']
+export function meanderUrl(color) {
+  const rects = MEANDER.flatMap((row, y) => [...row].map((c, x) => (c === '#' ? `<rect x='${x}' y='${y}' width='1' height='1'/>` : '')))
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 7' shape-rendering='crispEdges' fill='${color}'>${rects.join('')}</svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
 }
 
 // 지역별 "최고 점수" 표 (별점 starMap과 같은 모양이라 지도·범례·진행 바·검색을 그대로 쓴다)

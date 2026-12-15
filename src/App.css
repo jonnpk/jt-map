@@ -87,6 +87,11 @@ input {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 짬뽕 모드 효과 필름: 누르기·마우스는 아래 지도가 받는다 */
+.board-fx {
+  pointer-events: none;
+}
+
 /* 확대·축소 버튼: PC는 왼쪽 아래 범례 카드 오른쪽에 세로로 +, −, 전국 */
 .zoom-ctrl {
   position: absolute;
@@ -2017,4 +2022,65 @@ button.legend-col:focus-visible {
 
 .sheet .jj-shops .jj-line .place-link {
   flex: 0 1 auto;
+}
+
+/* 그릇 모양 진행 바 (짬뽕 모드) */
+.hp-bowls {
+  gap: 1px;
+}
+
+.mini-bowl {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.mini-bowl svg {
+  width: 100%;
+  max-width: 14px;
+  height: auto;
+  aspect-ratio: 7 / 5;
+}
+
+/* 번개무늬(뇌문) 띠: 중국집 그릇처럼 카드 윗변에 빨간 무늬를 두른다 (짬뽕 모드) */
+.mode-jj .hud-top::before,
+.mode-jj .sheet::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 14px;
+  background: var(--meander) repeat-x left top / 12px 14px;
+  pointer-events: none;
+}
+
+.mode-jj .hud-top {
+  padding-top: 38px;
+}
+
+.mode-jj .sheet {
+  border-top: 0;
+  padding-top: 24px;
+}
+
+.mode-jj .sheet::before {
+  position: sticky;
+  display: block;
+  margin: -24px -22px 10px;
+  top: -24px;
+}
+
+@media (max-width: 699px) {
+  /* 휴대폰 위쪽 줄은 카드가 아니라 화면 끝이라, 화면 맨 위에 띠를 두른다 */
+  .mode-jj .hud-top {
+    padding-top: 26px;
+  }
+  .mode-jj .hud-top::before {
+    height: 10px;
+    background-size: 9px 10px;
+  }
+  .mode-jj .sheet::before {
+    margin: -24px -20px 10px;
+  }
 }

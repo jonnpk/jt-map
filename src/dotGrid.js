@@ -232,7 +232,7 @@ export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor, focu
       const x = (c + 0.5) * cell
       const y = (r + 0.5) * cell
       const p = i < 0 ? batches.sea : batches[keys[i]]
-      const radius = cell * (i < 0 ? 0.17 : 0.38)
+      const radius = cell * (i < 0 ? (BOARD.seaR ?? 0.17) : 0.38)
       p.moveTo(x + radius, y)
       p.arc(x, y, radius, 0, Math.PI * 2)
     }

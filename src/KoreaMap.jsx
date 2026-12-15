@@ -6,6 +6,7 @@ import { colorOf, glows, starsOf, starText } from './visitStatus.js'
 import Stars from './Stars.jsx'
 import PlaceList from './PlaceList.jsx'
 import { ShopList } from './JjBits.jsx'
+import { POUR_MS, STEAM_FROM, startSoupFx } from './soupFx.js'
 
 const TOOLTIP_MAX_PLACES = 5 // 툴팁에는 이만큼만 보여주고 나머지는 "외 N곳"
 const MAX_ZOOM = 8 // 가장 크게 확대했을 때 배율 (전국 화면의 8배)
@@ -51,6 +52,7 @@ export default function KoreaMap({
   focusStars = 0,
   fly = null,
   shopsByRegion = null, // 짬뽕 모드(시안): 툴팁에 장소 대신 짬뽕집
+  mode = 'travel', // 'travel' | 'jj'. 짬뽕 모드면 바다 국물·건더기·김 효과, 바꾸는 순간 국물 붓기
 }) {
   const boardRef = useRef(null)
   const baseRef = useRef(null)
@@ -74,7 +76,10 @@ export default function KoreaMap({
   const pointersRef = useRef(new Set()) // 화면에 닿아 있는 손가락(또는 마우스) 수
   const tapRef = useRef(null) // 누르기 시작한 곳 { id, x, y }
   const [zoomK, setZoomK] = useState(1) // 버튼을 켜고 끄는 데 쓰는 현재 배율
-  const introRef = useRef({ started: false, stop: null }) // 등장 애니메이션 진행 상태
+  const introRef = useRef({ started: false, stop: null, delay: INTRO_DELAY }) // 등장 애니메이션 진행 상태
+  const fxRef = useRef(null) // 짬뽕 모드 효과 캔버스 (src/soupFx.js)
+  const modeRef = useRef(mode) // 바로 전에 그린 모드 (바뀌었는지 알려고)
+  const pourRef = useRef(null) // 모드를 바꾼 순간 찍어 둔 예전 지도 { snapshot, dir }
   const [flying, setFlying] = useState(false) // 랜덤 Pick으로 날아가는 중
 
   // 1) 처음 한 번 지도 파일을 불러온다.
@@ -173,13 +178,30 @@ export default function KoreaMap({
     if (!grid) return
     // 등장 애니메이션 도중에 화면이 바뀌면(확대, 창 크기, 범례 누르기) 애니메이션은 끝내고 다 켠다
     introRef.current.stop?.()
+    // 모드를 바꾼 순간: 예전 지도를 사진 찍어 두고(국물 붓기에 쓴다), 등장 애니메이션을 다시 한다.
+    // 새 지역 불은 국물이 다 차오른 뒤에 켜지기 시작한다.
+    if (modeRef.current !== mode) {
+      modeRef.current = mode
+      if (!reducedMotion() && drawnRef.current === grid.view) {
+        const base = baseRef.current
+        const snapshot = document.createElement('canvas')
+        snapshot.width = base.width
+        snapshot.height = base.height
+        snapshot.getContext('2d').drawImage(base, 0, 0)
+        pourRef.current = { snapshot, dir: mode === 'jj' ? 'up' : 'down' }
+        introRef.current.started = false
+        introRef.current.delay = POUR_MS
+      }
+    }
     drawnRef.current = grid.view
     const startIntro = intro && dataReady && !introRef.current.started
     if (startIntro) introRef.current.started = true
     const order = startIntro && !reducedMotion() ? introOrder(grid, regions, starMap) : []
     drawBase(baseRef.current, grid, features, starMap, { focus: focusStars, dark: order.length > 0 })
     preview()
-    if (order.length) introRef.current.stop = runIntro(order)
+    const delay = introRef.current.delay
+    introRef.current.delay = INTRO_DELAY
+    if (order.length) introRef.current.stop = runIntro(order, delay)
     else if (startIntro) onIntro?.(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [grid, features, starMap, focusStars, dataReady])
@@ -187,9 +209,28 @@ export default function KoreaMap({
   // 화면을 떠날 때 애니메이션도 멈춘다
   useEffect(() => () => introRef.current.stop?.(), [])
 
+  // 짬뽕 모드 효과 (바다 국물 물결, 건더기, 김) + 모드를 바꾼 순간의 국물 붓기.
+  // 바탕 그림 위 투명 필름(fxRef)에만 그린다. 확대·창 크기가 바뀌면 새 격자로 다시 시작.
+  useEffect(() => {
+    if (!grid) return
+    const pour = pourRef.current
+    pourRef.current = null
+    const soup = mode === 'jj'
+    const canvas = fxRef.current
+    if (!soup && !pour) {
+      canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height)
+      return
+    }
+    const hot = regions
+      ? regions.map((r, i) => (starsOf(starMap, r.id) >= STEAM_FROM ? i : -1)).filter((i) => i >= 0)
+      : []
+    return startSoupFx(canvas, grid, { hot, pour, soup, still: reducedMotion() })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [grid, mode, starMap])
+
   // 등장 애니메이션: order 순서대로 지역에 불을 켠다. 멈추는 함수를 돌려준다.
   // 막 켜진 지역은 한 장면 동안 밝은 색으로 번쩍였다가 자기 색으로 바뀐다.
-  function runIntro(order) {
+  function runIntro(order, delay = INTRO_DELAY) {
     const base = baseRef.current
     const g = grid
     const total = introDuration(order.length)
@@ -202,7 +243,7 @@ export default function KoreaMap({
     const colorFor = ({ index, stars }) => ({ index, color: colorOf(stars), glow: glows(stars) })
     const tick = (t) => {
       t0 ||= t
-      const p = clamp((t - t0 - INTRO_DELAY) / total, 0, 1)
+      const p = clamp((t - t0 - delay) / total, 0, 1)
       // 처음엔 천천히, 갈수록 빠르게 켜진다 (차르르)
       const n = Math.round(order.length * p ** 1.4)
       const settle = flashing.map(colorFor)
@@ -378,6 +419,7 @@ export default function KoreaMap({
       <div ref={layerRef} className="board-layer" style={{ transform: `translateY(${-shift}px)` }}>
         <div ref={zoomBoxRef} className="board-zoom">
           <canvas ref={baseRef} className="board-canvas" aria-hidden="true" />
+          <canvas ref={fxRef} className="board-canvas board-fx" aria-hidden="true" />
           <canvas
             ref={overlayRef}
             className="board-canvas board-touch"

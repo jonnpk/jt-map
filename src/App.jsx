@@ -8,7 +8,7 @@ import RegionSearch from './RegionSearch.jsx'
 import RandomPick from './RandomPick.jsx'
 import { supabase, supabaseConfigError } from './supabase.js'
 import { makeStarMap, setPalette, starsOf } from './visitStatus.js'
-import { JJ_PALETTES, SAMPLE_SHOPS, bestScoreMap, groupShops } from './jjamppong.js'
+import { JJ_PALETTES, SAMPLE_SHOPS, bestScoreMap, groupShops, meanderUrl } from './jjamppong.js'
 import { groupByRegion } from './places.js'
 
 const NO_PLACES = []
@@ -29,6 +29,7 @@ const jjVars = (p) => ({
   '--text': '#ECE6E8',
   '--muted': 'rgba(236, 230, 232, 0.55)',
   '--star-empty': '#3A3033',
+  '--meander': meanderUrl(p.colors[4]),
 })
 
 // 방문 기록이 이 시간(밀리초) 안에 안 오면 안내 카드를 띄운다.
@@ -194,6 +195,7 @@ export default function App({ admin = false }) {
         focusStars={focusStars}
         fly={fly}
         shopsByRegion={jj ? shopsByRegion : null}
+        mode={jj ? 'jj' : 'travel'}
         ariaLabel={
           ready
             ? `대한민국 시·군 방문 지도: 전국 ${regionIds.length}곳 중 ${visited}곳 방문`

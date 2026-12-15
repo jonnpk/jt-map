@@ -42,7 +42,7 @@ export default function RegionSheet({ region, stars, places, focusPlaceId, card 
           {jj && <span className="jj-best-word">최고</span>}
           <Stars value={stars} size={18} />
           <b>{starText(stars)}</b>
-          {jj && <span className="jj-bowls">짬뽕 {shops.length}그릇</span>}
+          {jj && <span className="jj-bowls">짬뽕집 {shops.length}곳</span>}
         </p>
       ) : (
         <p className="sheet-status status-none">{jj ? '아직 안 먹어봄' : '안 가봄'}</p>
