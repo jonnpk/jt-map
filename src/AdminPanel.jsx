@@ -21,6 +21,7 @@ export default function AdminPanel({
   jj = false, // 짬뽕 모드: 별점·장소 대신 짬뽕집 편집
   shops,
   onShopsChange,
+  shopCount = 0, // 기록한 짬뽕집 전체 수 (짬뽕 모드 공유 이미지 글자)
   ref,
 }) {
   const [session, setSession] = useState(undefined) // undefined = 아직 확인 중
@@ -127,8 +128,8 @@ export default function AdminPanel({
       ) : (
         <>
           <span className="admin-hint">{jj ? '짬뽕집을 기록할 지역을 고르세요' : '지도에서 지역을 고르세요'}</span>
-          {/* 지역을 고르지 않았을 때만: 지금 지도를 인스타용 이미지로 (여행 모드만) */}
-          {!jj && <SharePanel starMap={starMap} />}
+          {/* 지역을 고르지 않았을 때만: 지금 지도를 인스타용 이미지로 (짬뽕 모드면 짬뽕 지도) */}
+          <SharePanel starMap={starMap} mode={jj ? 'jj' : 'travel'} shops={shopCount} />
         </>
       )}
       <span className="admin-account">

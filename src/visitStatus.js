@@ -54,6 +54,8 @@ export function setPalette(palette) {
   BOARD.seaR = active.seaR ?? 0.17
 }
 export const noneColor = () => active.none
+// 지금 끼운 색 묶음 (기본 라임이면 null). 공유 이미지가 잠깐 다른 색으로 그린 뒤 되돌릴 때 쓴다.
+export const getPalette = () => (active === LIME ? null : active)
 
 export function colorOf(stars) {
   return stars > 0 ? active.colors[stars] : active.none

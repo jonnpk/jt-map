@@ -29,7 +29,7 @@ export const SOUP_COLORS = {
 
 // 중국집 그릇의 빨간 번개무늬(뇌문) 띠를 CSS 배경 그림으로 만든다 (카드 윗변에 두른다).
 // 6칸마다 되풀이되는 무늬 + 위아래 줄. 짬뽕 그릇 그림(soupScene.js)과 같은 무늬다.
-const MEANDER = ['######', '#####.', '....#.', '###.#.', '#...#.', '#####.', '######']
+export const MEANDER = ['######', '#####.', '....#.', '###.#.', '#...#.', '#####.', '######']
 export function meanderUrl(color) {
   const rects = MEANDER.flatMap((row, y) => [...row].map((c, x) => (c === '#' ? `<rect x='${x}' y='${y}' width='1' height='1'/>` : '')))
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 7' shape-rendering='crispEdges' fill='${color}'>${rects.join('')}</svg>`

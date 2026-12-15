@@ -13,7 +13,8 @@ const HP_BOWLS = 20 // 짬뽕 모드 진행 바 그릇 수 (그릇은 칸보다 
 // focusStars / onFocusStars: 범례의 별점 점을 누르면 그 별점인 지역만 지도에서 빛난다 (다시 누르면 전체).
 //   onFocusStars가 없으면(관리자 화면) 누를 수 없는 그냥 범례.
 // mode: 'travel'(여행) | 'jj'(짬뽕 모드, 시안). onMode가 있으면 로고 옆에 모드 스위치. bowls: 기록한 짬뽕집 수
-export default function Hud({ regionIds, starMap, search, rider = false, focusStars = 0, onFocusStars, mode = 'travel', onMode, bowls = 0 }) {
+// share: "공유하기" 버튼 (공개 화면만, App이 넘겨준다). PC는 "여정 N%" 줄 오른쪽, 휴대폰은 숫자 줄 오른쪽 끝.
+export default function Hud({ regionIds, starMap, search, share, rider = false, focusStars = 0, onFocusStars, mode = 'travel', onMode, bowls = 0 }) {
   const jj = mode === 'jj'
   const scoreWord = jj ? '짬뽕 점수' : '별점'
   const { total, visited, none, percent, byStars } = summarize(starMap, regionIds)
@@ -41,17 +42,20 @@ export default function Hud({ regionIds, starMap, search, rider = false, focusSt
                 · {jj ? `짬뽕집 ${bowls}곳` : `${VISIT_RATE_LABEL} ${percent}%`}
               </span>
             </p>
-            <p className="hud-pct">
-              {jj ? (
-                <>
-                  짬뽕집 <b>{bowls}</b>곳 · {percent}%
-                </>
-              ) : (
-                <>
-                  {VISIT_RATE_LABEL} <b>{percent}%</b>
-                </>
-              )}
-            </p>
+            <div className={share ? 'hud-pct has-share' : 'hud-pct'}>
+              <span className="hud-pct-text">
+                {jj ? (
+                  <>
+                    짬뽕집 <b>{bowls}</b>곳 · {percent}%
+                  </>
+                ) : (
+                  <>
+                    {VISIT_RATE_LABEL} <b>{percent}%</b>
+                  </>
+                )}
+              </span>
+              {share}
+            </div>
             {/* 칸 진행 바. 짬뽕 모드에서는 칸이 작은 도트 그릇 모양 (뜻은 같다: 전국 중 먹어 본 지역 비율) */}
             <div className={jj ? 'hp hp-bowls' : 'hp'} aria-hidden="true">
               {cells.map((s, j) =>

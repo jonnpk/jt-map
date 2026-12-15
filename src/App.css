@@ -2188,3 +2188,252 @@ button.legend-col:focus-visible {
 .admin-jj-best .jj-crown {
   margin: 0;
 }
+
+/* ───────── 공유하기 (공개 화면, src/ShareButton.jsx · src/SharePanel.jsx) ─────────
+   정보 카드 "여정 N%" 줄 오른쪽 작은 버튼 → 누르면 피드·스토리 그림을 고르는 창 */
+.hud-pct.has-share {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* 버튼이 글자보다 조금 키가 커서, 카드가 커지지 않게 위아래로 살짝 겹쳐 둔다
+   (카드 높이가 바뀌면 지도 자리 계산 dotGrid.js의 MID_CARD_BOTTOM도 고쳐야 해서) */
+.hud-pct .share-open {
+  margin: -3px 0 -2px;
+}
+
+.share-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 4px;
+  border: 1px solid var(--low);
+  background: var(--bg);
+  color: var(--mid);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.share-icon {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}
+
+/* 주사위·검색칸처럼 마우스를 올리면 형광색으로 빛난다 (짬뽕 모드는 빨강) */
+.share-open:hover,
+.share-open:focus-visible {
+  border-color: var(--high);
+  color: var(--high);
+  box-shadow: var(--glow);
+  outline: none;
+}
+
+.share-open:hover .share-icon,
+.share-open:focus-visible .share-icon {
+  filter: drop-shadow(0 0 2px var(--high));
+}
+
+/* 창: 화면 가운데 (휴대폰은 아래에서 올라오는 시트) */
+.share-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 6, 5, 0.72);
+  animation: share-fade 0.15s ease-out;
+}
+
+@keyframes share-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.share-dialog {
+  position: relative;
+  width: min(420px, calc(100vw - 32px));
+  padding: 20px 22px 22px;
+  border: 1px solid var(--none);
+  border-top: 2px solid var(--high);
+  background: #0a0c0a;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+.share-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.share-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.share-title .share-icon {
+  width: 14px;
+  height: 14px;
+  fill: var(--high);
+}
+
+.share-hint {
+  margin: 6px 0 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.share-panel-public {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.share-panel-public .share-buttons {
+  gap: 12px;
+}
+
+.share-panel-public .share-buttons button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 10px 12px;
+  border: 1px solid var(--none);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.share-panel-public .share-buttons button:hover:not(:disabled),
+.share-panel-public .share-buttons button:focus-visible {
+  border-color: var(--high);
+  box-shadow: var(--glow);
+  outline: none;
+}
+
+.share-panel-public .share-buttons button:disabled {
+  cursor: progress;
+}
+
+.share-panel-public .share-thumb {
+  height: 200px;
+}
+
+.share-panel-public .share-feed {
+  width: 160px;
+}
+
+.share-panel-public .share-story {
+  width: 113px;
+}
+
+/* 그림 만드는 동안: 빈 칸이 천천히 깜빡인다 */
+.share-thumb.is-loading {
+  animation: share-loading 0.9s steps(2, end) infinite alternate;
+}
+
+@keyframes share-loading {
+  to {
+    background: var(--none);
+  }
+}
+
+/* 짬뽕 모드: 창 윗변에도 번개무늬 띠 */
+.mode-jj .share-dialog {
+  border-top: 0;
+  padding-top: 32px;
+}
+
+.mode-jj .share-dialog::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 14px;
+  background: var(--meander) repeat-x left top / 12px 14px;
+}
+
+@media (min-width: 700px) and (max-width: 1099px) {
+  .share-open {
+    padding: 4px 6px 3px;
+    font-size: 10px;
+  }
+  .hud-pct .share-open {
+    margin: -3px 0;
+  }
+}
+
+/* 휴대폰 자리(검색칸 줄)의 공유 버튼은 PC에선 숨긴다 */
+.share-open-row {
+  display: none;
+}
+
+/* 휴대폰: 카드 자리 버튼은 숨기고 검색칸 줄 주사위 옆 네모 아이콘으로. 창은 아래에서 올라오는 시트 */
+@media (max-width: 699px) {
+  .hud-pct.has-share,
+  .share-open-word {
+    display: none;
+  }
+
+  .share-open-row {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    padding: 0;
+  }
+
+  .share-open-row .share-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .share-backdrop {
+    place-items: end stretch;
+  }
+
+  .share-dialog {
+    width: auto;
+    padding-bottom: max(22px, env(safe-area-inset-bottom));
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    animation: sheet-up 0.22s ease-out;
+  }
+
+  .share-panel-public .share-thumb {
+    height: 180px;
+  }
+
+  .share-panel-public .share-feed {
+    width: 144px;
+  }
+
+  .share-panel-public .share-story {
+    width: 101px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-backdrop,
+  .share-dialog,
+  .share-thumb.is-loading {
+    animation: none;
+  }
+}
