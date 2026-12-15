@@ -1,12 +1,14 @@
 import { BOARD, NONE_COLOR, STAR_VALUES, colorOf, hpCells, summarize } from './visitStatus.js'
 import { VISIT_RATE_LABEL } from './texts.js'
+import Rider from './Rider.jsx'
 
 const HP_CELLS = 32 // 진행 바 칸 수
 
 // 화면 위에 떠 있는 정보: 로고, "43 / 161" 큰 숫자, 여정(가본 비율), 칸 진행 바, 지역 검색, 범례.
 // PC에서는 왼쪽 위 카드 + 왼쪽 아래 범례 카드, 휴대폰에서는 위쪽 + 아래쪽 한 줄 (CSS가 바꿔 준다).
 // search: 지역 검색칸 (App이 넘겨준다). 카드 맨 아래에 붙는다.
-export default function Hud({ regionIds, starMap, search }) {
+// rider: 슈퍼커브 탄 JONN 애니메이션을 보여줄지 (공개 화면에서만). 범례 카드 위에 올라타 있다.
+export default function Hud({ regionIds, starMap, search, rider = false }) {
   const { total, visited, none, percent, byStars } = summarize(starMap, regionIds)
   const cells = hpCells(starMap, regionIds, HP_CELLS)
 
@@ -44,6 +46,7 @@ export default function Hud({ regionIds, starMap, search }) {
 
       {total > 0 && (
         <aside className="hud-legend" aria-label="범례">
+          {rider && <Rider />}
           {/* 별점 색 10칸, 점 아래에 그 별점인 지역 수 */}
           <div className="legend-scale">
             <span className="legend-star-word">별점</span>

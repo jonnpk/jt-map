@@ -535,6 +535,36 @@ input {
   font-variant-numeric: tabular-nums;
 }
 
+/* ───────── 슈퍼커브 탄 JONN (src/Rider.jsx) ─────────
+   범례 카드 위에 올라타서 달린다. 폭(width)만 정하면 점 크기는 저절로 맞춰진다.
+   장면은 가로 76칸이라, 폭 304px = 한 칸 4px. 화면이 낮으면 작게, 더 낮으면 숨긴다
+   (정보 카드와 범례 카드 사이 빈자리에 들어가야 하니까). */
+.rider {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 14px);
+  width: 304px;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+/* 지도를 확대해서 보는 동안에는 잠깐 비켜 준다 (확대한 지도와 '처음으로' 버튼을 가리지 않게) */
+.app:has(.zoom-ctrl.is-zoomed) .rider {
+  opacity: 0;
+}
+
+@media (min-width: 1100px) and (max-height: 760px) {
+  .rider {
+    width: 228px;
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 680px) {
+  .rider {
+    display: none;
+  }
+}
+
 .credit {
   position: absolute;
   z-index: 3;
@@ -1153,6 +1183,26 @@ input {
     left: calc(24px + 200px + 10px);
     bottom: 24px;
   }
+
+  /* 슈퍼커브 JONN: 한 칸 3px */
+  .rider {
+    width: 228px;
+    bottom: calc(100% + 10px);
+  }
+}
+
+/* 세로로 긴 화면은 지도가 카드 아래 전체를 쓰니까, JONN은 범례·확대 버튼 오른쪽으로 */
+@media (min-width: 700px) and (max-width: 1099px) and (orientation: portrait) {
+  .rider {
+    left: calc(100% + 10px + 34px + 16px);
+    bottom: 14px; /* 오른쪽 아래 출처 글자와 안 겹치게 살짝 띄움 */
+  }
+}
+
+@media (min-width: 700px) and (max-width: 1099px) and (max-height: 560px) {
+  .rider {
+    display: none;
+  }
 }
 
 /* ───────── 휴대폰 화면 (폭 700px 미만) ───────── */
@@ -1218,6 +1268,14 @@ input {
     border: 0;
     background: linear-gradient(rgba(5, 6, 5, 0), var(--bg) 30%);
     pointer-events: none;
+  }
+
+  /* 슈퍼커브 JONN: 아래 범례 줄 바로 위, 오른쪽 바다 자리 (한 칸 2px) */
+  .rider {
+    left: auto;
+    right: 12px;
+    bottom: calc(100% - 4px);
+    width: 152px;
   }
 
   /* 아래쪽 한 줄: 0.5 ●●●●●●●●●● 5   평균 3.6   ● 안 가봄 118 */
