@@ -48,7 +48,7 @@
 - 방문자 재미 요소 (2026-12-15, 공개 화면만, 움직임 줄이기 설정이면 애니메이션 생략):
   - 첫 화면 등장: 가본 지역이 북→남으로 하나씩 번쩍 켜지고 숫자·진행 바가 0부터 올라간다 (`src/KoreaMap.jsx`의 runIntro, `src/dotGrid.js`의 paintRegions)
   - 범례 별점 점을 누르면 그 별점 지역만 빛나고 나머지는 어둡게. 다시 누르기·✕·Esc로 해제 (`src/Hud.jsx`, dotGrid.js의 focus)
-  - 검색칸 오른쪽 주사위 버튼 = 랜덤 Pick: JONN's Pick 장소 하나를 골라 그 지역으로 지도가 날아가고 카드(시트)에서 그 장소를 라임으로 강조 (`src/RandomPick.jsx`)
+  - 검색칸 오른쪽 주사위 버튼 = 랜덤 Pick: JONN's Pick 장소 하나를 골라 그 지역으로 지도가 날아가고 카드(시트)에서 그 장소를 라임으로 강조 (`src/RandomPick.jsx`). 평소엔 4초마다 눈이 한 번 바뀌고, PC에서 마우스를 올리면 빠르게 바뀐다 (IDLE_MS·HOVER_MS)
   - JONN 캐릭터를 누르면 경적 말풍선 + 잠깐 빨리 달리기 (`src/Rider.jsx`의 HONKS)
   - 미리보기: 프로젝트 파일 `fun/`
 - 시안과 결정 과정: 프로젝트 파일 `design-review/`
