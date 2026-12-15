@@ -40,15 +40,25 @@ export function makeLayout(w, h, { search = false } = {}) {
   const beside = { rect: { x: left, y: 30, w: Math.max(120, right - left), h: h - 60 } }
   if (!midScreen) return { mobile, ...beside, insetSize }
 
-  // 좁은 PC·태블릿: 자리 두 곳 중 지도가 더 크게 들어가는 쪽을 고른다 (buildGrid가 재 본다).
-  //  - beside: 카드 오른쪽 (가로로 긴 창)
-  //  - below : 카드 아래, 화면 폭 전체 (세로로 긴 창). 울릉도·독도 상자는 카드 오른쪽 빈자리로.
+  // 좁은 PC·태블릿: 자리 세 곳 중 지도가 가장 크게 들어가는 쪽을 고른다 (buildGrid가 재 본다).
+  //  - beside: 카드 오른쪽, 울릉도·독도 상자는 지도 오른쪽 (가로로 아주 긴 창)
+  //  - wide  : 카드 오른쪽 화면 끝까지 꽉 채우고, 울릉도·독도 상자는 오른쪽 아래 바다 자리로
+  //            (700px 안팎 창에서 오른쪽 상자 자리 때문에 지도가 너무 작아지던 것을 고침, 2026-12-15)
+  //  - below : 카드 아래, 화면 폭 전체. 울릉도·독도 상자는 카드 오른쪽 빈자리로.
+  // wide는 다른 자리보다 확실히(5% 넘게) 클 때만 고른다. 비슷하면 상자가 지도 옆에 붙는 쪽이 보기 좋아서.
+  const midInset = [120, 74]
+  const wideLeft = CARD_RIGHT.mid + 24
+  const wide = {
+    rect: { x: wideLeft, y: 24, w: Math.max(120, w - wideLeft - 24), h: h - 48 },
+    inset: { x: w - midInset[0] - 24, y: h - midInset[1] - 44 },
+    weight: 0.95,
+  }
   const top = MID_CARD_BOTTOM[search ? 'search' : 'plain'] + 20
   const below = {
     rect: { x: 24, y: top, w: w - 48, h: Math.max(120, h - top - MID_LEGEND_SPACE) },
-    inset: { x: w - insetSize[0] - 24, y: 24 },
+    inset: { x: w - midInset[0] - 24, y: 24 },
   }
-  return { mobile, candidates: [beside, below], insetSize }
+  return { mobile, candidates: [beside, wide, below], insetSize: midInset }
 }
 
 // 확대했을 때 점 간격이 커지는 정도. 지도가 4배 커지면 점은 2배(√4)만 커지고,
@@ -67,7 +77,10 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
   const fit = (r) => d3.geoMercator().fitExtent([[r.x, r.y], [r.x + r.w, r.y + r.h]], main)
   // 자리 후보가 여럿이면 지도가 가장 크게 그려지는 곳을 고른다
   const spot = L.candidates
-    ? L.candidates.reduce((a, b) => (fit(b.rect).scale() > fit(a.rect).scale() ? b : a))
+    ? L.candidates.reduce((a, b) => {
+        const score = (c) => fit(c.rect).scale() * (c.weight ?? 1)
+        return score(b) > score(a) ? b : a
+      })
     : L
   const projection = fit(spot.rect)
   const [[, top], [right, bottom]] = d3.geoPath(projection).bounds(main)
