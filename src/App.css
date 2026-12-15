@@ -25,6 +25,7 @@
   --none: #262a25; /* 안 가봄 */
   --star-empty: #2e332c; /* 빈 별 */
   --glow: 0 0 6px var(--high);
+  --jj: #ff2a2a; /* 짬뽕 모드 빨강 (시안, App.jsx가 고른 후보로 덮어쓴다) */
 }
 
 * {
@@ -84,6 +85,11 @@ input {
   left: 0;
   top: 0;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* 짬뽕 모드 효과 필름: 누르기·마우스는 아래 지도가 받는다 */
+.board-fx {
+  pointer-events: none;
 }
 
 /* 확대·축소 버튼: PC는 왼쪽 아래 범례 카드 오른쪽에 세로로 +, −, 전국 */
@@ -773,7 +779,7 @@ button.legend-col:focus-visible {
   margin-left: -8px;
   padding-left: 6px;
   box-shadow: inset 2px 0 0 var(--high);
-  background: rgba(200, 255, 0, 0.07);
+  background: color-mix(in srgb, var(--high) 7%, transparent);
 }
 
 .places li.is-pick .place-name {
@@ -1801,4 +1807,384 @@ button.legend-col:focus-visible {
 /* 검색 목록이 열려 있는 동안에는 위 카드를 범례 카드·JONN·확대 버튼보다 위로 올려서 목록이 가려지지 않게 */
 .hud-top:has(.search-results) {
   z-index: 4;
+}
+
+/* ───────── 짬뽕 모드 (시안, src/JjBits.jsx · src/jjamppong.js) ─────────
+   같은 지도를 "짬뽕 점수" 안경으로 바꿔 낀다. 색 변수(--high 등)는 App.jsx가 빨간 후보로 덮어쓴다. */
+.hud-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* 로고 옆 [● 여행 | 🍜 짬뽕] 스위치 */
+.mode-switch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid #2e332c;
+  background: var(--bg);
+  pointer-events: auto;
+}
+
+.mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px 3px;
+  border: 0;
+  background: none;
+  color: rgba(236, 236, 232, 0.6);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mode-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c8ff00;
+}
+
+.mode-bowl {
+  width: 12px;
+  height: 10px;
+  fill: var(--jj);
+}
+
+.mode-btn:hover {
+  color: #ecece8;
+}
+
+.mode-travel[aria-pressed='true'] {
+  background: #c8ff00;
+  box-shadow: 0 0 6px #c8ff00;
+  color: #050605;
+  font-weight: 700;
+}
+
+.mode-travel[aria-pressed='true'] .mode-dot {
+  background: #050605;
+}
+
+.mode-jj[aria-pressed='true'] {
+  background: var(--jj);
+  box-shadow: 0 0 6px var(--jj);
+  color: #050605;
+  font-weight: 700;
+}
+
+.mode-jj[aria-pressed='true'] .mode-bowl {
+  fill: #050605;
+}
+
+/* 짬뽕집 목록: 한 집에 두 줄 (이름·점수 / 맵기·불맛·면·한 줄 평) */
+.jj-shops li {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.sheet .jj-shops {
+  gap: 0;
+}
+
+.sheet .jj-shops li {
+  padding: 7px 0 9px;
+  border-bottom: 1px dashed #2a2426;
+}
+
+.sheet .jj-shops li:last-child {
+  border-bottom: 0;
+}
+
+.jj-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sheet .jj-shops .place-link {
+  flex: 1;
+  padding: 4px 0;
+}
+
+.jj-soup {
+  min-width: 5em;
+}
+
+.jj-score {
+  flex: none;
+  margin-left: auto;
+  color: var(--high);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.jj-crown {
+  flex: none;
+  width: 13px;
+  height: 8px;
+  margin-right: 5px;
+  fill: var(--high);
+  filter: drop-shadow(0 0 3px var(--high));
+}
+
+.jj-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding-left: calc(5em * 10 / 11 + 8px * 11 / 11 + 2px); /* 국물 꼬리표 폭만큼 들여서 이름과 줄을 맞춘다 */
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.jj-detail em {
+  color: var(--text);
+  font-style: normal;
+}
+
+.jj-memo {
+  flex-basis: 100%;
+}
+
+.jj-spicy {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.jj-spicy svg {
+  width: 10px;
+  height: 10px;
+  fill: #3a3033;
+}
+
+.jj-spicy svg.on {
+  fill: var(--high);
+}
+
+.jj-best-word,
+.jj-bowls {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.jj-bowls {
+  margin-left: 6px;
+}
+
+.mode-jj .sheet-card {
+  width: 340px;
+}
+
+/* 툴팁 한 줄 요약 */
+.tooltip .jj-shops.is-compact li {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.tooltip .jj-shops .jj-crown {
+  margin: 0 -4px 0 0;
+}
+
+.tooltip .jj-score {
+  margin-left: auto;
+  padding-left: 14px;
+  font-size: 13px;
+}
+
+@media (max-width: 699px) {
+  .hud-brand-row {
+    justify-content: flex-start;
+  }
+
+  .mode-btn {
+    padding: 4px 6px 3px;
+  }
+}
+
+/* 인생 짬뽕 표시: 왕관 + 작은 빨간 글자 */
+.jj-life {
+  flex: none;
+  padding: 2px 4px 1px;
+  background: var(--high);
+  color: #050605;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: var(--glow);
+}
+
+.sheet .jj-shops .jj-line .place-link {
+  flex: 0 1 auto;
+}
+
+/* 그릇 모양 진행 바 (짬뽕 모드) */
+.hp-bowls {
+  gap: 1px;
+}
+
+.mini-bowl {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.mini-bowl svg {
+  width: 100%;
+  max-width: 14px;
+  height: auto;
+  aspect-ratio: 7 / 5;
+}
+
+/* 번개무늬(뇌문) 띠: 중국집 그릇처럼 카드 윗변에 빨간 무늬를 두른다 (짬뽕 모드) */
+.mode-jj .hud-top::before,
+.mode-jj .sheet::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 14px;
+  background: var(--meander) repeat-x left top / 12px 14px;
+  pointer-events: none;
+}
+
+.mode-jj .hud-top {
+  padding-top: 38px;
+}
+
+.mode-jj .sheet {
+  border-top: 0;
+  padding-top: 24px;
+}
+
+.mode-jj .sheet::before {
+  position: sticky;
+  display: block;
+  margin: -24px -22px 10px;
+  top: -24px;
+}
+
+@media (max-width: 699px) {
+  /* 휴대폰 위쪽 줄은 카드가 아니라 화면 끝이라, 화면 맨 위에 띠를 두른다 */
+  .mode-jj .hud-top {
+    padding-top: 26px;
+  }
+  .mode-jj .hud-top::before {
+    height: 10px;
+    background-size: 9px 10px;
+  }
+  .mode-jj .sheet::before {
+    margin: -24px -20px 10px;
+  }
+}
+
+.jj-soup.is-empty {
+  --tag: rgba(236, 230, 232, 0.4);
+}
+
+/* 관리자: 짬뽕집 편집 (src/AdminJjamppong.jsx) */
+.admin-jj .admin-place-list li {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.admin-jj-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.admin-jj-row .jj-score {
+  margin-left: 0;
+  font-size: 13px;
+}
+
+.admin-jj .jj-detail {
+  padding-left: 0;
+}
+
+.admin-jj-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-jj-label {
+  flex: none;
+  width: 2.6em;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.admin-jj-field .admin-soups {
+  flex: 1;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.admin-chilis {
+  display: flex;
+  gap: 4px;
+}
+
+.admin-panel .admin-chilis button {
+  min-height: 32px;
+  width: 34px;
+  padding: 0;
+}
+
+.admin-chilis svg {
+  width: 14px;
+  height: 14px;
+  fill: #3a3033;
+}
+
+.admin-chilis button.on svg {
+  fill: var(--high);
+}
+
+.admin-jj-pair label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-jj-pair select {
+  flex: 1;
+  min-height: 32px;
+  border: 1px solid var(--none);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.admin-jj-best {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.admin-panel .admin-jj-best input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--high);
+}
+
+.admin-jj-best .jj-crown {
+  margin: 0;
 }

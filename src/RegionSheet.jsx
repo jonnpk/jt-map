@@ -4,13 +4,16 @@ import PlaceList from './PlaceList.jsx'
 import Stars from './Stars.jsx'
 import { CategoryCounts } from './PlaceBits.jsx'
 import { PLACES_TITLE } from './texts.js'
+import { ShopList } from './JjBits.jsx'
 
 // 지역을 골랐을 때 나오는 정보 판: 이름, 별점(안 가봄), 기억에 남는 장소(JONN's Pick).
 // - 휴대폰(card = false): 아래에서 올라오는 시트
 // - PC(card = true): 클릭하면 오른쪽 아래에 떠 있는 카드 (툴팁과 달리 링크를 누를 수 있다)
 // ref: 화면 아래를 얼마나 가리는지 App이 재려고 붙인다.
 // focusPlaceId: 랜덤 Pick으로 고른 장소. 목록에서 그 장소가 있는 쪽을 펴고 라임색으로 강조한다.
-export default function RegionSheet({ region, stars, places, focusPlaceId, card = false, onClose, ref }) {
+// shops: 짬뽕 모드(시안)일 때 이 지역 짬뽕집들. 있으면 장소 대신 짬뽕 기록을 보여준다.
+export default function RegionSheet({ region, stars, places, focusPlaceId, card = false, onClose, ref, shops }) {
+  const jj = !!shops
   const sheetRef = useRef(null)
   useSwipeDown(card ? null : sheetRef, onClose)
   // 시트 하나에 이름표(ref) 두 개: App이 높이를 재는 것 + 쓸어내리기용
@@ -36,13 +39,23 @@ export default function RegionSheet({ region, stars, places, focusPlaceId, card 
       </div>
       {stars ? (
         <p className="sheet-status">
+          {jj && <span className="jj-best-word">최고</span>}
           <Stars value={stars} size={18} />
           <b>{starText(stars)}</b>
+          {jj && <span className="jj-bowls">짬뽕집 {shops.length}곳</span>}
         </p>
       ) : (
-        <p className="sheet-status status-none">안 가봄</p>
+        <p className="sheet-status status-none">{jj ? '아직 안 먹어봄' : '안 가봄'}</p>
       )}
-      {places?.length > 0 && (
+      {jj && shops.length > 0 && (
+        <div className="sheet-places">
+          <h3 className="places-title">
+            짬뽕 기록 <b>{shops.length}</b>
+          </h3>
+          <ShopList shops={shops} resetKey={region.id} focusId={focusPlaceId} />
+        </div>
+      )}
+      {!jj && places?.length > 0 && (
         <div className="sheet-places">
           <h3 className="places-title">
             {PLACES_TITLE} <b>{places.length}</b>

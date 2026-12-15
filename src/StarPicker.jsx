@@ -5,7 +5,8 @@ import { STAR_MAX, starText } from './visitStatus.js'
 // 관리자용 별점 고르기. 별 하나를 왼쪽 반 / 오른쪽 반으로 나눠서
 // 왼쪽 반을 누르면 0.5점, 오른쪽 반을 누르면 1점 (예: 넷째 별 왼쪽 = 3.5점).
 // PC에서는 마우스를 올리면 몇 점이 될지 미리 보여준다.
-export default function StarPicker({ value, disabled, onPick }) {
+// emptyText: 아직 안 골랐을 때 오른쪽 글자 (기본 '안 가봄', 짬뽕 점수는 '점수?')
+export default function StarPicker({ value, disabled, onPick, emptyText = '안 가봄' }) {
   const [preview, setPreview] = useState(null)
   const shown = preview ?? value
 
@@ -41,7 +42,7 @@ export default function StarPicker({ value, disabled, onPick }) {
         })}
       </div>
       <span className={`star-picker-value${preview != null && preview !== value ? ' is-preview' : ''}`}>
-        {shown ? `${starText(shown)}점` : '안 가봄'}
+        {shown ? `${starText(shown)}점` : emptyText}
       </span>
     </div>
   )

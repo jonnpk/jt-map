@@ -1,5 +1,5 @@
 import * as d3 from 'd3'
-import { BOARD, NONE_COLOR, STAR_VALUES, colorOf, glows, starsOf } from './visitStatus.js'
+import { BOARD, STAR_VALUES, colorOf, glows, noneColor, starsOf } from './visitStatus.js'
 
 // ─────────────────────────────────────────────────────────────
 // 도트 지도의 원리: 화면 위에 모눈종이(격자)를 깔고,
@@ -232,7 +232,7 @@ export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor, focu
       const x = (c + 0.5) * cell
       const y = (r + 0.5) * cell
       const p = i < 0 ? batches.sea : batches[keys[i]]
-      const radius = cell * (i < 0 ? 0.17 : 0.38)
+      const radius = cell * (i < 0 ? (BOARD.seaR ?? 0.17) : 0.38)
       p.moveTo(x + radius, y)
       p.arc(x, y, radius, 0, Math.PI * 2)
     }
@@ -254,7 +254,7 @@ export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor, focu
   // 울릉도·독도 상자 테두리 (점선)
   // (공유 이미지처럼 점이 큰 그림에서는 선도 조금 굵게)
   const line = Math.max(1, Math.round(cell / 7))
-  ctx.strokeStyle = NONE_COLOR
+  ctx.strokeStyle = noneColor()
   ctx.setLineDash([3 * line, 3 * line])
   ctx.lineWidth = line
   ctx.strokeRect(Math.round(inset.x) + 0.5, Math.round(inset.y) + 0.5, inset.w, inset.h)

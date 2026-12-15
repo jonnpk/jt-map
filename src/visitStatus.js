@@ -44,8 +44,19 @@ export function normalizeStars(value) {
   return Math.min(STAR_MAX, Math.max(STAR_MIN, Math.round(n * 2) / 2))
 }
 
+// 지금 쓰는 색 묶음. 짬뽕 모드에서는 빨간 국물색 묶음으로 갈아 끼운다 (src/jjamppong.js).
+// 안경을 바꿔 쓰는 것처럼: 지도 데이터는 그대로, 색만 바뀐다.
+const LIME = { colors: STAR_COLORS, none: NONE_COLOR, sea: '#0E100E' }
+let active = LIME
+export function setPalette(palette) {
+  active = palette ?? LIME
+  BOARD.sea = active.sea
+  BOARD.seaR = active.seaR ?? 0.17
+}
+export const noneColor = () => active.none
+
 export function colorOf(stars) {
-  return stars > 0 ? STAR_COLORS[stars] : NONE_COLOR
+  return stars > 0 ? active.colors[stars] : active.none
 }
 
 export function glows(stars) {
