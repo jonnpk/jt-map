@@ -199,7 +199,7 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
 
   // 시·도 경계선 (계단 선): 바로 옆(오른쪽·아래) 점과 시·도가 다르면, 두 점 사이 틈에 짧은 선 한 토막.
   // 비유: 바둑판 줄눈. 토막들이 이어져 계단 모양 경계선이 되고, 점 사이 틈으로만 지나가서 점을 가리지 않는다.
-  // [x, y, 세로?] = 토막 가운데 자리. 서울 상자의 구끼리는 모두 '서울'이라 선이 생기지 않는다.
+  // [x, y, 세로?] = 토막 가운데 자리. 서울 상자 안에서는 구와 구 사이에 같은 선이 생긴다.
   const sidoOf = features.map((f) => sidoKey(f))
   const borders = []
   for (let r = 0; r < rows; r++) {
@@ -489,11 +489,11 @@ export function paintRegions(canvas, grid, list) {
 
 // 시·도 경계선 (2026-12-16, JONN이 3가지 시안 중 '계단 선'을 고름. 시안: 프로젝트 파일 boundary/).
 // 지역이 어느 시·도인지: 광주는 2026년 7월부터 전남광주통합특별시 소속이지만, 지도에서는 다른 광역시처럼
-// 광주만 따로 둘러싼다. 서울 구(짬뽕 모드 서울 상자)는 모두 서울.
+// 광주만 따로 둘러싼다. 짬뽕 모드 서울 상자 안에서는 구마다 따로 (구 경계선, 2026-12-16 JONN 요청).
 const BORDER_COLOR = 'rgba(170, 186, 164, 0.4)' // 회색빛 연두, 반투명: 라임 점보다 눈에 먼저 띄지 않게
 function sidoKey(f) {
   const { gu, name, sido } = f.properties
-  return gu ? '서울특별시' : name === '광주' ? '광주' : sido
+  return gu ? `구-${f.properties.id}` : name === '광주' ? '광주' : sido
 }
 
 // 화면 지도: 점 캔버스 위 투명 필름 한 장(lines 캔버스)에 긋는다 (등장 애니메이션이 점을 덧칠해도 선은 그대로).
