@@ -216,8 +216,10 @@ export function startSoupFx(canvas, grid, { hot = [], pour = null, soup = true, 
     if (pouring) {
       const p = Math.min(1, (t - t0) / POUR_MS)
       const eased = 1 - (1 - p) ** 2 // 처음엔 콸콸, 끝에선 천천히
-      drawPour(pour.dir === 'up' ? eased : 1 - eased, f)
-      if (p >= 1) {
+      // 다 붓거나 다 빠진 장면에선 국물 표면 줄을 그리지 않는다
+      // (여행 모드로 돌아갈 때 마지막 표면 줄이 화면 맨 아래에 빨간 점으로 남아 있었다, 2026-12-16)
+      if (p < 1) drawPour(pour.dir === 'up' ? eased : 1 - eased, f)
+      else {
         pouring = false
         onPoured?.()
       }
