@@ -52,8 +52,8 @@ export async function cityPreview(region, jj) {
   if (jj) {
     // 서울 짬뽕집은 구 번호(11110 ~ 11740)로 적혀 있어서, 서울이면 11로 시작하는 줄을 모두 읽는다 (src/seoulGu.js)
     const where = region.id === SEOUL_ID ? 'like.11*' : `eq.${id}`
-    const shops = await rest('jjamppong', `select=name,score,best&region_id=${where}`)
-    shops.sort((a, b) => b.best - a.best || b.score - a.score)
+    const shops = await rest('jjamppong', `select=name,score&region_id=${where}`)
+    shops.sort((a, b) => b.score - a.score)
     const best = shops.length ? Math.max(...shops.map((s) => Number(s.score))) : 0
     return {
       title: best ? `${region.label} 짬뽕 · 최고 ${star(best)}점` : `${region.label} 짬뽕`,

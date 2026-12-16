@@ -20,7 +20,7 @@ import { MINI_BOWL } from './JjBits.jsx'
 import { SCENE_H, SCENE_W, drawRiderFrame } from './Rider.jsx'
 import { STAR_PIXELS } from './Stars.jsx'
 import { CATEGORY_COLORS, categoryLabel, countByCategory } from './places.js'
-import { SOUP_COLORS } from './jjamppong.js'
+import { MENU_COLORS, menuLabel } from './jjamppong.js'
 import { cityUrl, readableUrl } from './cityLink.js'
 
 // ─────────────────────────────────────────────────────────────
@@ -342,7 +342,7 @@ export async function shareImageFile(format, starMap, options = {}) {
 // ─────────────────────────────────────────────────────────────
 // 도시 카드: 도시 정보 시트에 보이는 것(이름·별점·JONN's Pick 목록)을 그림 한 장으로.
 // 지도는 작은 전국 도트 지도 위에 이 도시만 빛나게 (범례 별점 거르기와 같은 모습) → "어디쯤인지"가 한눈에.
-// 짬뽕 모드는 짬뽕집 목록(인생 짬뽕 왕관·국물·점수) + 빨간 번개무늬 띠 + 국물 속 JONN.
+// 짬뽕 모드는 짬뽕집 목록(대표 메뉴·점수) + 빨간 번개무늬 띠 + 국물 속 JONN.
 // 장소가 많으면 판형에 들어가는 만큼만 쓰고 "외 N곳"으로 줄인다 (전체 목록은 사이트에서).
 // ─────────────────────────────────────────────────────────────
 const CITY_LAYOUTS = {
@@ -533,10 +533,7 @@ function drawCity(format, features, city, { jj }) {
     for (const item of shown) {
       let cx = x
       if (jj) {
-        // 왕관(인생 짬뽕) 자리는 늘 비워 둬서 이름 줄이 가지런하게
-        if (item.best) crown(ctx, cx, ly - 22, 4, hi)
-        cx += 46
-        if (item.soup) cx += tag(ctx, `${item.soup}`, cx, ly - 2, soupColor(item.soup), 18) + 16
+        if (item.menu) cx += tag(ctx, menuLabel(item.menu), cx, ly - 2, menuColor(item.menu), 18) + 16
       } else {
         cx += tag(ctx, categoryLabel(item.category), cx, ly - 2, CATEGORY_COLORS[item.category] ?? MUTED, 18) + 18
       }
@@ -565,12 +562,5 @@ function drawCity(format, features, city, { jj }) {
   return canvas
 }
 
-// 왕관 (인생 짬뽕). 화면 JjBits.jsx 의 CrownIcon 과 같은 그림
-const CROWN = ['#...#...#', '##.###.##', '#########', '#########', '.#######.']
-function crown(ctx, x, y, px, color) {
-  ctx.fillStyle = color
-  CROWN.forEach((row, r) => [...row].forEach((c, k) => c === '#' && ctx.fillRect(x + k * px, y + r * px, px, px)))
-}
-
-// 국물 꼬리표 색: '빨간'은 CSS 변수(var(--high))라서 캔버스에선 지금 팔레트의 가장 밝은 빨강으로
-const soupColor = (soup) => (soup === '빨간' ? accent() : (SOUP_COLORS[soup] ?? MUTED))
+// 대표 메뉴 꼬리표 색: 해물짬뽕은 CSS 변수(var(--high))라서 캔버스에선 지금 팔레트의 가장 밝은 빨강으로
+const menuColor = (menu) => (MENU_COLORS[menu]?.startsWith('var(') ? accent() : (MENU_COLORS[menu] ?? MUTED))

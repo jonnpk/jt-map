@@ -2092,47 +2092,18 @@ button.legend-col:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.jj-crown {
-  flex: none;
-  width: 13px;
-  height: 8px;
-  margin-right: 5px;
-  fill: var(--high);
-  filter: drop-shadow(0 0 3px var(--high));
-}
-
 .jj-detail {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  padding-left: calc(5em * 10 / 11 + 8px * 11 / 11 + 2px); /* 국물 꼬리표 폭만큼 들여서 이름과 줄을 맞춘다 */
+  padding-left: calc(5em * 10 / 11 + 8px * 11 / 11 + 2px); /* 대표 메뉴 꼬리표 폭만큼 들여서 이름과 줄을 맞춘다 */
   color: var(--muted);
   font-size: 11px;
 }
 
-.jj-detail em {
-  color: var(--text);
-  font-style: normal;
-}
-
 .jj-memo {
   flex-basis: 100%;
-}
-
-.jj-spicy {
-  display: inline-flex;
-  gap: 1px;
-}
-
-.jj-spicy svg {
-  width: 10px;
-  height: 10px;
-  fill: #3a3033;
-}
-
-.jj-spicy svg.on {
-  fill: var(--high);
 }
 
 .jj-best-word,
@@ -2154,10 +2125,6 @@ button.legend-col:focus-visible {
   flex-direction: row;
   align-items: center;
   gap: 8px;
-}
-
-.tooltip .jj-shops .jj-crown {
-  margin: 0 -4px 0 0;
 }
 
 .tooltip .jj-score {
@@ -2194,18 +2161,6 @@ button.legend-col:focus-visible {
   .mode-jj .hud-pct-inline {
     font-size: 12px;
   }
-}
-
-/* 인생 짬뽕 표시: 왕관 + 작은 빨간 글자 */
-.jj-life {
-  flex: none;
-  padding: 2px 4px 1px;
-  background: var(--high);
-  color: #050605;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.2;
-  box-shadow: var(--glow);
 }
 
 .sheet .jj-shops .jj-line .place-link {
@@ -2316,65 +2271,6 @@ button.legend-col:focus-visible {
 .admin-jj-field .admin-soups {
   flex: 1;
   grid-template-columns: repeat(4, 1fr);
-}
-
-.admin-chilis {
-  display: flex;
-  gap: 4px;
-}
-
-.admin-panel .admin-chilis button {
-  min-height: 32px;
-  width: 34px;
-  padding: 0;
-}
-
-.admin-chilis svg {
-  width: 14px;
-  height: 14px;
-  fill: #3a3033;
-}
-
-.admin-chilis button.on svg {
-  fill: var(--high);
-}
-
-.admin-jj-pair label {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-}
-
-.admin-jj-pair select {
-  flex: 1;
-  min-height: 32px;
-  border: 1px solid var(--none);
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-}
-
-.admin-jj-best {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.admin-panel .admin-jj-best input {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  padding: 0;
-  accent-color: var(--high);
-}
-
-.admin-jj-best .jj-crown {
-  margin: 0;
 }
 
 /* ───────── 공유하기 (공개 화면, src/ShareButton.jsx · src/SharePanel.jsx) ─────────

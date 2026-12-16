@@ -8,11 +8,7 @@ create table if not exists public.jjamppong (
   region_id text not null,                          -- public/korea-sigun.json 의 id (visits·places 표와 같은 번호)
   name text not null check (char_length(name) between 1 and 60),       -- 가게 이름
   score numeric(2,1) not null check (score between 0.5 and 5 and score * 2 = floor(score * 2)),  -- 종합 점수 0.5 ~ 5 (0.5 단위)
-  soup text check (soup is null or soup in ('빨간', '하얀', '굴', '기타')),  -- 국물 (없어도 됨)
-  spicy smallint check (spicy is null or spicy between 1 and 5),       -- 맵기: 고추 1 ~ 5개 (없어도 됨)
-  fire numeric(2,1) check (fire is null or (fire between 0.5 and 5 and fire * 2 = floor(fire * 2))),        -- 불맛 (없어도 됨)
-  noodle numeric(2,1) check (noodle is null or (noodle between 0.5 and 5 and noodle * 2 = floor(noodle * 2))), -- 면 (없어도 됨)
-  best boolean not null default false,              -- 인생 짬뽕 (왕관)
+  menu text check (menu is null or menu in ('해물짬뽕', '차돌짬뽕', '굴짬뽕', '그외')),  -- 대표 메뉴 (없어도 됨, 2026-12-16 jjamppong-menu.sql)
   memo text check (memo is null or char_length(memo) <= 40),           -- 한 줄 평 (없어도 됨)
   naver_url text check (naver_url is null or naver_url ~ '^https://'), -- 네이버 지도 링크 (없어도 됨)
   created_at timestamptz not null default now()

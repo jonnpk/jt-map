@@ -2,17 +2,18 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { cleanNaverUrl } from './places.js'
 import { usePages } from './PlaceBits.jsx'
-import { SOUPS, SOUP_COLORS } from './jjamppong.js'
-import { ChiliIcon, CrownIcon, ShopDetail, SoupTag } from './JjBits.jsx'
+import { MENUS, MENU_COLORS } from './jjamppong.js'
+import { MenuTag, ShopDetail } from './JjBits.jsx'
 import StarPicker from './StarPicker.jsx'
-import { STAR_VALUES, starText } from './visitStatus.js'
+import { starText } from './visitStatus.js'
 
 // 처음 입력칸 상태 (점수 0 = 아직 안 고름)
-const EMPTY = { name: '', score: 0, soup: null, spicy: 0, fire: '', noodle: '', best: false, memo: '', link: '' }
+const EMPTY = { name: '', score: 0, menu: null, memo: '', link: '' }
 
 // /admin 짬뽕 모드에서 고른 지역의 짬뽕집을 추가·수정·삭제하는 칸 (AdminPanel 안에 들어간다).
 // 장소(AdminPlaces.jsx)와 같은 방식: 저장에 성공하면 onChange로 App의 짬뽕집 목록도 바로 고친다.
-// 꼭 적을 것: 가게 이름, 종합 점수. 나머지(국물·맵기·불맛·면·인생 짬뽕·한 줄 평·링크)는 비워 둬도 된다.
+// 꼭 적을 것: 가게 이름, 종합 점수. 나머지(대표 메뉴·한 줄 평·링크)는 비워 둬도 된다.
+// (2026-12-16 맵기·불맛·면·인생 짬뽕 칸은 뺐다. 옛 기록은 DB 표 jjamppong_backup_20261216 에 있다)
 export default function AdminJjamppong({ region, shops, onChange }) {
   const [form, setForm] = useState(EMPTY)
   const [editingId, setEditingId] = useState(null) // 고치는 중인 짬뽕집 (null이면 새로 추가)
@@ -37,11 +38,7 @@ export default function AdminJjamppong({ region, shops, onChange }) {
     setForm({
       name: s.name,
       score: Number(s.score),
-      soup: s.soup,
-      spicy: s.spicy ?? 0,
-      fire: s.fire ? String(Number(s.fire)) : '',
-      noodle: s.noodle ? String(Number(s.noodle)) : '',
-      best: s.best,
+      menu: s.menu,
       memo: s.memo ?? '',
       link: s.naver_url ?? '',
     })
@@ -64,11 +61,7 @@ export default function AdminJjamppong({ region, shops, onChange }) {
     const row = {
       name,
       score: form.score,
-      soup: form.soup,
-      spicy: form.spicy || null,
-      fire: form.fire ? Number(form.fire) : null,
-      noodle: form.noodle ? Number(form.noodle) : null,
-      best: form.best,
+      menu: form.menu,
       memo: form.memo.trim() || null,
       naver_url,
     }
@@ -114,9 +107,8 @@ export default function AdminJjamppong({ region, shops, onChange }) {
           {shown.map((s) => (
             <li key={s.id} className={s.id === editingId ? 'editing' : undefined}>
               <div className="admin-jj-row">
-                <SoupTag soup={s.soup} />
+                <MenuTag menu={s.menu} />
                 <span className="admin-place-name">
-                  {s.best && <CrownIcon className="jj-crown" />}
                   <span className="place-name">{s.name}</span>
                 </span>
                 <b className="jj-score">{starText(Number(s.score))}</b>
@@ -155,57 +147,22 @@ export default function AdminJjamppong({ region, shops, onChange }) {
         </div>
 
         <div className="admin-jj-field">
-          <span className="admin-jj-label">국물</span>
-          <div className="admin-cats admin-soups" role="radiogroup" aria-label="국물">
-            {SOUPS.map((s) => (
+          <span className="admin-jj-label">대표</span>
+          <div className="admin-cats admin-soups" role="radiogroup" aria-label="대표 메뉴">
+            {MENUS.map((m) => (
               <button
-                key={s}
+                key={m}
                 type="button"
                 role="radio"
-                aria-checked={form.soup === s}
-                style={{ '--tag': SOUP_COLORS[s] }}
-                onClick={() => set('soup', form.soup === s ? null : s)}
+                aria-checked={form.menu === m}
+                style={{ '--tag': MENU_COLORS[m] }}
+                onClick={() => set('menu', form.menu === m ? null : m)}
               >
-                {s}
+                {m}
               </button>
             ))}
           </div>
         </div>
-
-        <div className="admin-jj-field">
-          <span className="admin-jj-label">맵기</span>
-          <div className="admin-chilis" role="radiogroup" aria-label="맵기">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={form.spicy === n}
-                aria-label={`맵기 ${n}`}
-                className={n <= form.spicy ? 'on' : undefined}
-                onClick={() => set('spicy', form.spicy === n ? 0 : n)}
-              >
-                <ChiliIcon />
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="admin-jj-field admin-jj-pair">
-          <label>
-            <span className="admin-jj-label">불맛</span>
-            <ScoreSelect value={form.fire} onChange={(v) => set('fire', v)} label="불맛 점수" />
-          </label>
-          <label>
-            <span className="admin-jj-label">면</span>
-            <ScoreSelect value={form.noodle} onChange={(v) => set('noodle', v)} label="면 점수" />
-          </label>
-        </div>
-
-        <label className="admin-jj-best">
-          <input type="checkbox" checked={form.best} onChange={(e) => set('best', e.target.checked)} />
-          <CrownIcon className="jj-crown" /> 인생 짬뽕
-        </label>
 
         <input
           value={form.memo}
@@ -238,19 +195,5 @@ export default function AdminJjamppong({ region, shops, onChange }) {
         </p>
       )}
     </div>
-  )
-}
-
-// 0.5 ~ 5 점 고르기 (불맛·면). 비워 두면 "–" (안 적음)
-function ScoreSelect({ value, onChange, label }) {
-  return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
-      <option value="">–</option>
-      {STAR_VALUES.map((v) => (
-        <option key={v} value={String(v)}>
-          {starText(v)}
-        </option>
-      ))}
-    </select>
   )
 }
