@@ -1,6 +1,7 @@
 import { REGIONS } from './_regions.js'
 import { citySlug, findCity } from '../src/cityLink.js'
 import { GU_REGIONS, SEOUL_ID } from '../src/seoulGu.js'
+import { JJ_SUBTITLE } from '../src/texts.js'
 
 // ─────────────────────────────────────────────────────────────
 // 도시 링크 미리보기 (카톡·인스타 DM·페이스북 등에 ?city= 링크를 붙였을 때 뜨는 카드)
@@ -56,7 +57,7 @@ export async function cityPreview(region, jj) {
     const best = shops.length ? Math.max(...shops.map((s) => Number(s.score))) : 0
     return {
       title: best ? `${region.label} 짬뽕 · 최고 ${star(best)}점` : `${region.label} 짬뽕`,
-      description: shops.length ? `짬뽕집 ${shops.length}곳: ${names(shops)} | JONN이 먹어본 전국 짬뽕` : 'JONN이 먹어본 전국 짬뽕 지도',
+      description: shops.length ? `짬뽕집 ${shops.length}곳: ${names(shops)} | ${JJ_SUBTITLE}` : JJ_SUBTITLE,
     }
   }
   const [visits, places] = await Promise.all([

@@ -1,6 +1,6 @@
 import { BOARD, STAR_VALUES, colorOf, hpCells, summarize } from './visitStatus.js'
 import { ModeSwitch, MiniBowl } from './JjBits.jsx'
-import { VISIT_RATE_LABEL } from './texts.js'
+import { JJ_SUBTITLE, TRAVEL_SUBTITLE, VISIT_RATE_LABEL } from './texts.js'
 import Rider from './Rider.jsx'
 import LegendRail from './LegendRail.jsx'
 
@@ -41,7 +41,7 @@ export default function Hud({ regionIds, starMap, search, share, rider = false, 
             </span>
             {onMode && <ModeSwitch mode={mode} onMode={onMode} />}
           </span>
-          <span className="hud-sub">{jj ? 'JONN이 먹어본 전국 짬뽕' : 'JONN이 다녀온 대한민국'}</span>
+          <span className="hud-sub">{jj ? JJ_SUBTITLE : TRAVEL_SUBTITLE}</span>
         </div>
         {total > 0 && (
           <>
