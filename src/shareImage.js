@@ -13,7 +13,7 @@ import {
   starText,
   summarize,
 } from './visitStatus.js'
-import { PLACES_TITLE, VISIT_RATE_LABEL } from './texts.js'
+import { JJ_SUBTITLE, PLACES_TITLE, TRAVEL_SUBTITLE, VISIT_RATE_LABEL } from './texts.js'
 import { JJ_PALETTE, MEANDER } from './jjamppong.js'
 import { SEOUL_ID, isSeoulGu } from './seoulGu.js'
 import { MINI_BOWL } from './JjBits.jsx'
@@ -214,7 +214,7 @@ function drawStats(ctx, format, starMap, ids, { jj = false, shops = 0 } = {}) {
   const hi = accent()
 
   logo(ctx, x, y, 44)
-  write(ctx, jj ? 'JONN이 먹어본 전국 짬뽕' : 'JONN이 다녀온 대한민국', x, y + 44, { size: 22, color: MUTED })
+  write(ctx, jj ? JJ_SUBTITLE : TRAVEL_SUBTITLE, x, y + 44, { size: 22, color: MUTED })
 
   // 큰 숫자 "43 / 161"
   const big = format === 'story' ? 176 : 132
