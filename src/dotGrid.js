@@ -21,6 +21,11 @@ const CARD_RIGHT = { mid: 24 + 260, pc: 48 + 330 }
 // 좁은 PC 화면에서 카드 아래 끝 (위 여백 + 카드 높이). 검색칸이 있으면 카드가 더 길다.
 const MID_CARD_BOTTOM = { search: 24 + 240, plain: 24 + 190 }
 const MID_LEGEND_SPACE = 180 // 좁은 PC 화면에서 왼쪽 아래 범례 카드 자리 (화면 아래에서부터)
+// 오른쪽 위 확대·축소 버튼(+ − 전국) 자리 (App.css .zoom-ctrl과 같은 값). 울릉도·독도 상자가 이 아래로 들어가지 않게 한다.
+//  PC·태블릿: 오른쪽 여백 + 버튼 폭 + 틈. 휴대폰: 버튼은 울릉도 상자 바로 아래 오른쪽 빈 줄(지도 자리 오른쪽 60px)에 선다.
+const ZOOM_FAB = { mid: 24 + 34 + 12, pc: 48 + 34 + 12 }
+export const MOBILE_INSET_TOP = 8 // 휴대폰 울릉도 상자: 지도 자리 맨 위에서 이만큼 아래
+export const MOBILE_FAB = { w: 40, h: 40 * 3 + 4 * 2 } // 휴대폰 확대·축소 버튼 세 개를 세운 크기
 
 // 화면 크기에 따라 지도가 들어갈 자리와 점 간격을 정한다.
 // search: 휴대폰 위쪽에 검색칸 줄이 있으면(공개 화면) 그만큼 지도를 아래로 내린다.
@@ -39,6 +44,7 @@ export function makeLayout(w, h, { search = false } = {}) {
       blocks: [
         [0, h * 0.52 - 146, 86, h * 0.52 + 142],
         [w - 165, h - bottom - 105, w, h],
+        [w - 60, top, w, top + MOBILE_INSET_TOP + 52 + 12 + MOBILE_FAB.h + 8], // 울릉도 상자 + 확대·축소 버튼
       ],
     }
     return { mobile, rect, cell: clamp(Math.round(rect.h / 104), 4, 6), insetSize: [80, 52], seoul }
@@ -47,10 +53,13 @@ export function makeLayout(w, h, { search = false } = {}) {
   // 넓은 화면은 예전처럼 화면 폭의 27% 지점부터 그리고, 오른쪽 23%는 울릉도·독도 상자 자리로 남긴다.
   const insetSize = [150, 92]
   const midScreen = w < MID_MAX
-  const seoul = midScreen ? { min: 130, max: 220 } : { min: 150, max: 280 } // 짬뽕 모드 서울 상자 폭
+  const fab = ZOOM_FAB[midScreen ? 'mid' : 'pc']
+  // 짬뽕 모드 서울 상자 폭. 오른쪽 위 확대·축소 버튼(세 개 높이 110px) 자리는 피한다.
+  const fabBottom = (midScreen ? 24 : 48) + 110 + 12
+  const seoul = { ...(midScreen ? { min: 130, max: 220 } : { min: 150, max: 280 }), blocks: [[w - fab, 0, w, fabBottom]] }
   const left = Math.max(w * 0.27, CARD_RIGHT[midScreen ? 'mid' : 'pc'] + 24)
   const right = w - Math.max(w * 0.23, insetSize[0] + 48)
-  const beside = { rect: { x: left, y: 30, w: Math.max(120, right - left), h: h - 60 } }
+  const beside = { rect: { x: left, y: 30, w: Math.max(120, right - left), h: h - 60 }, insetMaxX: w - insetSize[0] - fab }
   if (!midScreen) return { mobile, ...beside, insetSize, seoul }
 
   // 좁은 PC·태블릿: 자리 세 곳 중 지도가 가장 크게 들어가는 쪽을 고른다 (buildGrid가 재 본다).
@@ -60,6 +69,7 @@ export function makeLayout(w, h, { search = false } = {}) {
   //  - below : 카드 아래, 화면 폭 전체. 울릉도·독도 상자는 카드 오른쪽 빈자리로.
   // wide는 다른 자리보다 확실히(5% 넘게) 클 때만 고른다. 비슷하면 상자가 지도 옆에 붙는 쪽이 보기 좋아서.
   const midInset = [120, 74]
+  beside.insetMaxX = w - midInset[0] - fab // 좁은 화면은 상자가 작다
   const wideLeft = CARD_RIGHT.mid + 24
   const wide = {
     rect: { x: wideLeft, y: 24, w: Math.max(120, w - wideLeft - 24), h: h - 48 },
@@ -69,7 +79,7 @@ export function makeLayout(w, h, { search = false } = {}) {
   const top = MID_CARD_BOTTOM[search ? 'search' : 'plain'] + 20
   const below = {
     rect: { x: 24, y: top, w: w - 48, h: Math.max(120, h - top - MID_LEGEND_SPACE) },
-    inset: { x: w - midInset[0] - 24, y: 24 },
+    inset: { x: w - midInset[0] - fab, y: 24 }, // 오른쪽 위 확대·축소 버튼 왼쪽
   }
   return { mobile, candidates: [beside, wide, below], insetSize: midInset, seoul }
 }
@@ -108,10 +118,10 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
   // 울릉도·독도 상자: 본토 오른쪽 위 (자리마다 따로 정해 둔 곳이 있으면 거기)
   const [iw, ih] = L.insetSize
   const box = L.mobile
-    ? { x: w - iw - 10, y: spot.rect.y + 8, w: iw, h: ih }
+    ? { x: w - iw - 10, y: spot.rect.y + MOBILE_INSET_TOP, w: iw, h: ih }
     : spot.inset
       ? { ...spot.inset, w: iw, h: ih }
-      : { x: Math.min(right + 24, w - iw - 24), y: top + 60, w: iw, h: ih }
+      : { x: Math.min(right + 24, spot.insetMaxX ?? w - iw - 24), y: top + 60, w: iw, h: ih }
   const insetProjection =
     ul >= 0
       ? d3.geoMercator().fitExtent([[box.x + 8, box.y + 18], [box.x + box.w * 0.55, box.y + box.h - 8]], features[ul])
