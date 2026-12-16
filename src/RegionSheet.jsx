@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { starText } from './visitStatus.js'
 import PlaceList from './PlaceList.jsx'
 import Stars from './Stars.jsx'
@@ -7,6 +7,7 @@ import { PLACES_TITLE } from './texts.js'
 import { ShopList } from './JjBits.jsx'
 import CityShare from './CityShare.jsx'
 import { SEOUL_ID } from './seoulGu.js'
+import SeoulMap from './SeoulMap.jsx'
 
 // 지역을 골랐을 때 나오는 정보 판: 이름, 별점(안 가봄), 기억에 남는 장소(JONN's Pick).
 // - 휴대폰(card = false): 아래에서 올라오는 시트
@@ -14,10 +15,13 @@ import { SEOUL_ID } from './seoulGu.js'
 // ref: 화면 아래를 얼마나 가리는지 App이 재려고 붙인다.
 // focusPlaceId: 랜덤 Pick으로 고른 장소. 목록에서 그 장소가 있는 쪽을 펴고 라임색으로 강조한다.
 // shops: 짬뽕 모드(시안)일 때 이 지역 짬뽕집들. 있으면 장소 대신 짬뽕 기록을 보여준다.
-export default function RegionSheet({ region, stars, places, focusPlaceId, card = false, onClose, ref, shops }) {
+// seoul: 휴대폰 짬뽕 모드에서 서울(또는 서울 구)을 골랐을 때 { starMap, focusStars, onPick, seoulRegion }.
+//        있으면 서울을 확대한 구 지도 카드(SeoulMap)를 넣는다.
+export default function RegionSheet({ region, stars, places, focusPlaceId, card = false, onClose, ref, shops, seoul }) {
   const jj = !!shops
   const sheetRef = useRef(null)
   useSwipeDown(card ? null : sheetRef, onClose)
+  useSteadyHeight(sheetRef, seoul ? 'seoul' : null, region.id)
   // 시트 하나에 이름표(ref) 두 개: App이 높이를 재는 것 + 쓸어내리기용
   const setRefs = useCallback(
     (el) => {
@@ -28,7 +32,11 @@ export default function RegionSheet({ region, stars, places, focusPlaceId, card 
     [ref],
   )
   return (
-    <section ref={setRefs} className={card ? 'sheet sheet-card' : 'sheet'} aria-label={`${region.label} 정보`}>
+    <section
+      ref={setRefs}
+      className={`sheet${card ? ' sheet-card' : ''}${seoul ? ' has-seoul' : ''}`}
+      aria-label={`${region.label} 정보`}
+    >
       <div className="sheet-handle" />
       <div className="sheet-head">
         <div>
@@ -53,6 +61,15 @@ export default function RegionSheet({ region, stars, places, focusPlaceId, card 
       ) : (
         <p className="sheet-status status-none">{jj ? '아직 안 먹어봄' : '안 가봄'}</p>
       )}
+      {seoul && (
+        <SeoulMap
+          starMap={seoul.starMap}
+          focusStars={seoul.focusStars}
+          pickedId={region.id}
+          onPick={seoul.onPick}
+          seoulRegion={seoul.seoulRegion}
+        />
+      )}
       {jj && shops.length > 0 && (
         <div className="sheet-places">
           <h3 className="places-title">
@@ -72,6 +89,23 @@ export default function RegionSheet({ region, stars, places, focusPlaceId, card 
       )}
     </section>
   )
+}
+
+// 서울 카드에서 구를 바꿔 누르는 동안 시트 높이를 그대로 둔다.
+// 시트는 화면 아래에 붙어 있어서, 짬뽕집 수가 다른 구로 바뀌면 시트 키가 줄고 늘면서 서울 지도가 손가락 밑에서
+// 위아래로 움직인다. 그래서 같은 묶음(group, 예: 서울)을 보는 동안은 가장 높았던 키(min-height)를 유지한다.
+function useSteadyHeight(sheetRef, group, key) {
+  const tallest = useRef({ group: null, h: 0 })
+  useLayoutEffect(() => {
+    const el = sheetRef.current
+    if (!el) return
+    const t = tallest.current
+    el.style.minHeight = ''
+    if (t.group !== group) Object.assign(t, { group, h: 0 })
+    if (!group) return
+    t.h = Math.max(t.h, el.offsetHeight)
+    el.style.minHeight = `${t.h}px`
+  })
 }
 
 // ─────────────────────────────────────────────────────────────

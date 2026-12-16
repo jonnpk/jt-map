@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
-import { MOBILE_INSET_TOP, buildGrid, drawBase, drawBorders, drawOverlay, makeLayout, paintRegions, regionAt } from './dotGrid.js'
+import { MOBILE_INSET_TOP, MOBILE_MAX, buildGrid, drawBase, drawBorders, drawOverlay, makeLayout, paintRegions, regionAt } from './dotGrid.js'
 import { makeRegions, rewind } from './regions.js'
 import { colorOf, glows, starsOf, starText } from './visitStatus.js'
 import Stars from './Stars.jsx'
 import PlaceList from './PlaceList.jsx'
 import { ShopList } from './JjBits.jsx'
 import { POUR_MS, STEAM_FROM, startSoupFx } from './soupFx.js'
-import { GU_REGIONS, SEOUL_ID } from './seoulGu.js'
+import { GU_REGIONS, SEOUL_ID, isSeoulGu, loadSeoulGu } from './seoulGu.js'
 
 const TOOLTIP_MAX_PLACES = 5 // 툴팁에는 이만큼만 보여주고 나머지는 "외 N곳"
 const MAX_ZOOM = 8 // 가장 크게 확대했을 때 배율 (전국 화면의 8배)
@@ -106,8 +106,7 @@ export default function KoreaMap({
   // 1-2) 서울 구 지도도 미리 불러 둔다 (24KB, 짬뽕 모드로 바꾸는 순간 국물 붓기가 끊기지 않게).
   //      못 불러와도 서울 상자만 빠진다.
   useEffect(() => {
-    fetch('/seoul-gu.json')
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+    loadSeoulGu()
       .then((geo) => setGuFeatures(geo.features.map((f) => ({ ...rewind(f), properties: { ...f.properties, gu: true } }))))
       .catch((e) => console.warn('서울 구 지도를 불러오지 못했어요:', e.message))
   }, [])
@@ -136,7 +135,9 @@ export default function KoreaMap({
   }, [])
 
   // 지도에 그리는 조각들: 전국 시·군 (+ 짬뽕 모드면 서울 상자에 들어갈 서울 25개 구)
-  const withGu = mode === 'jj' && guFeatures
+  // 휴대폰은 서울 상자 없이, 서울을 누르면 나오는 시트 안 서울 카드(src/SeoulMap.jsx)에서 구를 고른다.
+  const phone = !!size && size.w < MOBILE_MAX
+  const withGu = mode === 'jj' && guFeatures && !phone
   const mapFeatures = useMemo(
     () => (features && withGu ? [...features, ...guFeatures] : features),
     [features, guFeatures, withGu],
@@ -154,7 +155,9 @@ export default function KoreaMap({
     [mapFeatures, size, searchBar, view],
   )
   const indexOf = useMemo(() => new Map(regions?.map((r, i) => [r.id, i]) ?? []), [regions])
-  const pickedIndex = pickedId ? (indexOf.get(pickedId) ?? -1) : -1
+  // 지도에 구가 없을 때(휴대폰) 구를 고르거나 구로 날아가면 전국 지도의 서울을 가리킨다
+  const indexOfId = (id) => indexOf.get(id) ?? (isSeoulGu(id) ? indexOf.get(SEOUL_ID) : undefined)
+  const pickedIndex = pickedId ? (indexOfId(pickedId) ?? -1) : -1
   // 범례에서 별점을 골라 거르는 중이면, 그 별점으로 빛나는 지역만 누르고(마우스를 올리고) 고를 수 있다.
   // 어둡게 꺼진 지역은 눌러도 바다를 누른 것과 같다.
   const canPick = useMemo(
@@ -335,7 +338,7 @@ export default function KoreaMap({
   //    (d3가 비행기처럼 "높이 떴다가 내려앉는" 길을 계산해 준다). 지역 크기에 맞춰 배율을 고른다.
   useEffect(() => {
     if (!fly || !grid) return
-    const i = indexOf.get(fly.id)
+    const i = indexOfId(fly.id)
     if (i == null) return
     const V = grid.view
     // 지역 점들이 차지하는 네모 (확대 전 기준 좌표로 바꿔서)

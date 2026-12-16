@@ -30,3 +30,16 @@ export const GU_REGIONS = Object.entries(SEOUL_GU)
 // 짬뽕집이 있는 지역 번호 → 지도에서 칠할 지역들: 구면 [구, 서울], 아니면 [그 지역]
 // (전국 지도의 서울 점도 구 가게들로 색이 정해지게)
 export const regionsOfShop = (id) => (isSeoulGu(id) ? [id, SEOUL_ID] : [id])
+
+// 서울 구 지도 모양 불러오기 (한 번만 받아서 지도·서울 카드가 같이 쓴다).
+// 브라우저에서만 부른다 (api/city.js 도 이 파일을 쓰지만 이 함수는 안 부른다).
+let guShapes = null
+export function loadSeoulGu() {
+  guShapes ??= fetch('/seoul-gu.json')
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+    .catch((e) => {
+      guShapes = null // 실패하면 다음에 다시 시도
+      throw e
+    })
+  return guShapes
+}

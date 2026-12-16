@@ -2687,6 +2687,59 @@ button.legend-col:focus-visible {
   font-size: 9px;
 }
 
+/* 휴대폰 짬뽕 모드 서울 카드: 서울을 누르면 시트 안에 서울 25개 구 도트 지도 (src/SeoulMap.jsx, 2026-12-16)
+   예전 지도 옆 서울 상자처럼 빨간 점선 테두리. 시트는 지도가 들어가는 만큼 조금 더 높이 올라온다. */
+.sheet.has-seoul {
+  max-height: 80vh;
+}
+
+.seoul-card {
+  position: relative;
+  margin: 14px 0 0;
+  border: 1px dashed var(--low);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.seoul-card-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.seoul-card-touch {
+  touch-action: pan-y; /* 세로로 쓸면 시트 스크롤·쓸어내리기 */
+}
+
+.seoul-card-label {
+  position: absolute;
+  z-index: 1;
+  left: 8px;
+  top: 5px;
+  color: var(--text);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.seoul-card-label small {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.seoul-card-all {
+  position: absolute;
+  z-index: 1;
+  right: 6px;
+  top: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--low);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
 /* 서울 전체 목록에서 가게마다 붙는 구 이름 */
 .jj-gu {
   color: var(--muted);
