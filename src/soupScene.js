@@ -218,4 +218,12 @@ export function makeSoupScene(f, frames = 8) {
 }
 
 // JONN을 누르면 뜨는 말풍선 (짬뽕 모드)
-export const SLURPS = ['후루룩!', '캬~', '불맛 미쳤다', '국물까지 원샷!']
+export const SLURPS = [
+  '후루룩!',
+  '캬~',
+  '불맛 미쳤다',
+  '국물까지 원샷!',
+  '이걸 제가 누려도 될까요?',
+  '짬뽕 수혈',
+  '먹고 죽자',
+]
