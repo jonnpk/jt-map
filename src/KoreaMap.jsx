@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
-import { buildGrid, drawBase, drawBorders, drawOverlay, makeLayout, paintRegions, regionAt } from './dotGrid.js'
+import { MOBILE_INSET_TOP, buildGrid, drawBase, drawBorders, drawOverlay, makeLayout, paintRegions, regionAt } from './dotGrid.js'
 import { makeRegions, rewind } from './regions.js'
 import { colorOf, glows, starsOf, starText } from './visitStatus.js'
 import Stars from './Stars.jsx'
@@ -496,7 +496,12 @@ export default function KoreaMap({
       </div>
 
       {grid && (
-        <div className={zoomK > 1 ? 'zoom-ctrl is-zoomed' : 'zoom-ctrl'} aria-label="지도 확대·축소">
+        <div
+          className={zoomK > 1 ? 'zoom-ctrl is-zoomed' : 'zoom-ctrl'}
+          aria-label="지도 확대·축소"
+          // 휴대폰: 오른쪽 위 울릉도·독도 상자 바로 아래에 붙인다 (상자 위치는 지도 자리마다 달라서 여기서 잰다)
+          style={grid.mobile ? { top: grid.rect.y + MOBILE_INSET_TOP + grid.insetSize[1] + 12 } : undefined}
+        >
           <button type="button" className="zoom-in" onClick={() => zoomBy(2)} disabled={zoomK >= MAX_ZOOM} aria-label="확대">
             +
           </button>
