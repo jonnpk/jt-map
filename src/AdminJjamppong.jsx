@@ -14,24 +14,39 @@ const EMPTY = { name: '', bowls: 0, menu: null, memo: '', link: '' }
 // 장소(AdminPlaces.jsx)와 같은 방식: 저장에 성공하면 onChange로 App의 짬뽕집 목록도 바로 고친다.
 // 꼭 적을 것: 가게 이름, 그릇 수(1 ~ 3개, 2026-12-16 별 0.5 ~ 5에서 바꿈). 나머지(대표 메뉴·한 줄 평·링크)는 비워 둬도 된다.
 // (2026-12-16 맵기·불맛·면·인생 짬뽕 칸은 뺐다. 옛 기록은 DB 표 jjamppong_backup_20261216 에 있다)
-export default function AdminJjamppong({ region, shops, onChange }) {
+// draft: 제보함에서 [지도에 올리기]를 누른 제보 (src/AdminTips.jsx). 있으면 입력 칸을 그 내용으로 채우고,
+//        추가에 성공하면 onDraftUsed(제보)로 알려서 제보함에서 그 쪽지를 지운다.
+export default function AdminJjamppong({ region, shops, onChange, draft = null, onDraftUsed }) {
   const [form, setForm] = useState(EMPTY)
   const [editingId, setEditingId] = useState(null) // 고치는 중인 짬뽕집 (null이면 새로 추가)
   const [confirmId, setConfirmId] = useState(null) // "한 번 더 누르면 삭제" 상태
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const [fromTip, setFromTip] = useState(null) // 지금 입력 칸이 채워진 제보 (null = 직접 입력)
+
   useEffect(() => {
     setForm(EMPTY)
     setEditingId(null)
     setConfirmId(null)
     setMessage('')
+    setFromTip(null)
   }, [region.id])
+
+  // 제보함에서 가져온 내용으로 채우기 (위 지역 초기화 다음에 돌아야 해서 이 순서)
+  useEffect(() => {
+    if (!draft) return
+    setForm({ ...EMPTY, name: draft.name, link: draft.naver_url, menu: MENUS.includes(draft.menu) ? draft.menu : null })
+    setEditingId(null)
+    setFromTip(draft)
+    setMessage(`제보 '${draft.name}' 내용을 채웠어요. 그릇 수를 고르고 추가하세요.`)
+  }, [draft])
 
   const { shown, pager, goTo } = usePages(shops, region.id)
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }))
 
   function startEdit(s) {
+    setFromTip(null)
     setEditingId(s.id)
     setConfirmId(null)
     setMessage('')
@@ -45,6 +60,7 @@ export default function AdminJjamppong({ region, shops, onChange }) {
   }
 
   function cancelEdit() {
+    setFromTip(null)
     setEditingId(null)
     setForm(EMPTY)
     setMessage('')
@@ -77,7 +93,9 @@ export default function AdminJjamppong({ region, shops, onChange }) {
     const saved = data[0]
     onChange((list) => (editingId ? list.map((s) => (s.id === saved.id ? saved : s)) : [...list, saved]))
     if (!editingId) goTo(shops.length)
-    setMessage(`${saved.name} ${editingId ? '수정됨' : '추가됨'}`)
+    setMessage(`${saved.name} ${editingId ? '수정됨' : '추가됨'}${fromTip && !editingId ? ' (제보함에서 뺐어요)' : ''}`)
+    if (fromTip && !editingId) onDraftUsed?.(fromTip)
+    setFromTip(null)
     setEditingId(null)
     setForm(EMPTY)
   }
@@ -182,7 +200,7 @@ export default function AdminJjamppong({ region, shops, onChange }) {
           <button className="primary" disabled={busy}>
             {editingId ? '수정 저장' : '+ 짬뽕집 추가'}
           </button>
-          {editingId && (
+          {(editingId || fromTip) && (
             <button type="button" onClick={cancelEdit} disabled={busy}>
               취소
             </button>

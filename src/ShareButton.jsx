@@ -79,8 +79,8 @@ function ShareDialog({ starMap, mode, shops, jj, onClose }) {
 }
 
 // 공유 창 틀: 어두운 바탕 + 가운데 창(휴대폰은 아래에서 올라오는 시트) + 제목 + ✕.
-// 지도 공유(위)와 도시 공유(CityShare.jsx)가 같이 쓴다. Esc·바탕 누르기로 닫힌다.
-export function ShareShell({ title, onClose, children }) {
+// 지도 공유(위)와 도시 공유(CityShare.jsx), 짬뽕 맛집 제보 창(TipDialog.jsx)이 같이 쓴다. Esc·바탕 누르기로 닫힌다.
+export function ShareShell({ title, onClose, children, icon = <ShareIcon />, className = '' }) {
   const closeRef = useRef(null)
 
   // Esc로 닫기, 열리면 닫기 버튼에 초점 (키보드로도 바로 고를 수 있게)
@@ -93,10 +93,10 @@ export function ShareShell({ title, onClose, children }) {
 
   return (
     <div className="share-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <section className="share-dialog" role="dialog" aria-modal="true" aria-labelledby="share-title">
+      <section className={`share-dialog ${className}`.trim()} role="dialog" aria-modal="true" aria-labelledby="share-title">
         <div className="share-head">
           <h2 id="share-title" className="share-title">
-            <ShareIcon />
+            {icon}
             {title}
           </h2>
           <button ref={closeRef} type="button" className="sheet-close" onClick={onClose} aria-label="닫기">

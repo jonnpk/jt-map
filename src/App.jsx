@@ -8,6 +8,7 @@ import DbNotice from './DbNotice.jsx'
 import RegionSearch from './RegionSearch.jsx'
 import RandomPick from './RandomPick.jsx'
 import ShareButton from './ShareButton.jsx'
+import TipDialog from './TipDialog.jsx'
 import { supabase, supabaseConfigError } from './supabase.js'
 import { makeStarMap, setPalette, starsOf } from './visitStatus.js'
 import { JJ_PALETTE, bestScoreMap, groupShops, meanderUrl } from './jjamppong.js'
@@ -95,6 +96,7 @@ export default function App({ admin = false }) {
   const [fly, setFly] = useState(null) // 랜덤 Pick: 지도가 날아갈 지역 { id }
   const [focusStars, setFocusStars] = useState(0) // 범례에서 고른 별점 (0 = 전체)
   const [mode, setMode] = useState(startMode) // 여행 | 짬뽕(jj)
+  const [tipFor, setTipFor] = useState(undefined) // 짬뽕 맛집 제보 창: undefined = 닫힘, null = 지역 없이, 지역 = 그 지역 카드에서 엶
   const jj = mode === 'jj'
   const [seoulPop, setSeoulPop] = useState(false) // 서울 팝업이 열려 있는지 (휴대폰 짬뽕 모드)
   const popOpenRef = useRef(false) // 같은 값 (뒤로가기 처리에서 바로 읽으려고)
@@ -323,6 +325,7 @@ export default function App({ admin = false }) {
         mode={jj ? 'jj' : 'travel'}
         onMode={changeMode}
         bowls={shops.length}
+        onTip={jj && !admin && ready ? setTipFor : undefined}
         share={
           // 공개 화면에만 (관리자 화면은 편집 판 안에 공유 이미지 칸이 따로 있다).
           // 등장 애니메이션 중이어도 그림은 전체 기록(starMap)으로 만든다.
@@ -369,6 +372,7 @@ export default function App({ admin = false }) {
           shops={jj ? (shopsByRegion.get(picked.id) ?? []) : undefined}
           onClose={popOpen ? closeSheetInPopup : () => pick(null)}
           overPopup={popOpen ? popBottom : 0}
+          onTip={admin ? undefined : setTipFor}
           ref={touch ? bottomRef : undefined}
         />
       )}
@@ -388,6 +392,11 @@ export default function App({ admin = false }) {
           shopCount={shops.length}
           ref={touch ? bottomRef : undefined}
         />
+      )}
+
+      {/* 짬뽕 맛집 제보 창 (짬뽕 모드 공개 화면, src/TipDialog.jsx). tipFor = 제보에 붙일 지역 (없으면 null) */}
+      {tipFor !== undefined && jj && !admin && (
+        <TipDialog region={tipFor} shops={shops} onClose={() => setTipFor(undefined)} />
       )}
 
       <footer className="credit">지도 데이터: 통계청 SGIS, vuski/admdongkor (CC BY 4.0)</footer>

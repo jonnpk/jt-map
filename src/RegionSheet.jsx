@@ -8,6 +8,7 @@ import { ShopList } from './JjBits.jsx'
 import { bowlName } from './jjamppong.js'
 import CityShare from './CityShare.jsx'
 import { SEOUL_ID } from './seoulGu.js'
+import { TipSheetLine } from './TipDialog.jsx'
 
 // 지역을 골랐을 때 나오는 정보 판: 이름, 별점(안 가봄), 기억에 남는 장소(JONN's Pick).
 // - 휴대폰(card = false): 아래에서 올라오는 시트
@@ -17,7 +18,8 @@ import { SEOUL_ID } from './seoulGu.js'
 // shops: 짬뽕 모드(시안)일 때 이 지역 짬뽕집들. 있으면 장소 대신 짬뽕 기록을 보여준다.
 // overPopup: 휴대폰 서울 팝업(src/SeoulPopup.jsx)이 떠 있을 때 팝업 아래 끝 위치(px).
 //            시트를 팝업 위에 겹쳐 올리되, 팝업 지도를 가리지 않게 그 아래까지만 올라온다.
-export default function RegionSheet({ region, stars, places, focusPlaceId, card = false, onClose, ref, shops, overPopup = 0 }) {
+// onTip: 짬뽕 모드 공개 화면에서 맨 아래 "○○에 다른 짬뽕 맛집 아세요? [제보하기]" 줄 (src/TipDialog.jsx)
+export default function RegionSheet({ region, stars, places, focusPlaceId, card = false, onClose, ref, shops, overPopup = 0, onTip }) {
   const jj = !!shops
   const sheetRef = useRef(null)
   useSwipeDown(card ? null : sheetRef, onClose)
@@ -78,6 +80,7 @@ export default function RegionSheet({ region, stars, places, focusPlaceId, card 
           <PlaceList places={places} links resetKey={region.id} focusId={focusPlaceId} />
         </div>
       )}
+      {jj && onTip && <TipSheetLine region={region} eaten={shops.length > 0} onTip={onTip} />}
     </section>
   )
 }

@@ -43,6 +43,13 @@
   - 상자 자리(PC·태블릿): `src/dotGrid.js`의 seoulBox — 땅·카드·울릉도 상자·확대 버튼을 피해 펼 수 있는 가장 큰 상자를 서울에서 가장 가까운 곳에 (가까우면 서울에서 상자까지 점 줄).
   - 휴대폰(폭 700px 미만, 2026-12-16 JONN 요청): 지도 옆 서울 상자는 없다. 전국 지도에서 서울을 누르면 한 겹 더(뎁스): 화면 위쪽에 서울을 크게 확대한 "서울 팝업"(25개 구 도트 지도)이 뜬다 (`src/SeoulPopup.jsx`, 지도는 `src/SeoulMap.jsx`, 격자는 `src/dotGrid.js`의 buildMiniGrid). 처음엔 지도와 "구를 눌러 보세요"만. 팝업 지도에서 구를 누르면 팝업은 그대로, 아래에서 그 구 짬뽕집 시트가 올라온다 (팝업 아래 남은 자리까지만 올라와서 지도를 가리지 않음). 팝업 지도의 구 경계선은 PC 상자보다 밝고 굵게(1.5px, `SeoulMap.jsx`의 GU_LINE, 2026-12-16 JONN 요청: 잘 안 보여서). 지도 안 동작은 큰 지도와 같다: 흰 고리, 범례 거르기 중엔 그 그릇 수 구만 빛나고 누를 수 있음, 빈 곳 누르면 시트 닫힘. "서울 전체" 단추 = 서울 모든 가게 시트. 닫기 3가지(JONN 지정): 휴대폰 뒤로가기(시트가 있으면 시트 먼저, 그다음 팝업 — App.jsx가 열 때마다 history.pushState로 책갈피를 쌓음), 팝업 바깥 어두운 곳 누르기, 팝업 ✕. 구로 날아가기(오늘의 짬뽕·도시 링크 `?mode=jj&city=마포구`)도 팝업 + 그 구 시트로 열린다.
   - 지도 모양: `public/seoul-gu.json` (다시 만들기: `bash scripts/build-seoul.sh`). 미리보기: 프로젝트 파일 `jjamppong/seoul/`
+- 짬뽕 맛집 제보 (2026-12-16 JONN 요청): 방문자 누구나(로그인 없이) 지도에 없는 짬뽕 맛집을 JONN에게 알려 준다. 제보는 지도에 바로 안 오르고 JONN의 "먹어 볼 곳" 쪽지가 된다 (지도 = JONN이 먹어 본 집).
+  - 버튼 자리 (JONN 결정 "둘 다"): PC·태블릿 정보 카드 맨 아래 줄 "아는 짬뽕 맛집, 지도에 없나요? [맛집 제보]", 휴대폰 아래 "안 먹어봄" 줄 오른쪽 + 지역 카드(시트) 맨 아래 "강릉에 다른 짬뽕 맛집 아세요? [제보하기]"(그 지역이 제보에 붙음). 여행 모드·관리자 화면엔 없음.
+  - 입력 칸 순서: 네이버 지도 링크(꼭, 맨 위. 네이버 "공유 → 복사" 글을 통째로 붙여넣으면 주소만 남기고 가게 이름도 채움) → 가게 이름(꼭) → 대표 메뉴 → 추천 한마디 60자 → 보내는 사람(인스타 아이디나 별명). 그릇 수는 방문자가 안 매김. 보내면 "후루룩! 고마워요" (`src/TipDialog.jsx`, 규칙 `src/jjTips.js`)
+  - 저장: Supabase `jj_tips` 표 (`supabase/jj-tips.sql`): 누구나 넣기만, 읽기·고치기·지우기는 관리자만. 같은 링크는 한 번만.
+  - 장난 막기: 숨은 함정 칸, 창 열고 3초 안에 보내면 로봇으로 봄(보낸 척만), 네이버 링크만, 글자 수 제한, 같은 기기 1분에 한 번, DB 문지기(시간당 전체 20개·안 읽은 제보 300개까지). 스팸이 생기면 Cloudflare Turnstile(무료 사람 확인)을 더할 수 있다.
+  - 관리자 화면 짬뽕 모드, 지역을 안 골랐을 때 맨 위 "제보함 [새 N]" (`src/AdminTips.jsx`): 네이버 지도 ↗ / 먹어 봤어요 → 지도에 올리기(그 지역을 고르고 짬뽕집 입력 칸을 제보 내용으로 채움. 그릇만 골라 추가하면 그 쪽지는 지워짐, 지역 모르는 제보는 지역을 직접 고름) / 먹어 볼 곳(배지에서 빠짐) / 지우기. 알림 메일은 아직 없음(배지로 확인).
+  - 시안·화면 확인: 프로젝트 파일 `jjamppong/tip-off/`
 - 미리보기와 결정 과정: 프로젝트 파일 `jjamppong/`
 
 ## 관리자
@@ -82,7 +89,7 @@
   - 원리: 화면에 격자를 깔고 칸마다 어느 시·군 안인지 판정해서 점을 찍는다 (`src/dotGrid.js`)
 - 지도 데이터: `public/korea-sigun.json`
   - vuski/admdongkor `ver20260701` 행정동 GeoJSON을 위 규칙대로 합쳐서(mapshaper dissolve) 만든다.
-- 데이터 저장과 로그인: Supabase (표: `visits` 방문 기록(rating = 별점 0.5~5), `places` 인상적인 장소, `jjamppong` 짬뽕집. SQL은 `supabase/`)
+- 데이터 저장과 로그인: Supabase (표: `visits` 방문 기록(rating = 별점 0.5~5), `places` 인상적인 장소, `jjamppong` 짬뽕집, `jj_tips` 짬뽕 맛집 제보함. SQL은 `supabase/`)
 - Supabase 무료 플랜은 7일쯤 안 쓰면 잠든다(일시정지). 막으려고 GitHub Actions가 6시간마다 방문 기록을 한 줄 읽는다 (`.github/workflows/keep-supabase-awake.yml`). 그래도 잠들면 화면에 안내 카드가 뜬다 (`src/DbNotice.jsx`).
 - 배포: Vercel. 주소 https://www.jt-map.com (2026-12-15 Cloudflare에서 산 도메인, jt-map.com은 www로 넘어감. 예전 주소 jt-map.vercel.app도 아직 열림). 링크 미리보기·canonical(`index.html`)과 공유 이미지 글자(`src/shareImage.js`의 SITE_URL)가 이 주소를 쓴다. 환경 변수 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY는 Vercel 프로젝트 설정에 있다.
 
