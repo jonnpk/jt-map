@@ -203,6 +203,7 @@ export default function App({ admin = false }) {
         dataReady={!!visits}
         onIntro={setIntroLit}
         focusStars={focusStars}
+        onClearFocus={() => setFocusStars(0)}
         fly={fly}
         shopsByRegion={jj ? shopsByRegion : null}
         mode={jj ? 'jj' : 'travel'}

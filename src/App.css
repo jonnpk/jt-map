@@ -788,6 +788,84 @@ button.legend-col:focus-visible {
   color: var(--text);
 }
 
+/* ───────── 휴대폰 별점 범례: 왼쪽 가운데 세로 줄 (src/LegendRail.jsx, 2026-12-16) ───────── */
+.legend-rail {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  left: 6px;
+  top: 52%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.rail-end {
+  width: 26px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+/* 한 줄 = 손가락 하나 높이. 쓸어내리는 동안 화면이 같이 움직이지 않게 touch-action: none */
+.rail-rows {
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.rail-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  transition: opacity 0.12s;
+}
+
+.rail-row .dot {
+  width: 11px;
+  height: 11px;
+}
+
+.rail-bar {
+  display: flex;
+  gap: 2px;
+}
+
+.rail-bar i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.rail-row.is-zero {
+  opacity: 0.35;
+}
+
+.rail-rows.has-focus .rail-row:not(.is-on) {
+  opacity: 0.3;
+}
+
+.rail-row.is-on .dot {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+
+.rail-count {
+  padding: 2px 5px;
+  background: var(--bg);
+  color: var(--high);
+  font-size: 11px;
+  font-style: normal;
+  line-height: 1;
+}
+
 /* 휴대폰 전용 "4.5점 12곳 ✕" 단추 (PC에서는 숨기고 위 제목 줄을 쓴다) */
 .legend-clear-row {
   display: none !important;
@@ -1127,6 +1205,34 @@ button.legend-col:focus-visible {
 .admin-panel .pager button {
   min-height: 28px;
   padding: 0 8px;
+}
+
+/* 쪽을 넘기면 새 목록이 넘긴 쪽에서 살짝 밀려 들어온다 (좌우 쓸기·‹ › 단추 공통, src/PlaceBits.jsx usePages) */
+.places.is-from-right {
+  animation: page-in-right 0.2s ease-out;
+}
+
+.places.is-from-left {
+  animation: page-in-left 0.2s ease-out;
+}
+
+@keyframes page-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes page-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+/* 좌우로 쓸어 쪽을 넘기는 목록: 옆으로 미는 동안 브라우저가 화면을 옆으로 끌지 않게 */
+.sheet .places {
+  touch-action: pan-y;
 }
 
 .pager button:disabled {
@@ -1687,6 +1793,15 @@ button.legend-col:focus-visible {
   .legend-bar {
     --bar-dot: 4px;
     --bar-gap: 1px;
+  }
+
+  /* 공개 화면: 아래 줄의 점 묶음은 숨기고 왼쪽 세로 줄(.legend-rail)을 쓴다. 관리자 화면은 아래 줄 그대로 */
+  .hud-legend.has-rail .legend-scale {
+    display: none;
+  }
+
+  .legend-rail {
+    display: flex;
   }
 
   /* 거르는 중: "안 가봄" 자리에 "4.5점 12곳 ✕" 단추 */

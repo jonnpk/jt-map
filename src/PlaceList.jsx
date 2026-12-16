@@ -8,7 +8,7 @@ import { PlaceName, PlaceTag, usePages } from './PlaceBits.jsx'
 // - resetKey : 바뀌면 첫 쪽으로 (지역 id)
 // - focusId : 랜덤 Pick으로 고른 장소. 그 장소가 있는 쪽을 펴고, 이름 앞에 라임 ▶ 표시
 export default function PlaceList({ places, links = false, max = Infinity, resetKey, focusId }) {
-  const { shown: paged, pager, goTo } = usePages(places ?? [], resetKey)
+  const { shown: paged, pager, goTo, listProps, page, slideClass } = usePages(places ?? [], resetKey)
   useEffect(() => {
     const i = focusId ? (places ?? []).findIndex((p) => p.id === focusId) : -1
     if (i >= 0) goTo(i)
@@ -20,7 +20,8 @@ export default function PlaceList({ places, links = false, max = Infinity, reset
 
   return (
     <>
-      <ul className="places">
+      {/* 휴대폰: 목록을 좌우로 쓸면 쪽이 넘어간다 (시트·카드에서만, 툴팁은 쪽이 없다) */}
+      <ul {...(links ? listProps : {})} key={links ? page : 0} className={links && slideClass ? `places ${slideClass}` : 'places'}>
         {shown.map((p) => (
           <li key={p.id} className={p.id === focusId ? 'is-pick' : undefined}>
             <PlaceTag category={p.category} />
