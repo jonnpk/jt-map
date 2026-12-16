@@ -1987,6 +1987,7 @@ button.legend-col:focus-visible {
 /* 로고 옆 [● 여행 | 🍜 짬뽕] 스위치 */
 .mode-switch {
   display: inline-flex;
+  flex-shrink: 0;
   padding: 2px;
   border: 1px solid #2e332c;
   background: var(--bg);
@@ -2003,6 +2004,7 @@ button.legend-col:focus-visible {
   color: rgba(236, 236, 232, 0.6);
   font-size: 11px;
   line-height: 1;
+  white-space: nowrap; /* 휴대폰 좁은 줄에서 "여행"이 세로로 꺾이지 않게 */
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -2171,6 +2173,26 @@ button.legend-col:focus-visible {
 
   .mode-btn {
     padding: 4px 6px 3px;
+  }
+}
+
+/* 아주 좁은 휴대폰: 스위치를 조금 더 작게 (숫자 줄 "짬뽕집 N곳"이 다음 줄로 밀리지 않게) */
+@media (max-width: 419px) {
+  .mode-btn {
+    gap: 3px;
+    padding: 4px 4px 3px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 389px) {
+  .mode-btn {
+    padding: 4px 3px 3px;
+  }
+
+  .mode-jj .hud-of,
+  .mode-jj .hud-pct-inline {
+    font-size: 12px;
   }
 }
 
@@ -2685,4 +2707,36 @@ button.legend-col:focus-visible {
     width: 15px;
     height: 15px;
   }
+}
+
+/* ───────── 짬뽕 모드 서울 상자 (2026-12-16, src/seoulGu.js · dotGrid.js 의 seoulBox) ───────── */
+.seoul-label {
+  padding: 0 3px 1px 0;
+  background: var(--bg); /* 이름표 밑 점이 글자를 가리지 않게 */
+  color: var(--text);
+}
+
+.seoul-label small {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+/* 서울 전체 목록에서 가게마다 붙는 구 이름 */
+.jj-gu {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.jj-shops.is-compact .jj-gu {
+  margin-left: 6px;
+  font-size: 10px;
+}
+
+.jj-detail .jj-gu {
+  padding: 0 5px;
+  border: 1px solid var(--star-empty);
+  border-radius: 3px;
+  font-size: 10px;
 }

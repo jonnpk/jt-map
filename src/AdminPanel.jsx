@@ -5,6 +5,7 @@ import StarPicker from './StarPicker.jsx'
 import AdminPlaces from './AdminPlaces.jsx'
 import SharePanel from './SharePanel.jsx'
 import AdminJjamppong from './AdminJjamppong.jsx'
+import { GU_REGIONS, SEOUL_ID } from './seoulGu.js'
 
 // /admin 화면의 편집 패널 (PC: 오른쪽 아래 카드, 휴대폰: 아래쪽에 붙은 판).
 // 로그인 전엔 로그인 폼, 로그인 후엔 지역 고르기 + 별점 + 인상적인 장소.
@@ -111,7 +112,9 @@ export default function AdminPanel({
       {selected ? (
         <>
           <strong className="admin-region">{selected.label}</strong>
-          {jj ? (
+          {jj && selected.id === SEOUL_ID ? (
+            <SeoulGuPicker shops={shops} onSelect={onSelect} />
+          ) : jj ? (
             <AdminJjamppong region={selected} shops={shops} onChange={onShopsChange} />
           ) : (
             <>
@@ -137,6 +140,26 @@ export default function AdminPanel({
         <button onClick={() => supabase.auth.signOut()}>로그아웃</button>
       </span>
       {message && <p className="admin-message" role="status">{message}</p>}
+    </div>
+  )
+}
+
+// 짬뽕 모드에서 "서울"을 고르면: 서울 짬뽕집은 구마다 기록하니까 구를 먼저 고른다 (src/seoulGu.js).
+// 지도 오른쪽(또는 서해 쪽) 서울 상자에서 구를 바로 눌러도 된다. 단추 옆 숫자 = 그 구에 기록한 짬뽕집 수.
+function SeoulGuPicker({ shops, onSelect }) {
+  const count = new Map()
+  for (const s of shops) count.set(s.region_id, (count.get(s.region_id) ?? 0) + 1)
+  return (
+    <div className="admin-gu">
+      <span className="admin-hint">서울은 구를 골라서 기록해요</span>
+      <div className="admin-gu-grid">
+        {GU_REGIONS.map((g) => (
+          <button key={g.id} type="button" onClick={() => onSelect(g)}>
+            {g.name}
+            {count.get(g.id) > 0 && <b>{count.get(g.id)}</b>}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

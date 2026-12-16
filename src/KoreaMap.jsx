@@ -7,6 +7,7 @@ import Stars from './Stars.jsx'
 import PlaceList from './PlaceList.jsx'
 import { ShopList } from './JjBits.jsx'
 import { POUR_MS, STEAM_FROM, startSoupFx } from './soupFx.js'
+import { GU_REGIONS, SEOUL_ID } from './seoulGu.js'
 
 const TOOLTIP_MAX_PLACES = 5 // 툴팁에는 이만큼만 보여주고 나머지는 "외 N곳"
 const MAX_ZOOM = 8 // 가장 크게 확대했을 때 배율 (전국 화면의 8배)
@@ -60,6 +61,7 @@ export default function KoreaMap({
   const baseRef = useRef(null)
   const overlayRef = useRef(null)
   const [features, setFeatures] = useState(null)
+  const [guFeatures, setGuFeatures] = useState(null) // 서울 25개 구 (짬뽕 모드 서울 상자, src/seoulGu.js)
   const [error, setError] = useState(null)
   const [size, setSize] = useState(null) // { w, h }
   const [hover, setHover] = useState(null) // { index, x, y }
@@ -100,6 +102,15 @@ export default function KoreaMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // 1-2) 서울 구 지도도 미리 불러 둔다 (24KB, 짬뽕 모드로 바꾸는 순간 국물 붓기가 끊기지 않게).
+  //      못 불러와도 서울 상자만 빠진다.
+  useEffect(() => {
+    fetch('/seoul-gu.json')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((geo) => setGuFeatures(geo.features.map((f) => ({ ...rewind(f), properties: { ...f.properties, gu: true } }))))
+      .catch((e) => console.warn('서울 구 지도를 불러오지 못했어요:', e.message))
+  }, [])
+
   // 2) 화면 크기를 지켜보다가 바뀌면 다시 그린다.
   useLayoutEffect(() => {
     const el = boardRef.current
@@ -123,13 +134,23 @@ export default function KoreaMap({
     }
   }, [])
 
-  const regions = useMemo(() => (features ? makeRegions(features) : null), [features])
+  // 지도에 그리는 조각들: 전국 시·군 (+ 짬뽕 모드면 서울 상자에 들어갈 서울 25개 구)
+  const withGu = mode === 'jj' && guFeatures
+  const mapFeatures = useMemo(
+    () => (features && withGu ? [...features, ...guFeatures] : features),
+    [features, guFeatures, withGu],
+  )
+  const regions = useMemo(() => {
+    if (!mapFeatures) return null
+    const guById = new Map(GU_REGIONS.map((r) => [r.id, r]))
+    return [...makeRegions(features), ...mapFeatures.slice(features.length).map((f) => guById.get(f.properties.id))]
+  }, [features, mapFeatures])
   const grid = useMemo(
     () =>
-      features && size?.w && size?.h
-        ? buildGrid(features, size.w, size.h, makeLayout(size.w, size.h, { search: searchBar }), view)
+      mapFeatures && size?.w && size?.h
+        ? buildGrid(mapFeatures, size.w, size.h, makeLayout(size.w, size.h, { search: searchBar }), view)
         : null,
-    [features, size, searchBar, view],
+    [mapFeatures, size, searchBar, view],
   )
   const indexOf = useMemo(() => new Map(regions?.map((r, i) => [r.id, i]) ?? []), [regions])
   const pickedIndex = pickedId ? (indexOf.get(pickedId) ?? -1) : -1
@@ -208,14 +229,14 @@ export default function KoreaMap({
     const startIntro = intro && dataReady && !introRef.current.started
     if (startIntro) introRef.current.started = true
     const order = startIntro && !reducedMotion() ? introOrder(grid, regions, starMap) : []
-    drawBase(baseRef.current, grid, features, starMap, { focus: focusStars, dark: order.length > 0 })
+    drawBase(baseRef.current, grid, mapFeatures, starMap, { focus: focusStars, dark: order.length > 0 })
     preview()
     const delay = introRef.current.delay
     introRef.current.delay = INTRO_DELAY
     if (order.length) introRef.current.stop = runIntro(order, delay)
     else if (startIntro) onIntro?.(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [grid, features, starMap, focusStars, dataReady])
+  }, [grid, mapFeatures, starMap, focusStars, dataReady])
 
   // 화면을 떠날 때 애니메이션도 멈춘다
   useEffect(() => () => introRef.current.stop?.(), [])
@@ -272,7 +293,7 @@ export default function KoreaMap({
     const finish = (redraw) => {
       cancelAnimationFrame(raf)
       introRef.current.stop = null
-      if (redraw === false) drawBase(base, g, features, starMap, { focus: focusStars })
+      if (redraw === false) drawBase(base, g, mapFeatures, starMap, { focus: focusStars })
       onIntro?.(null)
     }
     raf = requestAnimationFrame(tick)
@@ -457,6 +478,11 @@ export default function KoreaMap({
               <span className="inset-label" style={{ left: grid.dokdo[0] - 9, top: grid.dokdo[1] + 6 }}>
                 독도
               </span>
+              {grid.seoul && (
+                <span className="inset-label seoul-label" style={{ left: grid.seoul.x + 6, top: grid.seoul.y + 4 }}>
+                  서울 <small>구별 최고 점수</small>
+                </span>
+              )}
             </>
           )}
         </div>
@@ -492,7 +518,7 @@ export default function KoreaMap({
           </div>
           {hoveredShops.length > 0 && (
             <>
-              <ShopList shops={hoveredShops} compact />
+              <ShopList shops={hoveredShops} compact showGu={hovered.id === SEOUL_ID} />
               <p className="tooltip-hint">클릭하면 맵기·불맛·면 점수</p>
             </>
           )}

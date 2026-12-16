@@ -8,6 +8,7 @@ import { BOARD, STAR_VALUES, colorOf, glows, noneColor, starsOf } from './visitS
 // ─────────────────────────────────────────────────────────────
 
 const ULLEUNG_ID = '47940' // 울릉군: 본토와 멀어서 오른쪽 위 작은 상자(인셋)에 따로 그린다
+const SEOUL_ID = '11000'
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
 // 화면 폭 분기점 (App.css의 @media와 같은 값)
@@ -29,16 +30,28 @@ export function makeLayout(w, h, { search = false } = {}) {
     const top = search ? 136 : 84 // 위쪽 숫자 줄 (+ 검색칸)
     const bottom = 64 // 아래쪽 범례 줄
     const rect = { x: 10, y: top, w: w - 70, h: h - top - bottom }
-    return { mobile, rect, cell: clamp(Math.round(rect.h / 104), 4, 6), insetSize: [80, 52] }
+    // 짬뽕 모드 서울 상자: 지도 자리 안 빈 바다에서 찾는다. 왼쪽 가운데 별점 세로 줄(App.css .legend-rail,
+    // 높이 약 276px)과 오른쪽 아래 JONN 그릇 자리는 피한다.
+    const seoul = {
+      min: 76,
+      max: 124,
+      area: [6, top, w - 6, h - bottom],
+      blocks: [
+        [0, h * 0.52 - 146, 86, h * 0.52 + 142],
+        [w - 165, h - bottom - 105, w, h],
+      ],
+    }
+    return { mobile, rect, cell: clamp(Math.round(rect.h / 104), 4, 6), insetSize: [80, 52], seoul }
   }
   // PC: 지도가 왼쪽 위 정보 카드 밑으로 들어가지 않게 한다.
   // 넓은 화면은 예전처럼 화면 폭의 27% 지점부터 그리고, 오른쪽 23%는 울릉도·독도 상자 자리로 남긴다.
   const insetSize = [150, 92]
   const midScreen = w < MID_MAX
+  const seoul = midScreen ? { min: 130, max: 220 } : { min: 150, max: 280 } // 짬뽕 모드 서울 상자 폭
   const left = Math.max(w * 0.27, CARD_RIGHT[midScreen ? 'mid' : 'pc'] + 24)
   const right = w - Math.max(w * 0.23, insetSize[0] + 48)
   const beside = { rect: { x: left, y: 30, w: Math.max(120, right - left), h: h - 60 } }
-  if (!midScreen) return { mobile, ...beside, insetSize }
+  if (!midScreen) return { mobile, ...beside, insetSize, seoul }
 
   // 좁은 PC·태블릿: 자리 세 곳 중 지도가 가장 크게 들어가는 쪽을 고른다 (buildGrid가 재 본다).
   //  - beside: 카드 오른쪽, 울릉도·독도 상자는 지도 오른쪽 (가로로 아주 긴 창)
@@ -58,7 +71,7 @@ export function makeLayout(w, h, { search = false } = {}) {
     rect: { x: 24, y: top, w: w - 48, h: Math.max(120, h - top - MID_LEGEND_SPACE) },
     inset: { x: w - midInset[0] - 24, y: 24 },
   }
-  return { mobile, candidates: [beside, wide, below], insetSize: midInset }
+  return { mobile, candidates: [beside, wide, below], insetSize: midInset, seoul }
 }
 
 // 확대했을 때 점 간격이 커지는 정도. 지도가 4배 커지면 점은 2배(√4)만 커지고,
@@ -68,10 +81,13 @@ const ZOOM_DOT_POWER = 0.5
 // 격자 만들기: 칸마다 주인(지역 번호)을 정해 둔다. 화면 크기나 확대 정도가 바뀔 때만 다시 계산한다.
 // layout을 주면 그 자리·점 간격을 쓴다 (공유 이미지처럼 화면이 아닌 그림을 만들 때).
 // view: 확대·이동 상태 { k: 배율, x, y: 옮긴 거리 }. 없으면 전국이 다 보이는 기본 화면.
+// features 에 서울 구(properties.gu, 짬뽕 모드)가 섞여 있으면 서울 상자를 만들어 그 안에 그린다 (src/seoulGu.js).
 export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null) {
   const L = layout
   const ul = features.findIndex((f) => f.properties.id === ULLEUNG_ID)
-  const main = { type: 'FeatureCollection', features: features.filter((_, i) => i !== ul) }
+  const isGu = features.map((f) => !!f.properties.gu)
+  const guList = { type: 'FeatureCollection', features: features.filter((_, i) => isGu[i]) }
+  const main = { type: 'FeatureCollection', features: features.filter((_, i) => i !== ul && !isGu[i]) }
 
   // 위도·경도 → 화면 좌표로 바꾸는 "펜". 자리(rect)에 지도가 꽉 차게 크기를 맞춘다.
   const fit = (r) => d3.geoMercator().fitExtent([[r.x, r.y], [r.x + r.w, r.y + r.h]], main)
@@ -101,6 +117,13 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
       ? d3.geoMercator().fitExtent([[box.x + 8, box.y + 18], [box.x + box.w * 0.55, box.y + box.h - 8]], features[ul])
       : null
 
+  // 서울 상자 (짬뽕 모드): 자리가 모자라면 만들지 않는다 (그때 구는 검색·서울 카드로만 고른다)
+  const placed = guList.features.length ? seoulBox(L, spot, projection, main, box, w, h) : null
+  const sbox = placed?.box ?? null
+  const seoulProjection = sbox
+    ? d3.geoMercator().fitExtent([[sbox.x + 6, sbox.y + 22], [sbox.x + sbox.w - 6, sbox.y + sbox.h - 6]], guList)
+    : null
+
   // 확대·이동: 돋보기를 대듯 모든 좌표를 k배 키우고 (x, y)만큼 옮긴다.
   const zoomed = (p) => {
     const [tx, ty] = p.translate()
@@ -108,10 +131,15 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
   }
   const path = d3.geoPath(zoomed(projection))
   const insetPath = insetProjection ? d3.geoPath(zoomed(insetProjection)) : null
-  const inset = { x: box.x * V.k + V.x, y: box.y * V.k + V.y, w: box.w * V.k, h: box.h * V.k }
+  const seoulPath = seoulProjection ? d3.geoPath(zoomed(seoulProjection)) : null
+  const zoomBox = (b) => ({ x: b.x * V.k + V.x, y: b.y * V.k + V.y, w: b.w * V.k, h: b.h * V.k })
+  const inset = zoomBox(box)
+  const seoul = sbox ? zoomBox(sbox) : null
   // 지도 데이터에 독도 모양이 없어서, 상자 안 오른쪽에 점 하나로 직접 표시한다 (울릉군 소속).
   const dokdo = [inset.x + inset.w * 0.8, inset.y + inset.h * 0.62]
-  const pathOf = (i) => (i === ul ? insetPath : path)
+  // 서울 상자가 없으면 구는 그리지 않는다 (빈 모양)
+  const nowhere = d3.geoPath(d3.geoIdentity().scale(0).translate([-99, -99]))
+  const pathOf = (i) => (i === ul ? insetPath : isGu[i] ? (seoulPath ?? nowhere) : path)
 
   const cols = Math.floor(w / cell)
   const rows = Math.floor(h / cell)
@@ -123,11 +151,15 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
 
   // 칸마다 주인 정하기 (-1 = 바다)
   const owner = new Int16Array(cols * rows).fill(-1)
+  // 서울 상자 안 칸은 서울 구만 찍는다 (상자 밑에 깔린 작은 섬 점이 섞이지 않게)
+  const inSeoul = (x, y) => seoul && x > seoul.x && y > seoul.y && x < seoul.x + seoul.w && y < seoul.y + seoul.h
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const x = (c + 0.5) * cell
       const y = (r + 0.5) * cell
+      const boxOnly = inSeoul(x, y)
       for (let i = 0; i < features.length; i++) {
+        if (boxOnly !== isGu[i]) continue
         const [[x0, y0], [x1, y1]] = boxes[i]
         if (!shapes[i] || x < x0 || x > x1 || y < y0 || y > y1) continue
         if (ctx.isPointInPath(shapes[i], x, y)) {
@@ -149,7 +181,7 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
   owner.forEach((i) => i >= 0 && (has[i] = true))
   features.forEach((_, i) => {
     const k = cellAt(...centroids[i])
-    if (!has[i] && k >= 0) owner[k] = i
+    if (!has[i] && k >= 0 && (!isGu[i] || seoul)) owner[k] = i
   })
   if (ul >= 0) {
     const k = cellAt(...dokdo)
@@ -160,7 +192,129 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
   const cellsOf = features.map(() => [])
   owner.forEach((i, k) => i >= 0 && cellsOf[i].push(k))
 
-  return { ...L, rect: spot.rect, cell, w, h, cols, rows, owner, cellsOf, centroids, inset, dokdo, view: V }
+  // 서울 상자와 전국 지도의 서울을 잇는 점선 (서울 점 가운데 → 상자 가장자리)
+  const si = seoul && placed.link ? features.findIndex((f) => f.properties.id === SEOUL_ID) : -1
+  const seoulLink = si >= 0 ? [centroids[si], edgeToward(seoul, centroids[si])] : null
+
+  return { ...L, rect: spot.rect, cell, w, h, cols, rows, owner, cellsOf, centroids, inset, dokdo, seoul, seoulLink, view: V }
+}
+
+// 상자 가장자리 중 점 p 쪽으로 가장 가까운 곳
+function edgeToward(b, [px, py]) {
+  return [clamp(px, b.x, b.x + b.w), clamp(py, b.y, b.y + b.h)]
+}
+
+// 짬뽕 모드 서울 상자 자리 정하기 (확대 전 기준 좌표). 서울 모양은 가로:세로 ≈ 1.2:1, 위 20px은 이름표.
+// 비유: 바닷가에 돗자리 펴기. 땅(지도)·카드·울릉도 상자를 피해서, 펼 수 있는 가장 큰 돗자리를
+// 서울에서 가장 가까운 곳에 편다. 자리가 너무 좁으면(아주 작은 휴대폰) 상자를 만들지 않는다.
+//  1) 지도를 작은 그림으로 한 번 칠해서 땅인 칸을 표시하고
+//  2) 칸마다 "여기까지 땅이 몇 칸"을 미리 더해 두면 (누적 합) 네모 안에 땅이 있는지 바로 알 수 있다
+// 같은 화면 크기면 다시 계산하지 않는다 (확대·축소할 때마다 상자가 움직이지 않게).
+const SEOUL_RATIO = 0.82 // 세로 = 가로 × 이 값 + 이름표
+const SPECK = 16 // 땅 조각이 이 칸 수보다 작으면 무시 (작은 섬)
+let seoulCache = null
+
+// 이어진 땅 조각마다 칸 수를 세서, 작은 조각은 지운다
+function dropSpecks(blocked, cols, rows, min) {
+  const seen = new Uint8Array(cols * rows)
+  const stack = []
+  for (let k0 = 0; k0 < cols * rows; k0++) {
+    if (!blocked[k0] || seen[k0]) continue
+    const part = []
+    stack.push(k0)
+    seen[k0] = 1
+    while (stack.length) {
+      const k = stack.pop()
+      part.push(k)
+      const x = k % cols
+      for (const n of [k - cols, k + cols, x > 0 ? k - 1 : -1, x < cols - 1 ? k + 1 : -1]) {
+        if (n >= 0 && n < cols * rows && blocked[n] && !seen[n]) {
+          seen[n] = 1
+          stack.push(n)
+        }
+      }
+    }
+    if (part.length < min) for (const k of part) blocked[k] = 0
+  }
+}
+function seoulBox(L, spot, projection, main, ulBox, w, h) {
+  const r = spot.rect
+  const key = [w, h, r.x, r.y, r.w, r.h].join(',')
+  if (seoulCache?.key === key) return seoulCache.value
+  const S = L.seoul
+  const step = L.mobile ? 4 : 6 // 칸 크기 (px)
+  const cols = Math.ceil(w / step)
+  const rows = Math.ceil(h / step)
+
+  // 1) 땅 칸 칠하기 (작은 섬도 놓치지 않게 테두리도 굵게)
+  const canvas = document.createElement('canvas')
+  canvas.width = cols
+  canvas.height = rows
+  const ctx = canvas.getContext('2d')
+  ctx.scale(1 / step, 1 / step)
+  const p = new Path2D(d3.geoPath(projection)(main) || '')
+  ctx.fill(p)
+  ctx.lineWidth = step
+  ctx.stroke(p)
+  const px = ctx.getImageData(0, 0, cols, rows).data
+  const blocked = new Uint8Array(cols * rows)
+  for (let k = 0; k < cols * rows; k++) blocked[k] = px[k * 4 + 3] > 0 ? 1 : 0
+  // 점 한두 개짜리 아주 작은 섬은 덮어도 된다 (상자 안 점은 서울 구만 찍으니까 섬 점이 섞이지 않는다)
+  dropSpecks(blocked, cols, rows, SPECK)
+  // 자리 밖·울릉도 상자·(휴대폰) 별점 줄·그릇 자리도 막는다
+  const land = blocked
+  const area = S.area ?? (r.x > 100 ? [r.x, 20, w - 20, h - 40] : [20, r.y, w - 20, r.y + r.h])
+  const blocks = [...(S.blocks ?? []), [ulBox.x - 16, ulBox.y - 16, ulBox.x + ulBox.w + 16, ulBox.y + ulBox.h + 16]]
+  if (!S.area && r.x <= 100) blocks.push([0, h - 340, 260, h]) // 좁은 화면 '아래' 자리: 왼쪽 아래 그릇·범례
+  // PC·태블릿은 지역을 누르면 오른쪽에 정보 카드가 뜬다 (App.css .sheet-card). 상자가 카드에 가려지면
+  // 구를 바꿔 누를 수 없으니 그 줄은 되도록 피한다. 자리가 없을 때만 카드 줄에도 둔다.
+  const card = L.mobile ? null : [w - (L.seoul.max > 250 ? 48 + 320 : 24 + 290) - 16, 0, w, h]
+  const seoul = main.features.find((f) => f.properties.id === SEOUL_ID)
+  const [sx, sy] = seoul ? d3.geoPath(projection).centroid(seoul) : [w / 2, h / 2]
+  const margin = L.mobile ? 1 : 2 // 땅에서 이만큼(칸) 띄운다
+  const place = (list) => {
+    const blocked = land.slice()
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const cx = (x + 0.5) * step
+        const cy = (y + 0.5) * step
+        const out = cx < area[0] || cy < area[1] || cx > area[2] || cy > area[3]
+        if (out || list.some(([x0, y0, x1, y1]) => cx > x0 && cy > y0 && cx < x1 && cy < y1)) blocked[y * cols + x] = 1
+      }
+    }
+    // 2) 누적 합
+    const sum = new Uint32Array((cols + 1) * (rows + 1))
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        sum[(y + 1) * (cols + 1) + x + 1] =
+          blocked[y * cols + x] + sum[y * (cols + 1) + x + 1] + sum[(y + 1) * (cols + 1) + x] - sum[y * (cols + 1) + x]
+      }
+    }
+    const free = (x0, y0, x1, y1) =>
+      x0 >= 0 && y0 >= 0 && x1 <= cols && y1 <= rows &&
+      sum[y1 * (cols + 1) + x1] - sum[y0 * (cols + 1) + x1] - sum[y1 * (cols + 1) + x0] + sum[y0 * (cols + 1) + x0] === 0
+    // 3) 큰 상자부터: 들어가는 자리 중 서울에서 가장 가까운 곳
+    for (let bw = S.max; bw >= S.min; bw -= step) {
+      const bh = Math.round(bw * SEOUL_RATIO + 20)
+      const cw = Math.ceil(bw / step) + margin * 2
+      const ch = Math.ceil(bh / step) + margin * 2
+      let best = null
+      for (let y = 0; y + ch <= rows; y++) {
+        for (let x = 0; x + cw <= cols; x++) {
+          if (!free(x, y, x + cw, y + ch)) continue
+          const b = { x: (x + margin) * step, y: (y + margin) * step, w: bw, h: bh }
+          const d = Math.hypot(clamp(sx, b.x, b.x + b.w) - sx, clamp(sy, b.y, b.y + b.h) - sy)
+          if (!best || d < best.d) best = { b, d }
+        }
+      }
+      // 서울과 가까우면 (화면의 1/5 안) 서울에서 상자까지 점 줄을 잇는다
+      if (best) return { box: best.b, link: best.d < Math.max(w, h) * 0.2 }
+    }
+    return null
+  }
+  const value = (card && place([...blocks, card])) || place(blocks)
+  seoulCache = { key, value }
+  return value
 }
 
 // (x, y) 위치의 지역 번호. 바다 위라면 radius 칸 안에서 가장 가까운 지역을 "자석처럼" 잡는다.
@@ -263,6 +417,28 @@ export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor, focu
   ctx.lineWidth = line
   ctx.strokeRect(Math.round(inset.x) + 0.5, Math.round(inset.y) + 0.5, inset.w, inset.h)
   ctx.setLineDash([])
+
+  // 짬뽕 모드 서울 상자: 짬뽕 빨강 점선 상자 + 전국 지도의 서울에서 상자까지 작은 점 줄
+  if (grid.seoul) {
+    const b = grid.seoul
+    ctx.strokeStyle = colorOf(2)
+    ctx.setLineDash([3 * line, 3 * line])
+    ctx.strokeRect(Math.round(b.x) + 0.5, Math.round(b.y) + 0.5, b.w, b.h)
+    ctx.setLineDash([])
+    if (grid.seoulLink) {
+      const [[x0, y0], [x1, y1]] = grid.seoulLink
+      const n = Math.floor(Math.hypot(x1 - x0, y1 - y0) / (cell * 1.2))
+      const dots = new Path2D()
+      for (let k = 2; k < n; k++) {
+        const x = x0 + ((x1 - x0) * k) / n
+        const y = y0 + ((y1 - y0) * k) / n
+        dots.moveTo(x + cell * 0.16, y)
+        dots.arc(x, y, cell * 0.16, 0, Math.PI * 2)
+      }
+      ctx.fillStyle = colorOf(2)
+      ctx.fill(dots)
+    }
+  }
 }
 
 // 첫 화면 등장 애니메이션: 지역 몇 곳의 점만 골라서 덧칠한다 (전광판 전구에 하나씩 불이 들어오듯).

@@ -1,6 +1,7 @@
 import { usePages } from './PlaceBits.jsx'
 import { SOUP_COLORS } from './jjamppong.js'
 import { starText } from './visitStatus.js'
+import { SEOUL_GU } from './seoulGu.js'
 
 // 짬뽕 모드에 쓰는 작은 조각들: 도트 아이콘, 모드 스위치, 짬뽕집 목록 (공개 화면·관리자 화면 공통).
 
@@ -116,11 +117,13 @@ function ShopName({ shop }) {
 }
 
 // 맵기·불맛·면·한 줄 평 (적은 것만)
-export function ShopDetail({ shop }) {
-  const has = shop.spicy || shop.fire || shop.noodle || shop.memo
+// gu: 서울 카드에서는 가게가 있는 구 이름도 맨 앞에 (src/seoulGu.js)
+export function ShopDetail({ shop, gu = null }) {
+  const has = gu || shop.spicy || shop.fire || shop.noodle || shop.memo
   if (!has) return null
   return (
     <div className="jj-detail">
+      {gu && <span className="jj-gu">{gu}</span>}
       {shop.spicy > 0 && <Spicy value={shop.spicy} />}
       {shop.fire > 0 && (
         <span>
@@ -138,7 +141,9 @@ export function ShopDetail({ shop }) {
 }
 
 // 한 지역의 짬뽕집 목록 (시트·카드). compact = 툴팁용 한 줄 요약
-export function ShopList({ shops, compact = false, resetKey, focusId }) {
+// showGu: 서울 전체 목록이면 가게마다 구 이름을 붙인다
+export function ShopList({ shops, compact = false, resetKey, focusId, showGu = false }) {
+  const guOf = (s) => (showGu ? (SEOUL_GU[s.region_id] ?? null) : null)
   const { shown, pager, listProps, page, slideClass } = usePages(shops ?? [], resetKey)
   if (!shops?.length) return null
   if (compact)
@@ -149,6 +154,7 @@ export function ShopList({ shops, compact = false, resetKey, focusId }) {
             <SoupTag soup={s.soup} />
             {s.best && <CrownIcon className="jj-crown" />}
             <span className="place-name">{s.name}</span>
+            {guOf(s) && <span className="jj-gu">{guOf(s)}</span>}
             <b className="jj-score">{starText(Number(s.score))}</b>
           </li>
         ))}
@@ -166,7 +172,7 @@ export function ShopList({ shops, compact = false, resetKey, focusId }) {
               {s.best && <span className="jj-life">인생 짬뽕</span>}
               <b className="jj-score">{starText(Number(s.score))}</b>
             </div>
-            <ShopDetail shop={s} />
+            <ShopDetail shop={s} gu={guOf(s)} />
           </li>
         ))}
       </ul>

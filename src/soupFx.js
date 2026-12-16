@@ -54,11 +54,12 @@ function pickToppingSpots(grid, count) {
       for (let x = c - pad; x <= c + pad + 3; x++) if (owner[y * cols + x] >= 0) return false
     return true
   }
+  // 울릉도 상자·서울 상자(짬뽕 모드) 근처는 피한다
+  const boxes = [grid.inset, grid.seoul].filter(Boolean)
   const inInset = (c, r) => {
-    const { inset } = grid
     const x = c * cell
     const y = r * cell
-    return x > inset.x - 30 && x < inset.x + inset.w + 10 && y > inset.y - 20 && y < inset.y + inset.h + 20
+    return boxes.some((b) => x > b.x - 30 && x < b.x + b.w + 10 && y > b.y - 20 && y < b.y + b.h + 20)
   }
   const rand = rng(cols * 31 + rows)
   const spots = []
