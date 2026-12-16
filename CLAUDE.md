@@ -60,6 +60,8 @@
   - 검색칸 오른쪽 주사위 버튼 = 랜덤 Pick: JONN's Pick 장소 하나를 골라 그 지역으로 지도가 날아가고 카드(시트)에서 그 장소를 라임으로 강조 (`src/RandomPick.jsx`). 평소엔 4초마다 눈이 한 번 바뀌고, PC에서 마우스를 올리면 빠르게 바뀐다 (IDLE_MS·HOVER_MS)
   - JONN 캐릭터를 누르면 경적 말풍선 + 잠깐 빨리 달리기 (`src/Rider.jsx`의 HONKS)
   - 미리보기: 프로젝트 파일 `fun/`
+- 공유하기 (2026-12-15, 공개 화면): PC·태블릿은 정보 카드 "여정 N%" 줄 오른쪽 [공유하기] 버튼, 휴대폰은 검색칸 줄 주사위 오른쪽 네모 아이콘 (`src/ShareButton.jsx`). 누르면 창(휴대폰은 아래 시트)에서 피드 4:5 · 스토리 9:16 그림을 고르고, 휴대폰은 공유 창(인스타·카톡), PC는 PNG 저장 (`src/SharePanel.jsx`, 관리자 화면과 같은 부품). 짬뽕 모드에서 누르면 짬뽕 지도 그림(빨간 색·번개무늬 띠·그릇 진행 바).
+  - 공유 그림에는 JONN 캐릭터가 범례 위에 사인처럼 앉아 있다: 여행 = 슈퍼커브 JONN, 짬뽕 = 국물 속 JONN (`src/shareImage.js`의 CHARACTER·character, 그림은 `Rider.jsx`의 drawRiderFrame 한 장면). 미리보기: 프로젝트 파일 `share/`
 - 파비콘 (2026-12-15): 굵은 라임 점 "JT" 글자 (처음엔 도트 한반도였지만 16px 탭에서 덩어리로 보여서 바꿈. `public/favicon.svg`·`favicon.ico`·`apple-touch-icon.png`·`icon-192/512.png`, 안드로이드용 `site.webmanifest`). 다시 만들기: `node scripts/make-favicon.mjs jtBold` (다른 시안: `koreaBold` 굵은 한반도 / `pinBold` 굵은 핀 / `korea` 도트 한반도). 미리보기: 프로젝트 파일 `favicon/`
 - 시안과 결정 과정: 프로젝트 파일 `design-review/`
 

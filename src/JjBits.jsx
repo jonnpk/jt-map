@@ -50,7 +50,7 @@ export const ChiliIcon = (p) => <Pixel rows={CHILI} {...p} />
 export const BowlIcon = (p) => <Pixel rows={BOWL} {...p} />
 
 // 진행 바 한 칸 = 작은 그릇 (7×5칸)
-const MINI_BOWL = ['#######', '#######', '.#####.', '..###..', '.#####.']
+export const MINI_BOWL = ['#######', '#######', '.#####.', '..###..', '.#####.']
 export const MiniBowl = ({ color }) => (
   <span className="mini-bowl" style={{ fill: color }}>
     <Pixel rows={MINI_BOWL} />

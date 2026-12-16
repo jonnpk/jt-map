@@ -6,6 +6,7 @@ import AdminPanel from './AdminPanel.jsx'
 import DbNotice from './DbNotice.jsx'
 import RegionSearch from './RegionSearch.jsx'
 import RandomPick from './RandomPick.jsx'
+import ShareButton from './ShareButton.jsx'
 import { supabase, supabaseConfigError } from './supabase.js'
 import { makeStarMap, setPalette, starsOf } from './visitStatus.js'
 import { JJ_PALETTE, bestScoreMap, groupShops, meanderUrl } from './jjamppong.js'
@@ -221,6 +222,11 @@ export default function App({ admin = false }) {
         mode={jj ? 'jj' : 'travel'}
         onMode={changeMode}
         bowls={shops.length}
+        share={
+          // 공개 화면에만 (관리자 화면은 편집 판 안에 공유 이미지 칸이 따로 있다).
+          // 등장 애니메이션 중이어도 그림은 전체 기록(starMap)으로 만든다.
+          !admin && ready && <ShareButton starMap={starMap} mode={jj ? 'jj' : 'travel'} shops={shops.length} />
+        }
         search={
           // 공개 화면에만: 관리자 화면에는 편집 판 안에 따로 검색칸이 있다
           !admin &&
@@ -230,6 +236,8 @@ export default function App({ admin = false }) {
               {(jj ? shops.length > 0 : places.length > 0) && (
                 <RandomPick onPick={randomPick} label={jj ? '오늘의 짬뽕: 짬뽕집 한 곳 랜덤으로 보기' : undefined} />
               )}
+              {/* 휴대폰에서만 보이는 공유하기 (PC는 정보 카드의 "여정 N%" 줄 오른쪽에 있다) */}
+              <ShareButton starMap={starMap} mode={jj ? 'jj' : 'travel'} shops={shops.length} place="row" />
             </div>
           )
         }
@@ -263,6 +271,7 @@ export default function App({ admin = false }) {
           jj={jj}
           shops={picked ? (shopsByRegion.get(picked.id) ?? NO_PLACES) : NO_PLACES}
           onShopsChange={setShops}
+          shopCount={shops.length}
           ref={touch ? bottomRef : undefined}
         />
       )}
