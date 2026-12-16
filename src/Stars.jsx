@@ -32,7 +32,7 @@ export default function Stars({ value, size = 13, className = '' }) {
       className={`stars ${className}`}
       style={{ '--star': `${size}px` }}
       role="img"
-      aria-label={`별점 ${value}점 (5점 만점)`}
+      aria-label={`별 ${value} (5개 중)`}
     >
       {Array.from({ length: STAR_MAX }, (_, i) => {
         const fill = Math.max(0, Math.min(1, value - i)) // 이 별을 얼마나 칠할지: 0, 0.5, 1

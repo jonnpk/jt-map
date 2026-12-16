@@ -34,6 +34,7 @@ const FLY_ZOOM = [2.5, 6] // 날아간 뒤 배율 범위 (지역 크기에 맞�
 // - intro: 첫 화면 등장 애니메이션을 할지 (공개 화면). dataReady(방문 기록 도착) 후 한 번만.
 //   켜지는 동안 onIntro(지금까지 켜진 지역 id들)를 불러 주고, 끝나면 onIntro(null).
 // - focusStars: 범례에서 고른 별점. 그 별점인 지역만 빛나고, 그 지역만 누를 수 있다 (0 = 거르지 않음)
+//   onClearFocus: 거르는 중에 지도 밖(바다·빈 곳)을 누르면 불러서 거르기를 푼다
 // - fly: { id } 가 바뀌면 그 지역으로 지도가 날아가서 확대한다 (랜덤 Pick)
 // - 확대·축소: 휴대폰은 두 손가락 벌리기·두 번 탭, PC는 마우스 휠·더블클릭·+/− 버튼, 끌면 이동
 //   (d3-zoom이 손가락·마우스 움직임을 배율과 이동 거리로 바꿔 준다)
@@ -50,6 +51,7 @@ export default function KoreaMap({
   dataReady = false,
   onIntro,
   focusStars = 0,
+  onClearFocus,
   fly = null,
   shopsByRegion = null, // 짬뽕 모드(시안): 툴팁에 장소 대신 짬뽕집
   mode = 'travel', // 'travel' | 'jj'. 짬뽕 모드면 바다 국물·건더기·김 효과, 바꾸는 순간 국물 붓기
@@ -384,8 +386,14 @@ export default function KoreaMap({
     if (!tap || tap.id !== e.pointerId || !grid) return
     if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP_MOVE) return
     const [x, y] = local(e)
-    const index = regionAt(grid, x, y, e.pointerType === 'mouse' ? 2 : 3, canPick)
-    onPick?.(index >= 0 ? regions[index] : null)
+    const radius = e.pointerType === 'mouse' ? 2 : 3
+    const index = regionAt(grid, x, y, radius, canPick)
+    if (index >= 0) return onPick?.(regions[index])
+    // 별점 거르기 중에 어둡게 꺼진 지역을 눌렀으면 아무 일도 안 한다
+    if (canPick && regionAt(grid, x, y, 0) >= 0) return
+    // 지도 밖(바다·빈 곳)을 누르면: 열린 카드(시트)를 닫고, 별점 거르기도 푼다
+    onPick?.(null)
+    onClearFocus?.()
   }
 
   function handleCancel(e) {

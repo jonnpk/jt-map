@@ -139,7 +139,7 @@ export function ShopDetail({ shop }) {
 
 // 한 지역의 짬뽕집 목록 (시트·카드). compact = 툴팁용 한 줄 요약
 export function ShopList({ shops, compact = false, resetKey, focusId }) {
-  const { shown, pager } = usePages(shops ?? [], resetKey)
+  const { shown, pager, listProps, page, slideClass } = usePages(shops ?? [], resetKey)
   if (!shops?.length) return null
   if (compact)
     return (
@@ -157,7 +157,7 @@ export function ShopList({ shops, compact = false, resetKey, focusId }) {
     )
   return (
     <>
-      <ul className="places jj-shops">
+      <ul {...listProps} key={page} className={slideClass ? `places jj-shops ${slideClass}` : 'places jj-shops'}>
         {shown.map((s) => (
           <li key={s.id} className={s.id === focusId ? 'is-pick' : undefined}>
             <div className="jj-line">

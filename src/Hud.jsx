@@ -2,6 +2,10 @@ import { BOARD, STAR_VALUES, colorOf, hpCells, summarize } from './visitStatus.j
 import { ModeSwitch, MiniBowl } from './JjBits.jsx'
 import { VISIT_RATE_LABEL } from './texts.js'
 import Rider from './Rider.jsx'
+import LegendRail from './LegendRail.jsx'
+
+// 휴대폰 범례 시안 비교용 (2026-12-16): 주소 뒤에 ?legend=rail 이면 B안(왼쪽 세로 줄), 아니면 A안(아래 줄 점 키우기)
+const RAIL = new URLSearchParams(window.location.search).get('legend') === 'rail'
 
 const HP_CELLS = 32 // 진행 바 칸 수
 const HP_BOWLS = 20 // 짬뽕 모드 진행 바 그릇 수 (그릇은 칸보다 커야 그릇으로 보여서 적게)
@@ -24,9 +28,11 @@ export default function Hud({ regionIds, starMap, search, share, rider = false, 
   const { total, visited, none, percent, byStars } = summarize(starMap, regionIds)
   const cells = hpCells(starMap, regionIds, jj ? HP_BOWLS : HP_CELLS)
   const maxCount = Math.max(0, ...STAR_VALUES.map((s) => byStars[s]))
-  // 거르는 중일 때 문구: PC 제목 줄 "별점 4.5점 · 12곳만 보는 중", 휴대폰 단추 "별 4.5점 · 12곳"
-  const focusWord = focusStars ? `${scoreWord} ${focusStars}점 · ${byStars[focusStars] ?? 0}곳만 보는 중` : ''
-  const focusShort = focusStars ? `${jj ? '' : '별 '}${focusStars}점 · ${byStars[focusStars] ?? 0}곳` : ''
+  // 별점 이름: 여행은 "별 4.5" ('점'을 붙이면 지역을 평가하는 느낌이 나서 2026-12-16 뺌), 짬뽕은 가게 점수라 "4.5점"
+  const levelName = (s) => (jj ? `${s}점` : `별 ${s}`)
+  // 거르는 중일 때 문구: PC 제목 줄 "별 4.5 · 12곳만 보는 중", 휴대폰 단추 "별 4.5 · 12곳"
+  const focusWord = focusStars ? `${jj ? '짬뽕 점수 ' : ''}${levelName(focusStars)} · ${byStars[focusStars] ?? 0}곳만 보는 중` : ''
+  const focusShort = focusStars ? `${levelName(focusStars)} · ${byStars[focusStars] ?? 0}곳` : ''
 
   return (
     <>
@@ -76,7 +82,7 @@ export default function Hud({ regionIds, starMap, search, share, rider = false, 
       </header>
 
       {total > 0 && (
-        <aside className="hud-legend" aria-label="범례">
+        <aside className={RAIL && onFocusStars ? 'hud-legend has-rail' : 'hud-legend'} aria-label="범례">
           {rider && <Rider key={jj ? 'soup' : 'bike'} variant={jj ? 'soup' : 'bike'} />}
           {/* 별점 색 10칸 + 그 위에 "그 별점인 지역 수"를 점 막대로 (숫자를 점 아래에 쓰면 점수처럼 읽혀서 막대로 바꿈) */}
           <div className="legend-scale">
@@ -111,7 +117,7 @@ export default function Hud({ regionIds, starMap, search, share, rider = false, 
                     />
                   </>
                 )
-                const title = `${scoreWord} ${s}점: ${n}곳`
+                const title = `${levelName(s)}: ${n}곳`
                 if (!onFocusStars)
                   return (
                     <span key={s} className="legend-col" title={title}>
@@ -124,7 +130,7 @@ export default function Hud({ regionIds, starMap, search, share, rider = false, 
                     key={s}
                     className={on ? 'legend-col is-on' : 'legend-col'}
                     title={on ? `${title} · 다시 누르면 전체` : `${title} · 누르면 이 ${scoreWord}만 보기`}
-                    aria-label={`${scoreWord} ${s}점 지역만 보기 (${n}곳)`}
+                    aria-label={`${levelName(s)} 지역만 보기 (${n}곳)`}
                     aria-pressed={on}
                     disabled={!n && !on}
                     onClick={() => onFocusStars(on ? 0 : s)}
@@ -152,6 +158,9 @@ export default function Hud({ regionIds, starMap, search, share, rider = false, 
             </li>
           </ul>
         </aside>
+      )}
+      {total > 0 && RAIL && onFocusStars && (
+        <LegendRail byStars={byStars} focusStars={focusStars} onFocusStars={onFocusStars} levelName={levelName} />
       )}
     </>
   )
