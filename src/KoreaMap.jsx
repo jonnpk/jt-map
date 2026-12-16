@@ -487,7 +487,7 @@ export default function KoreaMap({
               </span>
               {grid.seoul && (
                 <span className="inset-label seoul-label" style={{ left: grid.seoul.x + 6, top: grid.seoul.y + 4 }}>
-                  서울 <small>구별 최고 점수</small>
+                  서울 <small>구별 최고 그릇</small>
                 </span>
               )}
             </>
@@ -517,7 +517,8 @@ export default function KoreaMap({
             {hoveredStars ? (
               <span className="tooltip-stars">
                 <Stars value={hoveredStars} size={11} />
-                {starText(hoveredStars)}
+                {/* 짬뽕은 그릇 그림만 (빈 그릇 칸이 있어서 숫자가 없어도 3개 중 몇 개인지 보인다) */}
+                {!shopsByRegion && starText(hoveredStars)}
               </span>
             ) : (
               <span className="tooltip-sub"> · {shopsByRegion ? '안 먹어봄' : '안 가봄'}</span>
@@ -526,7 +527,7 @@ export default function KoreaMap({
           {hoveredShops.length > 0 && (
             <>
               <ShopList shops={hoveredShops} compact showGu={hovered.id === SEOUL_ID} />
-              <p className="tooltip-hint">클릭하면 맵기·불맛·면 점수</p>
+              <p className="tooltip-hint">클릭하면 한 줄 평·네이버 지도</p>
             </>
           )}
           {hoveredPlaces.length > 0 && (

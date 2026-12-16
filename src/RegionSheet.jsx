@@ -47,7 +47,7 @@ export default function RegionSheet({ region, stars, places, focusPlaceId, card 
         <p className="sheet-status">
           {jj && <span className="jj-best-word">최고</span>}
           <Stars value={stars} size={18} />
-          <b>{starText(stars)}</b>
+          {!jj && <b>{starText(stars)}</b>}
           {jj && <span className="jj-bowls">짬뽕집 {shops.length}곳</span>}
         </p>
       ) : (

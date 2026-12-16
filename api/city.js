@@ -2,6 +2,7 @@ import { REGIONS } from './_regions.js'
 import { citySlug, findCity } from '../src/cityLink.js'
 import { GU_REGIONS, SEOUL_ID } from '../src/seoulGu.js'
 import { JJ_SUBTITLE } from '../src/texts.js'
+import { bowlText } from '../src/jjamppong.js'
 
 // ─────────────────────────────────────────────────────────────
 // 도시 링크 미리보기 (카톡·인스타 DM·페이스북 등에 ?city= 링크를 붙였을 때 뜨는 카드)
@@ -52,11 +53,11 @@ export async function cityPreview(region, jj) {
   if (jj) {
     // 서울 짬뽕집은 구 번호(11110 ~ 11740)로 적혀 있어서, 서울이면 11로 시작하는 줄을 모두 읽는다 (src/seoulGu.js)
     const where = region.id === SEOUL_ID ? 'like.11*' : `eq.${id}`
-    const shops = await rest('jjamppong', `select=name,score&region_id=${where}`)
-    shops.sort((a, b) => b.score - a.score)
-    const best = shops.length ? Math.max(...shops.map((s) => Number(s.score))) : 0
+    const shops = await rest('jjamppong', `select=name,bowls&region_id=${where}`)
+    shops.sort((a, b) => b.bowls - a.bowls)
+    const best = shops.length ? Math.max(...shops.map((s) => Number(s.bowls))) : 0
     return {
-      title: best ? `${region.label} 짬뽕 · 최고 ${star(best)}점` : `${region.label} 짬뽕`,
+      title: best ? `${region.label} 짬뽕 · 최고 ${bowlText(best)}` : `${region.label} 짬뽕`,
       description: shops.length ? `짬뽕집 ${shops.length}곳: ${names(shops)} | ${JJ_SUBTITLE}` : JJ_SUBTITLE,
     }
   }

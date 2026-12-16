@@ -1,5 +1,5 @@
 import * as d3 from 'd3'
-import { BOARD, STAR_VALUES, colorOf, glows, noneColor, starsOf } from './visitStatus.js'
+import { BOARD, colorOf, glows, levels, noneColor, starsOf } from './visitStatus.js'
 
 // ─────────────────────────────────────────────────────────────
 // 도트 지도의 원리: 화면 위에 모눈종이(격자)를 깔고,
@@ -403,8 +403,8 @@ export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor, focu
     const s = starsFor ? starsFor(f) : starsOf(starMap, f.properties.id)
     return focus && s !== focus ? 'dim' : s
   })
-  const levels = ['dim', 0, ...STAR_VALUES]
-  const batches = { sea: new Path2D(), ...Object.fromEntries(levels.map((s) => [s, new Path2D()])) }
+  const steps = ['dim', 0, ...levels()]
+  const batches = { sea: new Path2D(), ...Object.fromEntries(steps.map((s) => [s, new Path2D()])) }
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const i = owner[r * cols + c]
@@ -418,7 +418,7 @@ export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor, focu
   }
   ctx.fillStyle = BOARD.sea
   ctx.fill(batches.sea)
-  for (const stars of levels) {
+  for (const stars of steps) {
     const color = stars === 'dim' ? DIM_COLOR : colorOf(stars)
     ctx.fillStyle = color
     if (glows(stars) || (focus && stars === focus)) {
@@ -442,7 +442,7 @@ export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor, focu
   // 짬뽕 모드 서울 상자: 짬뽕 빨강 점선 상자 + 전국 지도의 서울에서 상자까지 작은 점 줄
   if (grid.seoul) {
     const b = grid.seoul
-    ctx.strokeStyle = colorOf(2)
+    ctx.strokeStyle = colorOf(1) // 짬뽕 모드에만 있는 상자라 그릇 1개 색(어두운 빨강)
     ctx.setLineDash([3 * line, 3 * line])
     ctx.strokeRect(Math.round(b.x) + 0.5, Math.round(b.y) + 0.5, b.w, b.h)
     ctx.setLineDash([])
@@ -456,7 +456,7 @@ export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor, focu
         dots.moveTo(x + cell * 0.16, y)
         dots.arc(x, y, cell * 0.16, 0, Math.PI * 2)
       }
-      ctx.fillStyle = colorOf(2)
+      ctx.fillStyle = colorOf(1)
       ctx.fill(dots)
     }
   }

@@ -1,13 +1,13 @@
 -- 짬뽕 모드: 지역마다 먹어 본 짬뽕집을 기록하는 표 (2026-12-15).
 -- Supabase 대시보드 > SQL Editor 에 통째로 붙여넣고 Run 한다. 여러 번 실행해도 괜찮다.
 -- 관리자 판정 함수 public.is_admin() 은 admin-policies.sql 에서 만든 것을 그대로 쓴다.
--- 한 줄 = 짬뽕집 한 곳. 지도 색은 그 지역 짬뽕집들 중 가장 높은 score (화면이 계산한다).
+-- 한 줄 = 짬뽕집 한 곳. 지도 색은 그 지역 짬뽕집들 중 가장 많은 bowls (화면이 계산한다).
 
 create table if not exists public.jjamppong (
   id uuid primary key default gen_random_uuid(),
   region_id text not null,                          -- public/korea-sigun.json 의 id (visits·places 표와 같은 번호)
   name text not null check (char_length(name) between 1 and 60),       -- 가게 이름
-  score numeric(2,1) not null check (score between 0.5 and 5 and score * 2 = floor(score * 2)),  -- 종합 점수 0.5 ~ 5 (0.5 단위)
+  bowls smallint not null check (bowls between 1 and 3),  -- 짬뽕 점수: 그릇 1 ~ 3개 (2026-12-16 jjamppong-bowls.sql, 예전엔 별 0.5 ~ 5)
   menu text check (menu is null or menu in ('해물짬뽕', '차돌짬뽕', '굴짬뽕', '그외')),  -- 대표 메뉴 (없어도 됨, 2026-12-16 jjamppong-menu.sql)
   memo text check (memo is null or char_length(memo) <= 40),           -- 한 줄 평 (없어도 됨)
   naver_url text check (naver_url is null or naver_url ~ '^https://'), -- 네이버 지도 링크 (없어도 됨)

@@ -303,6 +303,30 @@ input {
   fill: var(--high);
 }
 
+/* 짬뽕 점수: 그릇 3칸 중 n칸이 빨갛다 (src/Stars.jsx 의 Bowls, 2026-12-16). 그릇 그림은 7×5칸 */
+.bowls {
+  display: inline-flex;
+  flex: none;
+  gap: calc(var(--bowl) / 3);
+  vertical-align: middle;
+}
+
+.bowl svg {
+  display: block;
+  width: calc(var(--bowl) * 1.4);
+  height: var(--bowl);
+  fill: var(--star-empty);
+}
+
+.bowl.is-on svg {
+  fill: var(--bowl-on, var(--high));
+}
+
+/* 그릇 3개(가장 높은 단계)는 빛번짐 */
+.bowls.is-glow .bowl.is-on svg {
+  filter: drop-shadow(0 0 2px var(--bowl-on, var(--high)));
+}
+
 /* ───────── 떠 있는 정보 카드 (PC) ───────── */
 .hud-top {
   position: absolute;
@@ -758,6 +782,16 @@ button.legend-col:focus-visible {
   outline: none;
 }
 
+/* 짬뽕 범례: 칸마다 그릇 그림 (3칸) */
+.legend-dots.is-bowls {
+  column-gap: 10px;
+}
+
+.legend-col.is-on .legend-bowls {
+  outline: 1px solid var(--text);
+  outline-offset: 3px;
+}
+
 /* 고른 별점: 점에 흰 고리, 개수는 라임색. 나머지 별점은 흐리게 */
 .legend-col.is-on .dot {
   outline: 1px solid var(--text);
@@ -831,6 +865,16 @@ button.legend-col:focus-visible {
 .rail-row .dot {
   width: 11px;
   height: 11px;
+}
+
+.rail-row.is-on .rail-bowls {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* 그릇 줄은 점보다 넓어서 막대와 사이를 조금 더 띄운다 */
+.rail-bowls + .rail-bar {
+  margin-left: 2px;
 }
 
 .rail-bar {
@@ -1418,6 +1462,29 @@ button.legend-col:focus-visible {
 .admin-panel button.star-hit:focus-visible {
   outline: 1px solid var(--text);
   outline-offset: 1px;
+}
+
+/* 관리자 짬뽕 그릇 고르기: 그릇 3개 버튼 (n번째를 누르면 그릇 n개) */
+.admin-panel button.bowl-hit {
+  min-height: 0;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+}
+
+.bowl-hit svg {
+  display: block;
+  width: 34px;
+  height: 25px;
+  fill: var(--star-empty);
+}
+
+.bowl-hit.is-on svg {
+  fill: var(--high);
+}
+
+.admin-panel button.bowl-hit:focus-visible {
+  outline: 1px solid var(--text);
 }
 
 .star-picker-value {

@@ -44,15 +44,21 @@ export function normalizeStars(value) {
   return Math.min(STAR_MAX, Math.max(STAR_MIN, Math.round(n * 2) / 2))
 }
 
-// 지금 쓰는 색 묶음. 짬뽕 모드에서는 빨간 국물색 묶음으로 갈아 끼운다 (src/jjamppong.js).
-// 안경을 바꿔 쓰는 것처럼: 지도 데이터는 그대로, 색만 바뀐다.
-const LIME = { colors: STAR_COLORS, none: NONE_COLOR, sea: '#0E100E' }
+// 지금 쓰는 색 묶음 + 점수 단계. 짬뽕 모드에서는 빨간 국물색 묶음(그릇 1~3개)으로 갈아 끼운다 (src/jjamppong.js).
+// 안경을 바꿔 쓰는 것처럼: 지도 데이터는 그대로, 색과 단계만 바뀐다.
+// values: 단계들(낮은 것부터) / max: 가장 높은 단계 / glowFrom: 이 단계 이상만 빛번짐 / unit: 'star' 별 | 'bowl' 그릇
+const LIME = { colors: STAR_COLORS, none: NONE_COLOR, sea: '#0E100E', values: STAR_VALUES, max: STAR_MAX, glowFrom: 5, unit: 'star' }
 let active = LIME
 export function setPalette(palette) {
   active = palette ?? LIME
   BOARD.sea = active.sea
   BOARD.seaR = active.seaR ?? 0.17
+  BOARD.glowFrom = active.glowFrom
 }
+// 지금 끼운 단계들 (여행 = 별 0.5 ~ 5, 짬뽕 = 그릇 1 ~ 3)
+export const levels = () => active.values
+export const levelMax = () => active.max
+export const scaleUnit = () => active.unit
 export const noneColor = () => active.none
 // 지금 끼운 색 묶음 (기본 라임이면 null). 공유 이미지가 잠깐 다른 색으로 그린 뒤 되돌릴 때 쓴다.
 export const getPalette = () => (active === LIME ? null : active)
@@ -62,7 +68,7 @@ export function colorOf(stars) {
 }
 
 export function glows(stars) {
-  return stars >= BOARD.glowFrom
+  return stars >= active.glowFrom
 }
 
 // 별점을 글자로: 3.5 → "3.5", 4 → "4.0" (자릿수를 맞춰서 숫자가 덜 흔들리게)
@@ -87,7 +93,7 @@ export function starsOf(starMap, id) {
 // 통계: 전체 · 가본 곳 · 퍼센트 · 평균 별점 · 별점별 개수
 export function summarize(starMap, ids) {
   const total = ids?.length ?? 0
-  const byStars = Object.fromEntries(STAR_VALUES.map((s) => [s, 0]))
+  const byStars = Object.fromEntries(levels().map((s) => [s, 0]))
   let visited = 0
   let sum = 0
   for (const id of ids ?? []) {

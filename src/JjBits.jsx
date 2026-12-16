@@ -1,6 +1,6 @@
 import { usePages } from './PlaceBits.jsx'
-import { MENU_COLORS, menuLabel } from './jjamppong.js'
-import { starText } from './visitStatus.js'
+import { MENU_COLORS, MINI_BOWL, menuLabel, normalizeBowls } from './jjamppong.js'
+import { Bowls } from './Stars.jsx'
 import { SEOUL_GU } from './seoulGu.js'
 
 // 짬뽕 모드에 쓰는 작은 조각들: 도트 아이콘, 모드 스위치, 짬뽕집 목록 (공개 화면·관리자 화면 공통).
@@ -31,7 +31,7 @@ const BOWL = [
 export const BowlIcon = (p) => <Pixel rows={BOWL} {...p} />
 
 // 진행 바 한 칸 = 작은 그릇 (7×5칸)
-export const MINI_BOWL = ['#######', '#######', '.#####.', '..###..', '.#####.']
+// 그림(MINI_BOWL)은 src/jjamppong.js 에 (별·그릇 점수 Stars.jsx 와 같이 쓴다)
 export const MiniBowl = ({ color }) => (
   <span className="mini-bowl" style={{ fill: color }}>
     <Pixel rows={MINI_BOWL} />
@@ -105,7 +105,7 @@ export function ShopList({ shops, compact = false, resetKey, focusId, showGu = f
             <MenuTag menu={s.menu} />
             <span className="place-name">{s.name}</span>
             {guOf(s) && <span className="jj-gu">{guOf(s)}</span>}
-            <b className="jj-score">{starText(Number(s.score))}</b>
+            <Bowls value={normalizeBowls(s.bowls)} size={8} className="jj-score" />
           </li>
         ))}
         {shops.length > 4 && <li className="places-more">외 {shops.length - 4}곳</li>}
@@ -119,7 +119,7 @@ export function ShopList({ shops, compact = false, resetKey, focusId, showGu = f
             <div className="jj-line">
               <MenuTag menu={s.menu} />
               <ShopName shop={s} />
-              <b className="jj-score">{starText(Number(s.score))}</b>
+              <Bowls value={normalizeBowls(s.bowls)} size={10} className="jj-score" />
             </div>
             <ShopDetail shop={s} gu={guOf(s)} />
           </li>
