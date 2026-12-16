@@ -4,9 +4,6 @@ import { VISIT_RATE_LABEL } from './texts.js'
 import Rider from './Rider.jsx'
 import LegendRail from './LegendRail.jsx'
 
-// 휴대폰 범례 시안 비교용 (2026-12-16): 주소 뒤에 ?legend=rail 이면 B안(왼쪽 세로 줄), 아니면 A안(아래 줄 점 키우기)
-const RAIL = new URLSearchParams(window.location.search).get('legend') === 'rail'
-
 const HP_CELLS = 32 // 진행 바 칸 수
 const HP_BOWLS = 20 // 짬뽕 모드 진행 바 그릇 수 (그릇은 칸보다 커야 그릇으로 보여서 적게)
 const BAR_ROWS = 5 // 범례 막대의 가장 높은 칸 수 (지역이 가장 많은 별점이 이 높이)
@@ -82,7 +79,7 @@ export default function Hud({ regionIds, starMap, search, share, rider = false, 
       </header>
 
       {total > 0 && (
-        <aside className={RAIL && onFocusStars ? 'hud-legend has-rail' : 'hud-legend'} aria-label="범례">
+        <aside className={onFocusStars ? 'hud-legend has-rail' : 'hud-legend'} aria-label="범례">
           {rider && <Rider key={jj ? 'soup' : 'bike'} variant={jj ? 'soup' : 'bike'} />}
           {/* 별점 색 10칸 + 그 위에 "그 별점인 지역 수"를 점 막대로 (숫자를 점 아래에 쓰면 점수처럼 읽혀서 막대로 바꿈) */}
           <div className="legend-scale">
@@ -159,7 +156,8 @@ export default function Hud({ regionIds, starMap, search, share, rider = false, 
           </ul>
         </aside>
       )}
-      {total > 0 && RAIL && onFocusStars && (
+      {/* 휴대폰 공개 화면: 별점 범례는 지도 왼쪽 가운데 세로 줄 (PC에서는 CSS가 숨긴다) */}
+      {total > 0 && onFocusStars && (
         <LegendRail byStars={byStars} focusStars={focusStars} onFocusStars={onFocusStars} levelName={levelName} />
       )}
     </>

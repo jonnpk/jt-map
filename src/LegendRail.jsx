@@ -5,10 +5,11 @@ const RAIL_DOTS = 6 // 가로 막대의 가장 긴 점 수 (지역이 가장 많
 const MOVE = 6 // 손가락이 이만큼(px) 넘게 움직이면 "누르기"가 아니라 "쓸기"
 const HIGH_FIRST = [...STAR_VALUES].reverse() // 위가 5, 아래가 0.5
 
-// 휴대폰 별점 범례 B안 (시안, 2026-12-16): 지도 왼쪽 가운데에 세로 한 줄.
+// 휴대폰 별점 범례 (2026-12-16 JONN이 B안으로 결정): 지도 왼쪽 가운데에 세로 한 줄.
 // 엘리베이터 층 버튼처럼 위가 5, 아래가 0.5. 점 하나를 눌러도 되고, 손가락을 대고 위아래로 쓸면
 // 지나가는 별점마다 지도가 바로 바뀐다. 점 오른쪽 가로 막대 길이 = 그 별점인 지역 수.
-// 고른 줄은 막대 끝에 "12곳"이 나온다.
+// 막대는 1점 = 1곳이 아니라 비율: 지역이 가장 많은 별점이 RAIL_DOTS개, 나머지는 그만큼 짧게 (1곳 이상이면 최소 1개).
+// 그래서 지역이 많아져도 막대가 지도를 침범하지 않는다. 정확한 수는 고른 줄 끝에 "12곳"으로.
 export default function LegendRail({ byStars, focusStars, onFocusStars, levelName }) {
   const railRef = useRef(null)
   const drag = useRef(null)
