@@ -563,13 +563,14 @@ function sidoKey(f, guLines) {
 
 // 화면 지도: 점 캔버스 위 투명 필름 한 장(lines 캔버스)에 긋는다 (등장 애니메이션이 점을 덧칠해도 선은 그대로).
 // 선 굵기는 화면 기준 1px라서 지도를 8배 확대해도 굵어지지 않는다.
-export function drawBorders(canvas, grid) {
+// guStyle: 구 경계선을 다르게 긋고 싶을 때 { color, width } (휴대폰 서울 팝업: 더 밝고 굵게)
+export function drawBorders(canvas, grid, guStyle = null) {
   const { ctx } = fit(canvas, grid.w, grid.h)
-  strokeBorders(ctx, grid, 1)
+  strokeBorders(ctx, grid, 1, guStyle)
 }
 
 // 선 토막 긋기 (화면 지도와 공유 이미지가 함께 쓴다). width: 선 굵기(px)
-export function strokeBorders(ctx, grid, width = 1) {
+export function strokeBorders(ctx, grid, width = 1, guStyle = null) {
   const half = grid.cell / 2
   const lines = { sido: new Path2D(), gu: new Path2D() }
   for (const [x, y, vertical, gu] of grid.borders) {
@@ -587,7 +588,8 @@ export function strokeBorders(ctx, grid, width = 1) {
   ctx.lineCap = 'square' // 토막 끝을 네모나게: 계단 모서리가 빈틈 없이 이어진다
   ctx.strokeStyle = BORDER_COLOR
   ctx.stroke(lines.sido)
-  ctx.strokeStyle = GU_BORDER_COLOR
+  ctx.strokeStyle = guStyle?.color ?? GU_BORDER_COLOR
+  ctx.lineWidth = guStyle?.width ?? width
   ctx.stroke(lines.gu)
   ctx.restore()
 }

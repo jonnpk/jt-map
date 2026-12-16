@@ -13,6 +13,8 @@ import { GU_REGIONS, loadSeoulGu } from './seoulGu.js'
 // PC·태블릿은 지금처럼 지도 옆 서울 상자를 쓴다 (src/dotGrid.js 의 seoulBox).
 
 const MAX_H = 300 // 지도 높이 최대 (px). 서울 모양은 가로:세로 ≈ 1.25:1
+// 구 경계선: 팝업은 서울만 크게 보는 곳이라 전국 지도·PC 서울 상자(옅은 선)보다 밝고 굵게 (2026-12-16 JONN 요청)
+const GU_LINE = { color: 'rgba(236, 230, 232, 0.55)', width: 1.5 }
 const TAP_MOVE = 8 // 손가락이 이만큼(px) 넘게 움직였으면 누르기가 아니라 시트 쓸어내리기
 
 export default function SeoulMap({ starMap, pickedId, focusStars = 0, onPick }) {
@@ -65,7 +67,7 @@ export default function SeoulMap({ starMap, pickedId, focusStars = 0, onPick }) 
   useLayoutEffect(() => {
     if (!grid) return
     drawBase(baseRef.current, grid, features, starMap, { focus: focusStars })
-    drawBorders(linesRef.current, grid)
+    drawBorders(linesRef.current, grid, GU_LINE)
   }, [grid, features, starMap, focusStars])
 
   useLayoutEffect(() => {
