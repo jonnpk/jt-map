@@ -54,7 +54,6 @@ export const SHARE_FORMATS = {
 }
 
 // 판형마다 지도 자리(rect)와 점 간격(cell), 글자 위치를 정한다.
-// 인스타 스토리는 위·아래 약 220px을 프로필·답장칸이 가리니까 중요한 글자는 그 안쪽에 둔다.
 const LAYOUTS = {
   feed: {
     map: { rect: { x: 150, y: 120, w: 880, h: 1100 }, cell: 11, insetSize: [190, 118] },
@@ -62,11 +61,12 @@ const LAYOUTS = {
     legend: { x: 760, y: 1050 },
     foot: { y: 1286 },
   },
+  // 스토리: 지도를 세로로 크게 (2026-12-16 JONN: 위아래 여백이 너무 넓다). 위아래 여백은 약 130px만 남긴다
   story: {
-    map: { rect: { x: 70, y: 668, w: 940, h: 932 }, cell: 11, insetSize: [190, 118] },
-    head: { x: 64, y: 280 },
-    legend: { x: 760, y: 1440 },
-    foot: { y: 1656 },
+    map: { rect: { x: 20, y: 560, w: 900, h: 1190 }, cell: 12, insetSize: [190, 118] },
+    head: { x: 64, y: 200 },
+    legend: { x: 760, y: 1600 },
+    foot: { y: 1790 },
   },
   og: {
     map: { rect: { x: 640, y: 34, w: 500, h: 562 }, cell: 7, insetSize: [110, 70] },
