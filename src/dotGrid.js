@@ -35,19 +35,9 @@ export function makeLayout(w, h, { search = false } = {}) {
     const top = search ? 136 : 84 // 위쪽 숫자 줄 (+ 검색칸)
     const bottom = 64 // 아래쪽 범례 줄
     const rect = { x: 10, y: top, w: w - 70, h: h - top - bottom }
-    // 짬뽕 모드 서울 상자: 지도 자리 안 빈 바다에서 찾는다. 왼쪽 가운데 별점 세로 줄(App.css .legend-rail,
-    // 높이 약 276px)과 오른쪽 아래 JONN 그릇 자리는 피한다.
-    const seoul = {
-      min: 76,
-      max: 124,
-      area: [6, top, w - 6, h - bottom],
-      blocks: [
-        [0, h * 0.52 - 146, 86, h * 0.52 + 142],
-        [w - 165, h - bottom - 105, w, h],
-        [w - 60, top, w, top + MOBILE_INSET_TOP + 52 + 12 + MOBILE_FAB.h + 8], // 울릉도 상자 + 확대·축소 버튼
-      ],
-    }
-    return { mobile, rect, cell: clamp(Math.round(rect.h / 104), 4, 6), insetSize: [80, 52], seoul }
+    // 짬뽕 모드 서울 25개 구: 휴대폰은 지도 옆 상자 대신, 서울을 누르면 나오는 시트 안 "서울 카드"에 그린다
+    // (2026-12-16 JONN 요청, src/SeoulMap.jsx). 그래서 휴대폰 자리에는 서울 상자 설정이 없다.
+    return { mobile, rect, cell: clamp(Math.round(rect.h / 104), 4, 6), insetSize: [80, 52] }
   }
   // PC: 지도가 왼쪽 위 정보 카드 밑으로 들어가지 않게 한다.
   // 넓은 화면은 예전처럼 화면 폭의 27% 지점부터 그리고, 오른쪽 23%는 울릉도·독도 상자 자리로 남긴다.
@@ -128,7 +118,7 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
       : null
 
   // 서울 상자 (짬뽕 모드): 자리가 모자라면 만들지 않는다 (그때 구는 검색·서울 카드로만 고른다)
-  const placed = guList.features.length ? seoulBox(L, spot, projection, main, box, w, h) : null
+  const placed = guList.features.length && L.seoul ? seoulBox(L, spot, projection, main, box, w, h) : null
   const sbox = placed?.box ?? null
   const seoulProjection = sbox
     ? d3.geoMercator().fitExtent([[sbox.x + 6, sbox.y + 22], [sbox.x + sbox.w - 6, sbox.y + sbox.h - 6]], guList)
@@ -228,6 +218,62 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
   }
 
   return { ...L, rect: spot.rect, cell, w, h, cols, rows, owner, cellsOf, centroids, inset, dokdo, seoul, seoulLink, view: V, borders }
+}
+
+// 서울 카드 지도 (휴대폰 짬뽕 모드, src/SeoulMap.jsx): 서울 25개 구만 작은 격자에 찍는다.
+// 전국 격자(buildGrid)와 같은 모양의 결과를 돌려줘서 점 찍기·고리·경계선·누르기를 그대로 같이 쓴다.
+// rect: 지도가 들어갈 자리, cell: 점 간격. 구와 구 사이에는 옅은 계단 선.
+export function buildMiniGrid(features, w, h, rect, cell) {
+  const projection = d3.geoMercator().fitExtent(
+    [[rect.x, rect.y], [rect.x + rect.w, rect.y + rect.h]],
+    { type: 'FeatureCollection', features },
+  )
+  const path = d3.geoPath(projection)
+  const cols = Math.floor(w / cell)
+  const rows = Math.floor(h / cell)
+  const ctx = document.createElement('canvas').getContext('2d')
+  const boxes = features.map((f) => path.bounds(f))
+  const shapes = features.map((f) => new Path2D(path(f) || ''))
+  const owner = new Int16Array(cols * rows).fill(-1)
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = (c + 0.5) * cell
+      const y = (r + 0.5) * cell
+      for (let i = 0; i < features.length; i++) {
+        const [[x0, y0], [x1, y1]] = boxes[i]
+        if (x < x0 || x > x1 || y < y0 || y > y1) continue
+        if (ctx.isPointInPath(shapes[i], x, y)) {
+          owner[r * cols + c] = i
+          break
+        }
+      }
+    }
+  }
+  const centroids = features.map((f) => path.centroid(f))
+  const cellsOf = features.map(() => [])
+  owner.forEach((i, k) => i >= 0 && cellsOf[i].push(k))
+  // 점이 하나도 안 잡힌 작은 구는 가운데 칸 하나를 준다
+  features.forEach((_, i) => {
+    if (cellsOf[i].length) return
+    const c = Math.floor(centroids[i][0] / cell)
+    const r = Math.floor(centroids[i][1] / cell)
+    if (c >= 0 && r >= 0 && c < cols && r < rows && owner[r * cols + c] < 0) {
+      owner[r * cols + c] = i
+      cellsOf[i].push(r * cols + c)
+    }
+  })
+  const borders = []
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const a = owner[r * cols + c]
+      if (a < 0) continue
+      const right = c + 1 < cols ? owner[r * cols + c + 1] : -1
+      const down = r + 1 < rows ? owner[(r + 1) * cols + c] : -1
+      if (right >= 0 && right !== a) borders.push([(c + 1) * cell, (r + 0.5) * cell, true, true])
+      if (down >= 0 && down !== a) borders.push([(c + 0.5) * cell, (r + 1) * cell, false, true])
+    }
+  }
+  return { mobile: true, rect, cell, w, h, cols, rows, owner, cellsOf, centroids, inset: null, seoul: null, borders }
 }
 
 // 상자 가장자리 중 점 p 쪽으로 가장 가까운 곳
@@ -443,11 +489,13 @@ export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor, focu
   // 울릉도·독도 상자 테두리 (점선)
   // (공유 이미지처럼 점이 큰 그림에서는 선도 조금 굵게)
   const line = Math.max(1, Math.round(cell / 7))
-  ctx.strokeStyle = noneColor()
-  ctx.setLineDash([3 * line, 3 * line])
-  ctx.lineWidth = line
-  ctx.strokeRect(Math.round(inset.x) + 0.5, Math.round(inset.y) + 0.5, inset.w, inset.h)
-  ctx.setLineDash([])
+  if (inset) {
+    ctx.strokeStyle = noneColor()
+    ctx.setLineDash([3 * line, 3 * line])
+    ctx.lineWidth = line
+    ctx.strokeRect(Math.round(inset.x) + 0.5, Math.round(inset.y) + 0.5, inset.w, inset.h)
+    ctx.setLineDash([])
+  }
 
   // 짬뽕 모드 서울 상자: 짬뽕 빨강 점선 상자 + 전국 지도의 서울에서 상자까지 작은 점 줄
   if (grid.seoul) {

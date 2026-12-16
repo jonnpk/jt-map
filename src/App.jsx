@@ -13,6 +13,7 @@ import { JJ_PALETTE, bestScoreMap, groupShops, meanderUrl } from './jjamppong.js
 import { groupByRegion } from './places.js'
 import { findCity } from './cityLink.js'
 import { GU_REGIONS, SEOUL_ID } from './seoulGu.js'
+import { MOBILE_MAX } from './dotGrid.js'
 
 const NO_PLACES = []
 
@@ -67,6 +68,17 @@ function useTouchDevice() {
   return touch
 }
 
+// 휴대폰 폭(지도 자리가 휴대폰 배치)인지: 짬뽕 모드 서울 구를 지도 옆 상자 대신 시트 안 서울 카드로 보여준다.
+function usePhoneWidth() {
+  const [phone, setPhone] = useState(() => window.innerWidth < MOBILE_MAX)
+  useEffect(() => {
+    const update = () => setPhone(window.innerWidth < MOBILE_MAX)
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+  return phone
+}
+
 // admin = true 이면 /admin 화면: 지역을 골라서 상태를 고칠 수 있다.
 export default function App({ admin = false }) {
   const [visits, setVisits] = useState(null) // DB에서 받은 방문 기록
@@ -88,6 +100,7 @@ export default function App({ admin = false }) {
   // 공개 화면은 처음에 "아직 하나도 안 켜짐"으로 시작해서, 숫자가 0부터 올라가게 한다.
   const [introLit, setIntroLit] = useState(() => (admin ? null : new Set()))
   const touch = useTouchDevice()
+  const phone = usePhoneWidth()
   const [bottomRef, bottomHeight] = useHeight()
 
   useEffect(() => {
@@ -199,6 +212,12 @@ export default function App({ admin = false }) {
   // - 휴대폰: 아래 시트 / PC: 오른쪽 아래 카드 (툴팁은 마우스를 따라다녀서 링크를 누를 수 없으니까)
   // - 관리자 화면: 편집 판
   const showSheet = !admin && picked
+  // 휴대폰 짬뽕 모드에서 서울이나 서울 구를 고르면 시트 안에 서울 카드(구 지도)를 넣는다
+  const seoulRegion = regions?.find((r) => r.id === SEOUL_ID) ?? null
+  const seoulCard =
+    jj && phone && showSheet && (picked.id === SEOUL_ID || picked.gu)
+      ? { starMap, focusStars, onPick: pick, seoulRegion }
+      : null
   const avoidBottom = touch ? bottomHeight : 0
 
   const visited = ready ? regionIds.filter((id) => starsOf(starMap, id) > 0).length : 0
@@ -275,6 +294,7 @@ export default function App({ admin = false }) {
           focusPlaceId={pickedPlace}
           card={!touch}
           shops={jj ? (shopsByRegion.get(picked.id) ?? []) : undefined}
+          seoul={seoulCard}
           onClose={() => pick(null)}
           ref={touch ? bottomRef : undefined}
         />
