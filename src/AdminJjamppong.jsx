@@ -133,6 +133,13 @@ export default function AdminJjamppong({ region, shops, onChange }) {
       {pager}
 
       <form className="admin-place-form" onSubmit={submit}>
+        {/* 순서: 네이버 지도 링크 → 가게 이름 → 한 줄 평 (2026-12-16 JONN 요청) */}
+        <input
+          value={form.link}
+          onChange={(e) => set('link', e.target.value)}
+          placeholder="네이버 지도 링크 (공유 → 복사한 글 그대로 OK)"
+          aria-label="네이버 지도 링크"
+        />
         <input
           value={form.name}
           onChange={(e) => set('name', e.target.value)}
@@ -170,12 +177,6 @@ export default function AdminJjamppong({ region, shops, onChange }) {
           placeholder="한 줄 평 (40자까지, 없어도 돼요)"
           aria-label="한 줄 평"
           maxLength={40}
-        />
-        <input
-          value={form.link}
-          onChange={(e) => set('link', e.target.value)}
-          placeholder="네이버 지도 링크 (공유 → 복사한 글 그대로 OK)"
-          aria-label="네이버 지도 링크"
         />
         <div className="admin-form-buttons">
           <button className="primary" disabled={busy}>
