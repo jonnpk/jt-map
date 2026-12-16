@@ -19,14 +19,17 @@ export const JJ_PALETTE = {
   },
 }
 
-// 국물 종류 꼬리표 (DB 값 그대로 화면에 쓴다)
-export const SOUPS = ['빨간', '하얀', '굴', '기타']
-export const SOUP_COLORS = {
-  빨간: 'var(--high)', // 지금 팔레트의 가장 밝은 빨강
-  하얀: '#F1EEF2',
-  굴: '#7FD6E8',
-  기타: '#B79BFF',
+// 대표 메뉴 꼬리표: 그 집의 주무기 짬뽕 (DB 칸 menu, 2026-12-16 국물 종류 → 대표 메뉴로 바꿈)
+// 메뉴를 늘리려면 여기 두 줄과 DB 규칙(supabase/jjamppong-menu.sql)을 같이 고친다.
+export const MENUS = ['해물짬뽕', '차돌짬뽕', '굴짬뽕', '그외']
+export const MENU_COLORS = {
+  해물짬뽕: 'var(--high)', // 지금 팔레트의 가장 밝은 빨강
+  차돌짬뽕: '#FF9EC4',
+  굴짬뽕: '#7FD6E8',
+  그외: '#B79BFF',
 }
+// 꼬리표 글자: '그외'는 그냥 "짬뽕"으로
+export const menuLabel = (menu) => (menu === '그외' ? '짬뽕' : menu)
 
 // 중국집 그릇의 빨간 번개무늬(뇌문) 띠를 CSS 배경 그림으로 만든다 (카드 윗변에 두른다).
 // 6칸마다 되풀이되는 무늬 + 위아래 줄. 짬뽕 그릇 그림(soupScene.js)과 같은 무늬다.
@@ -47,7 +50,7 @@ export function bestScoreMap(shops) {
   return map
 }
 
-// 지역별 짬뽕집 목록 (점수 높은 순, 인생 짬뽕이 맨 위). 서울 = 서울 모든 구의 가게
+// 지역별 짬뽕집 목록 (점수 높은 순, 같으면 먼저 적은 집). 서울 = 서울 모든 구의 가게
 export function groupShops(shops) {
   const map = new Map()
   for (const s of shops) {
@@ -56,6 +59,6 @@ export function groupShops(shops) {
       map.get(id).push(s)
     }
   }
-  for (const list of map.values()) list.sort((a, b) => b.best - a.best || b.score - a.score || a.created_at.localeCompare(b.created_at))
+  for (const list of map.values()) list.sort((a, b) => b.score - a.score || a.created_at.localeCompare(b.created_at))
   return map
 }

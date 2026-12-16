@@ -110,7 +110,7 @@ export default function App({ admin = false }) {
     // 짬뽕집도 부수 기능: 못 불러와도(예: 아직 jjamppong 표를 안 만듦) 지도는 그대로
     supabase
       .from('jjamppong')
-      .select('id, region_id, name, score, soup, spicy, fire, noodle, best, memo, naver_url, created_at')
+      .select('id, region_id, name, score, menu, memo, naver_url, created_at')
       .then(({ data, error }) =>
         error ? console.warn('짬뽕집을 불러오지 못했어요:', error.message) : setShops(data),
       )
