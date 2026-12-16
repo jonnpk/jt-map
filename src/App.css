@@ -2687,16 +2687,95 @@ button.legend-col:focus-visible {
   font-size: 9px;
 }
 
-/* 휴대폰 짬뽕 모드 서울 카드: 서울을 누르면 시트 안에 서울 25개 구 도트 지도 (src/SeoulMap.jsx, 2026-12-16)
-   예전 지도 옆 서울 상자처럼 빨간 점선 테두리. 시트는 지도가 들어가는 만큼 조금 더 높이 올라온다. */
-.sheet.has-seoul {
-  max-height: 80vh;
+/* 휴대폰 짬뽕 모드 서울 팝업 (src/SeoulPopup.jsx · SeoulMap.jsx, 2026-12-16 JONN 요청)
+   서울을 누르면 한 겹 더: 화면 위쪽에 확대 서울 지도 팝업, 구를 누르면 그 아래로 시트가 올라온다.
+   층 순서: 툴팁(10) < 어두운 바깥(15) < 팝업(16) < 팝업 위 시트(17) < 공유 창(20) */
+.seoul-pop-backdrop {
+  position: fixed;
+  z-index: 15;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  animation: seoul-fade 0.18s ease-out;
+}
+
+.seoul-pop {
+  position: fixed;
+  z-index: 16;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  padding: 10px 12px 8px;
+  border: 1px dashed var(--low);
+  border-top: 2px solid var(--high);
+  background: #0a0c0a;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  animation: seoul-pop 0.2s ease-out;
+}
+
+@keyframes seoul-fade {
+  from { opacity: 0; }
+}
+
+@keyframes seoul-pop {
+  from { opacity: 0; transform: scale(0.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seoul-pop,
+  .seoul-pop-backdrop {
+    animation: none;
+  }
+}
+
+.seoul-pop-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.seoul-pop-title {
+  flex: 1;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.seoul-pop-title small {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.seoul-pop-all {
+  padding: 4px 9px;
+  border: 1px solid var(--low);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.seoul-pop-all.is-on {
+  border-color: var(--high);
+  color: var(--high);
+}
+
+.seoul-pop-hint {
+  margin: 6px 0 0;
+  color: var(--high);
+  font-size: 12px;
+  text-align: center;
+}
+
+.seoul-pop-hint.is-quiet {
+  color: var(--muted);
 }
 
 .seoul-card {
   position: relative;
-  margin: 14px 0 0;
-  border: 1px dashed var(--low);
+  margin: 8px 0 0;
   background: var(--bg);
   overflow: hidden;
 }
@@ -2707,37 +2786,13 @@ button.legend-col:focus-visible {
 }
 
 .seoul-card-touch {
-  touch-action: pan-y; /* 세로로 쓸면 시트 스크롤·쓸어내리기 */
+  touch-action: none; /* 팝업 지도에서는 누르기만 (화면이 끌려 다니지 않게) */
 }
 
-.seoul-card-label {
-  position: absolute;
-  z-index: 1;
-  left: 8px;
-  top: 5px;
-  color: var(--text);
-  font-size: 11px;
-  pointer-events: none;
-}
-
-.seoul-card-label small {
-  margin-left: 4px;
-  color: var(--muted);
-  font-size: 10px;
-}
-
-.seoul-card-all {
-  position: absolute;
-  z-index: 1;
-  right: 6px;
-  top: 4px;
-  padding: 3px 8px;
-  border: 1px solid var(--low);
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
+/* 팝업 위로 올라오는 시트: 팝업 아래 남은 자리까지만 (높이 한도는 RegionSheet가 style로 정한다) */
+.sheet.over-popup {
+  z-index: 17;
+  min-height: 0;
 }
 
 /* 서울 전체 목록에서 가게마다 붙는 구 이름 */

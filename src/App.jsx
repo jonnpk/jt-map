@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import KoreaMap from './KoreaMap.jsx'
 import Hud from './Hud.jsx'
 import RegionSheet from './RegionSheet.jsx'
+import SeoulPopup from './SeoulPopup.jsx'
 import AdminPanel from './AdminPanel.jsx'
 import DbNotice from './DbNotice.jsx'
 import RegionSearch from './RegionSearch.jsx'
@@ -79,6 +80,8 @@ function usePhoneWidth() {
   return phone
 }
 
+const isSeoulFamily = (r) => !!r && (r.id === SEOUL_ID || !!r.gu)
+
 // admin = true 이면 /admin 화면: 지역을 골라서 상태를 고칠 수 있다.
 export default function App({ admin = false }) {
   const [visits, setVisits] = useState(null) // DB에서 받은 방문 기록
@@ -93,6 +96,9 @@ export default function App({ admin = false }) {
   const [focusStars, setFocusStars] = useState(0) // 범례에서 고른 별점 (0 = 전체)
   const [mode, setMode] = useState(startMode) // 여행 | 짬뽕(jj)
   const jj = mode === 'jj'
+  const [seoulPop, setSeoulPop] = useState(false) // 서울 팝업이 열려 있는지 (휴대폰 짬뽕 모드)
+  const popOpenRef = useRef(false) // 같은 값 (뒤로가기 처리에서 바로 읽으려고)
+  const [popBottom, setPopBottom] = useState(0) // 서울 팝업 아래 끝 (px). 시트는 이 아래까지만 올라온다
   // 고를 수 있는 지역: 전국 시·군 (+ 짬뽕 모드면 서울 25개 구, src/seoulGu.js). 숫자·범례는 전국 시·군만 센다.
   const pickable = useMemo(() => (regions && jj ? [...regions, ...GU_REGIONS] : regions), [regions, jj])
   setPalette(jj ? JJ_PAL : null)
@@ -101,6 +107,9 @@ export default function App({ admin = false }) {
   const [introLit, setIntroLit] = useState(() => (admin ? null : new Set()))
   const touch = useTouchDevice()
   const phone = usePhoneWidth()
+  // 휴대폰 짬뽕 모드: 서울을 누르면 시트 대신 서울 팝업 (PC·태블릿은 지도 옆 서울 상자)
+  const popMode = jj && phone && !admin
+  const popOpen = popMode && seoulPop
   const [bottomRef, bottomHeight] = useHeight()
 
   useEffect(() => {
@@ -135,10 +144,61 @@ export default function App({ admin = false }) {
   }, [])
 
   // 지역 고르기 (지도·검색). 랜덤 Pick으로 고른 장소 강조는 지운다.
+  // 휴대폰 짬뽕 모드에서 서울(또는 서울 구)을 고르면 시트 대신 서울 팝업을 연다.
   function pick(region) {
+    if (popMode && isSeoulFamily(region)) return openSeoulPopup(region)
     setPicked(region)
     setPickedPlace(null)
   }
+
+  // ── 서울 팝업 (휴대폰 짬뽕 모드, src/SeoulPopup.jsx) ──
+  // 휴대폰 뒤로가기 버튼으로 닫을 수 있게, 팝업과 시트를 열 때마다 브라우저 방문 기록에 한 칸씩 쌓는다.
+  // 비유: 책갈피를 꽂아 두는 것. 뒤로가기를 누르면 맨 위 책갈피(시트)부터 하나씩 빠지며 닫힌다.
+  //  - { jt: 'seoul' }       : 서울 팝업만 열린 상태
+  //  - { jt: 'seoul-sheet' } : 팝업 위에 구(또는 서울 전체) 시트까지 열린 상태
+  // ✕ 버튼·바깥 누르기로 닫을 때도 쌓아 둔 책갈피를 같이 빼서(history.back) 뒤로가기 기록이 꼬이지 않게 한다.
+  function openSeoulPopup(region) {
+    if (!popOpenRef.current) {
+      window.history.pushState({ jt: 'seoul' }, '')
+      popOpenRef.current = true
+      setSeoulPop(true)
+    }
+    if (region?.gu) pickInPopup(region)
+  }
+  function pickInPopup(region) {
+    if (!region) return closeSheetInPopup()
+    if (window.history.state?.jt !== 'seoul-sheet') window.history.pushState({ jt: 'seoul-sheet' }, '')
+    setPicked(region)
+    setPickedPlace(null)
+  }
+  function closeSheetInPopup() {
+    if (window.history.state?.jt === 'seoul-sheet') window.history.back()
+    else setPicked(null)
+  }
+  function closeSeoulPopup() {
+    const at = window.history.state?.jt
+    if (at === 'seoul-sheet') window.history.go(-2)
+    else if (at === 'seoul') window.history.back()
+    else {
+      popOpenRef.current = false
+      setSeoulPop(false)
+      setPicked(null)
+    }
+  }
+  // 뒤로가기(또는 위 함수들의 history.back)가 일어나면: 시트 책갈피가 빠졌으면 시트만, 팝업 책갈피까지 빠졌으면 팝업도 닫는다
+  useEffect(() => {
+    const onPop = (e) => {
+      if (!popOpenRef.current) return
+      setPicked(null)
+      setPickedPlace(null)
+      if (e.state?.jt !== 'seoul') {
+        popOpenRef.current = false
+        setSeoulPop(false)
+      }
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
 
   // 랜덤 Pick: JONN's Pick 장소 중 하나를 골라 그 지역으로 날아가고 정보 카드(시트)를 연다.
   function randomPick() {
@@ -162,12 +222,17 @@ export default function App({ admin = false }) {
     if (!pool.length) return
     const shop = pool[Math.floor(Math.random() * pool.length)]
     setFocusStars(0)
-    setPicked(byId.get(shop.region_id))
+    const region = byId.get(shop.region_id)
+    if (popMode && isSeoulFamily(region)) {
+      openSeoulPopup(region)
+      if (!region.gu) pickInPopup(region) // 서울 전체로 기록된 집이면 서울 전체 목록
+    } else setPicked(region)
     setPickedPlace(shop.id)
     setFly({ id: shop.region_id, at: Date.now() })
   }
 
   function changeMode(next) {
+    if (popOpenRef.current) closeSeoulPopup()
     setMode(next)
     // 서울 구를 보던 중에 여행 모드로 돌아가면 서울 전체로 (여행 모드엔 구가 없으니까)
     if (next !== 'jj' && picked?.gu) setPicked(regions?.find((r) => r.id === SEOUL_ID) ?? null)
@@ -180,7 +245,8 @@ export default function App({ admin = false }) {
     if (admin || !startCity || !pickable) return
     const region = findCity(pickable, startCity)
     if (!region) return
-    setPicked(region)
+    if (startMode === 'jj' && window.innerWidth < MOBILE_MAX && isSeoulFamily(region)) openSeoulPopup(region)
+    else setPicked(region)
     setFly({ id: region.id, at: Date.now() })
     // 처음 한 번만 (모드를 바꿔도 다시 날아가지 않게)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -212,12 +278,7 @@ export default function App({ admin = false }) {
   // - 휴대폰: 아래 시트 / PC: 오른쪽 아래 카드 (툴팁은 마우스를 따라다녀서 링크를 누를 수 없으니까)
   // - 관리자 화면: 편집 판
   const showSheet = !admin && picked
-  // 휴대폰 짬뽕 모드에서 서울이나 서울 구를 고르면 시트 안에 서울 카드(구 지도)를 넣는다
   const seoulRegion = regions?.find((r) => r.id === SEOUL_ID) ?? null
-  const seoulCard =
-    jj && phone && showSheet && (picked.id === SEOUL_ID || picked.gu)
-      ? { starMap, focusStars, onPick: pick, seoulRegion }
-      : null
   const avoidBottom = touch ? bottomHeight : 0
 
   const visited = ready ? regionIds.filter((id) => starsOf(starMap, id) > 0).length : 0
@@ -235,8 +296,8 @@ export default function App({ admin = false }) {
         onLoad={setRegions}
         placesByRegion={placesByRegion}
         onPick={pick}
-        pickedId={picked?.id}
-        avoidBottom={avoidBottom}
+        pickedId={popOpen ? SEOUL_ID : picked?.id}
+        avoidBottom={popOpen ? 0 : avoidBottom}
         searchBar={!admin}
         intro={!admin}
         dataReady={!!visits}
@@ -286,6 +347,18 @@ export default function App({ admin = false }) {
       {/* 방문 기록이 없는데 오류가 났거나 너무 오래 걸리면 안내. 늦게라도 도착하면 저절로 사라진다. */}
       {!visits && (error || slow) && <DbNotice admin={admin} />}
 
+      {popOpen && (
+        <SeoulPopup
+          starMap={starMap}
+          focusStars={focusStars}
+          pickedId={picked?.id}
+          onPick={pickInPopup}
+          onShowAll={() => seoulRegion && pickInPopup(seoulRegion)}
+          onClose={closeSeoulPopup}
+          onBottom={setPopBottom}
+        />
+      )}
+
       {showSheet && (
         <RegionSheet
           region={picked}
@@ -294,8 +367,8 @@ export default function App({ admin = false }) {
           focusPlaceId={pickedPlace}
           card={!touch}
           shops={jj ? (shopsByRegion.get(picked.id) ?? []) : undefined}
-          seoul={seoulCard}
-          onClose={() => pick(null)}
+          onClose={popOpen ? closeSheetInPopup : () => pick(null)}
+          overPopup={popOpen ? popBottom : 0}
           ref={touch ? bottomRef : undefined}
         />
       )}
