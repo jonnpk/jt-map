@@ -58,6 +58,7 @@ export function usePages(items, resetKey) {
   const [page, setPage] = useState(0)
   const [slide, setSlide] = useState('') // 방금 넘긴 방향: 'from-right' | 'from-left' (들어오는 움직임)
   const drag = useRef(null)
+  const tallest = useRef({ key: null, h: 0 }) // 이 지역(resetKey)에서 지금까지 본 쪽 중 가장 높은 목록 높이 (px)
   const pages = Math.max(1, Math.ceil(items.length / PLACES_PER_PAGE))
   useEffect(() => {
     setPage(0)
@@ -89,6 +90,20 @@ export function usePages(items, resetKey) {
   const slideClass = slide ? `is-${slide}` : ''
   const listProps = {}
   if (pages > 1) {
+    // 목록 높이 고정 (2026-12-16): 5곳 있는 쪽에서 1곳 있는 쪽으로 넘기면 시트가 쑥 줄어들어
+    // 다른 도시로 넘어간 것처럼 보였다. 그래서 지금까지 본 가장 높은 쪽(보통 5줄 꽉 찬 첫 쪽)의 높이를
+    // 기억해 두고, 짧은 쪽도 그 높이(min-height)를 유지한다. 빈 아래쪽은 그냥 비워 둔다.
+    listProps.ref = (el) => {
+      if (!el) return
+      const t = tallest.current
+      if (t.key !== resetKey) Object.assign(t, { key: resetKey, h: 0 }) // 다른 지역이면 새로 잰다
+      el.style.minHeight = '' // 이 쪽 원래 높이를 재려고 잠깐 풀었다가
+      let h = el.offsetHeight
+      // 랜덤 Pick으로 덜 찬 마지막 쪽부터 열렸으면, 꽉 찬 쪽 높이를 줄 수로 어림한다
+      if (!t.h && shown.length < PLACES_PER_PAGE) h = (h / shown.length) * PLACES_PER_PAGE
+      t.h = Math.max(t.h, h)
+      el.style.minHeight = `${t.h}px` // 가장 높았던 높이로 고정
+    }
     listProps.onTouchStart = (e) => {
       if (e.touches.length !== 1) return (drag.current = null)
       const t = e.touches[0]
