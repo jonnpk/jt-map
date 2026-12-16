@@ -12,6 +12,7 @@ import { makeStarMap, setPalette, starsOf } from './visitStatus.js'
 import { JJ_PALETTE, bestScoreMap, groupShops, meanderUrl } from './jjamppong.js'
 import { groupByRegion } from './places.js'
 import { findCity } from './cityLink.js'
+import { GU_REGIONS, SEOUL_ID } from './seoulGu.js'
 
 const NO_PLACES = []
 
@@ -80,6 +81,8 @@ export default function App({ admin = false }) {
   const [focusStars, setFocusStars] = useState(0) // 범례에서 고른 별점 (0 = 전체)
   const [mode, setMode] = useState(startMode) // 여행 | 짬뽕(jj)
   const jj = mode === 'jj'
+  // 고를 수 있는 지역: 전국 시·군 (+ 짬뽕 모드면 서울 25개 구, src/seoulGu.js). 숫자·범례는 전국 시·군만 센다.
+  const pickable = useMemo(() => (regions && jj ? [...regions, ...GU_REGIONS] : regions), [regions, jj])
   setPalette(jj ? JJ_PAL : null)
   // 첫 화면 등장 애니메이션 동안 지금까지 불이 켜진 지역들 (null = 다 켜짐).
   // 공개 화면은 처음에 "아직 하나도 안 켜짐"으로 시작해서, 숫자가 0부터 올라가게 한다.
@@ -141,7 +144,7 @@ export default function App({ admin = false }) {
 
   // 짬뽕 모드 주사위 = 오늘의 짬뽕: 짬뽕집 하나를 골라 그 지역으로 날아간다
   function randomShop() {
-    const byId = new Map(regions?.map((r) => [r.id, r]))
+    const byId = new Map(pickable?.map((r) => [r.id, r]))
     const pool = shops.filter((s) => byId.has(s.region_id) && s.id !== pickedPlace)
     if (!pool.length) return
     const shop = pool[Math.floor(Math.random() * pool.length)]
@@ -153,17 +156,21 @@ export default function App({ admin = false }) {
 
   function changeMode(next) {
     setMode(next)
+    // 서울 구를 보던 중에 여행 모드로 돌아가면 서울 전체로 (여행 모드엔 구가 없으니까)
+    if (next !== 'jj' && picked?.gu) setPicked(regions?.find((r) => r.id === SEOUL_ID) ?? null)
     setFocusStars(0)
     setPickedPlace(null)
   }
 
   // 도시 링크(?city=)로 들어왔으면: 지도가 준비되자마자 그 도시로 날아가서 정보(시트·카드)를 연다
   useEffect(() => {
-    if (admin || !startCity || !regions) return
-    const region = findCity(regions, startCity)
+    if (admin || !startCity || !pickable) return
+    const region = findCity(pickable, startCity)
     if (!region) return
     setPicked(region)
     setFly({ id: region.id, at: Date.now() })
+    // 처음 한 번만 (모드를 바꿔도 다시 날아가지 않게)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [admin, regions])
 
   // 범례 별점 거르기: Esc를 누르면 풀린다
@@ -246,7 +253,7 @@ export default function App({ admin = false }) {
           !admin &&
           ready && (
             <div className="search-row">
-              <RegionSearch regions={regions} starMap={starMap} onPick={pick} />
+              <RegionSearch regions={pickable} starMap={starMap} onPick={pick} />
               {(jj ? shops.length > 0 : places.length > 0) && (
                 <RandomPick onPick={randomPick} label={jj ? '오늘의 짬뽕: 짬뽕집 한 곳 랜덤으로 보기' : undefined} />
               )}
@@ -276,7 +283,7 @@ export default function App({ admin = false }) {
       {admin && visits && (
         <AdminPanel
           selected={picked}
-          regions={regions}
+          regions={pickable}
           onSelect={pick}
           starMap={starMap}
           onSaved={updateVisit}

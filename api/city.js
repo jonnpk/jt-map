@@ -1,5 +1,6 @@
 import { REGIONS } from './_regions.js'
 import { citySlug, findCity } from '../src/cityLink.js'
+import { GU_REGIONS, SEOUL_ID } from '../src/seoulGu.js'
 
 // ─────────────────────────────────────────────────────────────
 // 도시 링크 미리보기 (카톡·인스타 DM·페이스북 등에 ?city= 링크를 붙였을 때 뜨는 카드)
@@ -48,7 +49,9 @@ function names(list, max = 3) {
 export async function cityPreview(region, jj) {
   const id = encodeURIComponent(region.id)
   if (jj) {
-    const shops = await rest('jjamppong', `select=name,score,best&region_id=eq.${id}`)
+    // 서울 짬뽕집은 구 번호(11110 ~ 11740)로 적혀 있어서, 서울이면 11로 시작하는 줄을 모두 읽는다 (src/seoulGu.js)
+    const where = region.id === SEOUL_ID ? 'like.11*' : `eq.${id}`
+    const shops = await rest('jjamppong', `select=name,score,best&region_id=${where}`)
     shops.sort((a, b) => b.best - a.best || b.score - a.score)
     const best = shops.length ? Math.max(...shops.map((s) => Number(s.score))) : 0
     return {
@@ -95,8 +98,9 @@ export function previewHtml({ title, description, url }) {
 
 export async function GET(request) {
   const params = new URL(request.url).searchParams
-  const region = findCity(REGIONS, params.get('city'))
   const jj = params.get('mode') === 'jj'
+  // 짬뽕 모드 링크는 서울 구(예: 서울-마포구)도 받는다
+  const region = findCity(jj ? [...REGIONS, ...GU_REGIONS] : REGIONS, params.get('city'))
   const query = new URLSearchParams()
   if (jj) query.set('mode', 'jj')
   if (region) query.set('city', citySlug(region))

@@ -1,4 +1,5 @@
 import { normalizeStars } from './visitStatus.js'
+import { regionsOfShop } from './seoulGu.js'
 
 // 짬뽕 모드: 같은 도트 지도를 "짬뽕 점수" 안경으로 바꿔 끼운다.
 // 지역 색 = 그 지역에서 먹은 짬뽕집 중 가장 높은 점수 (0.5 ~ 5, 별점과 같은 단위).
@@ -37,18 +38,23 @@ export function meanderUrl(color) {
 }
 
 // 지역별 "최고 점수" 표 (별점 starMap과 같은 모양이라 지도·범례·진행 바·검색을 그대로 쓴다)
+// 서울 구 가게는 그 구와 서울(전국 지도의 서울 점) 두 곳에 같이 센다 (src/seoulGu.js)
 export function bestScoreMap(shops) {
   const map = new Map()
-  for (const s of shops) map.set(s.region_id, Math.max(map.get(s.region_id) ?? 0, normalizeStars(s.score)))
+  for (const s of shops) {
+    for (const id of regionsOfShop(s.region_id)) map.set(id, Math.max(map.get(id) ?? 0, normalizeStars(s.score)))
+  }
   return map
 }
 
-// 지역별 짬뽕집 목록 (점수 높은 순, 인생 짬뽕이 맨 위)
+// 지역별 짬뽕집 목록 (점수 높은 순, 인생 짬뽕이 맨 위). 서울 = 서울 모든 구의 가게
 export function groupShops(shops) {
   const map = new Map()
   for (const s of shops) {
-    if (!map.has(s.region_id)) map.set(s.region_id, [])
-    map.get(s.region_id).push(s)
+    for (const id of regionsOfShop(s.region_id)) {
+      if (!map.has(id)) map.set(id, [])
+      map.get(id).push(s)
+    }
   }
   for (const list of map.values()) list.sort((a, b) => b.best - a.best || b.score - a.score || a.created_at.localeCompare(b.created_at))
   return map

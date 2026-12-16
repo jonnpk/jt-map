@@ -15,6 +15,7 @@ import {
 } from './visitStatus.js'
 import { PLACES_TITLE, VISIT_RATE_LABEL } from './texts.js'
 import { JJ_PALETTE, MEANDER } from './jjamppong.js'
+import { SEOUL_ID, isSeoulGu } from './seoulGu.js'
 import { MINI_BOWL } from './JjBits.jsx'
 import { SCENE_H, SCENE_W, drawRiderFrame } from './Rider.jsx'
 import { STAR_PIXELS } from './Stars.jsx'
@@ -449,7 +450,9 @@ function drawCity(format, features, city, { jj }) {
   const list = jj ? shops : places
   const mapSpot = list.length ? L.map : { ...L.map, rect: L.emptyMap, cell: L.map.cell + 2 }
   const grid = buildGrid(features, w, h, { mobile: false, ...mapSpot })
-  const index = features.findIndex((f) => f.properties.id === region.id)
+  // 서울 구 카드(짬뽕 모드)는 전국 지도에서 서울을 빛나게 (작은 전국 지도엔 구가 없으니까)
+  const mapId = isSeoulGu(region.id) ? SEOUL_ID : region.id
+  const index = features.findIndex((f) => f.properties.id === mapId)
   const lit = stars || 0.5
   paintDots(ctx, grid, features, new Map(), grid.cell, () => 0)
   if (index >= 0) {

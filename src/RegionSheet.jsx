@@ -6,6 +6,7 @@ import { CategoryCounts } from './PlaceBits.jsx'
 import { PLACES_TITLE } from './texts.js'
 import { ShopList } from './JjBits.jsx'
 import CityShare from './CityShare.jsx'
+import { SEOUL_ID } from './seoulGu.js'
 
 // 지역을 골랐을 때 나오는 정보 판: 이름, 별점(안 가봄), 기억에 남는 장소(JONN's Pick).
 // - 휴대폰(card = false): 아래에서 올라오는 시트
@@ -57,7 +58,7 @@ export default function RegionSheet({ region, stars, places, focusPlaceId, card 
           <h3 className="places-title">
             짬뽕 기록 <b>{shops.length}</b>
           </h3>
-          <ShopList shops={shops} resetKey={region.id} focusId={focusPlaceId} />
+          <ShopList shops={shops} resetKey={region.id} focusId={focusPlaceId} showGu={region.id === SEOUL_ID} />
         </div>
       )}
       {!jj && places?.length > 0 && (
