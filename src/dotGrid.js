@@ -165,12 +165,16 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
 
 // (x, y) 위치의 지역 번호. 바다 위라면 radius 칸 안에서 가장 가까운 지역을 "자석처럼" 잡는다.
 // 광명·과천처럼 점이 1~3개뿐인 작은 도시도 고르기 쉽게 하려는 것.
-export function regionAt(grid, x, y, radius = 2) {
+// ok(지역 번호)를 주면 그 검사를 통과한 지역만 고른다 (범례 별점 거르기 중엔 빛나는 지역만).
+export function regionAt(grid, x, y, radius = 2, ok = null) {
   const { cell, cols, rows, owner } = grid
   const c0 = Math.floor(x / cell)
   const r0 = Math.floor(y / cell)
   if (c0 < 0 || r0 < 0 || c0 >= cols || r0 >= rows) return -1
-  if (owner[r0 * cols + c0] >= 0) return owner[r0 * cols + c0]
+  const here = owner[r0 * cols + c0]
+  // 지역 점 위를 정확히 눌렀으면 그 지역. 단, 고를 수 없는(어둡게 꺼진) 지역이면 아무것도 안 고른다
+  // (옆의 빛나는 지역이 대신 골라지면 "안 누른 곳이 눌렸다"로 느껴지니까)
+  if (here >= 0) return !ok || ok(here) ? here : -1
   let best = -1
   let bestD = Infinity
   for (let r = r0 - radius; r <= r0 + radius; r++) {
@@ -178,7 +182,7 @@ export function regionAt(grid, x, y, radius = 2) {
       if (c < 0 || r < 0 || c >= cols || r >= rows) continue
       const i = owner[r * cols + c]
       const d = (c - c0) ** 2 + (r - r0) ** 2
-      if (i >= 0 && d < bestD) {
+      if (i >= 0 && d < bestD && (!ok || ok(i))) {
         best = i
         bestD = d
       }
