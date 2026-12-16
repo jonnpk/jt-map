@@ -875,7 +875,7 @@ button.legend-col:focus-visible {
 }
 
 /* 그릇 줄은 점보다 넓어서 막대와 사이를 조금 더 띄운다 */
-.rail-bowls + .rail-bar {
+.rail-level + .rail-bar {
   margin-left: 2px;
 }
 
@@ -2812,4 +2812,53 @@ button.legend-col:focus-visible {
   border: 1px solid var(--star-empty);
   border-radius: 3px;
   font-size: 10px;
+}
+
+/* 짬뽕 그릇 단계 이름 (2026-12-16 JONN: 맛집 · 찐맛집 · 인생짬뽕, src/jjamppong.js 의 BOWL_NAMES) */
+.legend-name {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.legend-col.is-on .legend-name {
+  color: var(--high);
+}
+
+.rail-level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+/* 이름 줄만큼 짬뽕 줄은 조금 더 높게 */
+.rail-row:has(.rail-level) {
+  height: 34px;
+}
+
+.rail-name {
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg);
+}
+
+.rail-row.is-on .rail-name {
+  color: var(--high);
+}
+
+.jj-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.jj-rank small {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
 }

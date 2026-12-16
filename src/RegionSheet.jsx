@@ -5,6 +5,7 @@ import Stars from './Stars.jsx'
 import { CategoryCounts } from './PlaceBits.jsx'
 import { PLACES_TITLE } from './texts.js'
 import { ShopList } from './JjBits.jsx'
+import { bowlName } from './jjamppong.js'
 import CityShare from './CityShare.jsx'
 import { SEOUL_ID } from './seoulGu.js'
 
@@ -54,7 +55,7 @@ export default function RegionSheet({ region, stars, places, focusPlaceId, card 
         <p className="sheet-status">
           {jj && <span className="jj-best-word">최고</span>}
           <Stars value={stars} size={18} />
-          {!jj && <b>{starText(stars)}</b>}
+          {jj ? <b>{bowlName(stars)}</b> : <b>{starText(stars)}</b>}
           {jj && <span className="jj-bowls">짬뽕집 {shops.length}곳</span>}
         </p>
       ) : (

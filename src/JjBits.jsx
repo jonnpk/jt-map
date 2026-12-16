@@ -1,5 +1,5 @@
 import { usePages } from './PlaceBits.jsx'
-import { MENU_COLORS, MINI_BOWL, menuLabel, normalizeBowls } from './jjamppong.js'
+import { MENU_COLORS, MINI_BOWL, bowlName, menuLabel, normalizeBowls } from './jjamppong.js'
 import { Bowls } from './Stars.jsx'
 import { SEOUL_GU } from './seoulGu.js'
 
@@ -119,7 +119,11 @@ export function ShopList({ shops, compact = false, resetKey, focusId, showGu = f
             <div className="jj-line">
               <MenuTag menu={s.menu} />
               <ShopName shop={s} />
-              <Bowls value={normalizeBowls(s.bowls)} size={10} className="jj-score" />
+              {/* 단계 이름 + 그릇 (예: 찐맛집 ▣▣□) */}
+              <span className="jj-score jj-rank">
+                <small>{bowlName(s.bowls)}</small>
+                <Bowls value={normalizeBowls(s.bowls)} size={10} />
+              </span>
             </div>
             <ShopDetail shop={s} gu={guOf(s)} />
           </li>

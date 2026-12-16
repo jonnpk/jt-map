@@ -17,8 +17,13 @@ export function normalizeBowls(value) {
 // 작은 도트 그릇 (7×5칸): 진행 바 한 칸, 그릇 점수 한 개
 export const MINI_BOWL = ['#######', '#######', '.#####.', '..###..', '.#####.']
 
-// 글자로 쓸 때 (카톡 미리보기·공유 문구): "그릇 2/3"
-export const bowlText = (n) => `그릇 ${n}/${BOWL_MAX}`
+// 단계 이름 (2026-12-16 JONN: 그릇 그림만으로는 무슨 뜻인지 헷갈려서). 그릇 1개도 별 4점쯤인 맛집이다.
+// 3개 "인생짬뽕"은 아직 만나지 못한 한 그릇을 위해 열어 둔 자리 (JONN: 지금까지 간 곳 중엔 아직 없음).
+export const BOWL_NAMES = { 1: '맛집', 2: '찐맛집', 3: '인생짬뽕' }
+export const bowlName = (n) => BOWL_NAMES[normalizeBowls(n)] ?? ''
+
+// 글자로 쓸 때 (카톡 미리보기·공유 문구): 단계 이름 (예: "찐맛집")
+export const bowlText = (n) => bowlName(n)
 
 // 짬뽕 모드 색: 고추기름 레드 (2026-12-15 JONN 선택. 후보였던 크림슨 칠리·체리 레드는 프로젝트 파일 jjamppong/01-palettes.png)
 // 주황 쪽으로 기울지 않게 색상(hue)을 0도(순수 빨강)에 묶었다.

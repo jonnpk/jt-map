@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { BowlPixel, PixelStar } from './Stars.jsx'
-import { BOWL_VALUES } from './jjamppong.js'
+import { BOWL_VALUES, bowlName } from './jjamppong.js'
 import { STAR_MAX, starText } from './visitStatus.js'
 
 // 관리자용 별점 고르기. 별 하나를 왼쪽 반 / 오른쪽 반으로 나눠서
@@ -61,7 +61,7 @@ export function BowlPicker({ value, disabled, onPick, emptyText = '그릇?' }) {
             key={v}
             type="button"
             className={v <= shown ? 'bowl-hit is-on' : 'bowl-hit'}
-            aria-label={`그릇 ${v}개`}
+            aria-label={`그릇 ${v}개 ${bowlName(v)}`}
             aria-pressed={v === value}
             disabled={disabled}
             onPointerEnter={(e) => e.pointerType === 'mouse' && setPreview(v)}
@@ -74,7 +74,7 @@ export function BowlPicker({ value, disabled, onPick, emptyText = '그릇?' }) {
         ))}
       </div>
       <span className={`star-picker-value${preview != null && preview !== value ? ' is-preview' : ''}`}>
-        {shown ? `${shown} / ${BOWL_VALUES.length}` : emptyText}
+        {shown ? `${bowlName(shown)} (${shown}/${BOWL_VALUES.length})` : emptyText}
       </span>
     </div>
   )

@@ -6,6 +6,7 @@ import { colorOf, glows, starsOf, starText } from './visitStatus.js'
 import Stars from './Stars.jsx'
 import PlaceList from './PlaceList.jsx'
 import { ShopList } from './JjBits.jsx'
+import { bowlName } from './jjamppong.js'
 import { POUR_MS, STEAM_FROM, startSoupFx } from './soupFx.js'
 import { GU_REGIONS, SEOUL_ID, isSeoulGu, loadSeoulGu } from './seoulGu.js'
 
@@ -526,7 +527,7 @@ export default function KoreaMap({
               <span className="tooltip-stars">
                 <Stars value={hoveredStars} size={11} />
                 {/* 짬뽕은 그릇 그림만 (빈 그릇 칸이 있어서 숫자가 없어도 3개 중 몇 개인지 보인다) */}
-                {!shopsByRegion && starText(hoveredStars)}
+                {shopsByRegion ? bowlName(hoveredStars) : starText(hoveredStars)}
               </span>
             ) : (
               <span className="tooltip-sub"> · {shopsByRegion ? '안 먹어봄' : '안 가봄'}</span>
