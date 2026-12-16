@@ -152,7 +152,8 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
   // 칸마다 주인 정하기 (-1 = 바다)
   const owner = new Int16Array(cols * rows).fill(-1)
   // 서울 상자 안 칸은 서울 구만 찍는다 (상자 밑에 깔린 작은 섬 점이 섞이지 않게)
-  const inSeoul = (x, y) => seoul && x > seoul.x && y > seoul.y && x < seoul.x + seoul.w && y < seoul.y + seoul.h
+  // (꼭 true/false로: 상자가 없을 때 null이 나오면 아래 비교가 모든 지역을 건너뛴다)
+  const inSeoul = (x, y) => !!seoul && x > seoul.x && y > seoul.y && x < seoul.x + seoul.w && y < seoul.y + seoul.h
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const x = (c + 0.5) * cell
