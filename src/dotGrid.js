@@ -200,7 +200,10 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
   // 시·도 경계선 (계단 선): 바로 옆(오른쪽·아래) 점과 시·도가 다르면, 두 점 사이 틈에 짧은 선 한 토막.
   // 비유: 바둑판 줄눈. 토막들이 이어져 계단 모양 경계선이 되고, 점 사이 틈으로만 지나가서 점을 가리지 않는다.
   // [x, y, 세로?] = 토막 가운데 자리. 서울 상자 안에서는 구와 구 사이에 같은 선이 생긴다.
-  const sidoOf = features.map((f) => sidoKey(f))
+  // 서울 상자 안 구 경계는 상자가 점 GU_LINE_DOTS개 넘게 넓을 때만 (휴대폰처럼 상자가 작으면 25개 구 선이
+  // 거미줄처럼 촘촘해져서 뺀다. 휴대폰도 확대해서 상자가 커지면 나타난다). 선 색도 도 경계보다 옅게.
+  const guLines = !!seoul && seoul.w / cell >= GU_LINE_DOTS
+  const sidoOf = features.map((f) => sidoKey(f, guLines))
   const borders = []
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -208,8 +211,9 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
       if (a < 0) continue
       const right = c + 1 < cols ? owner[r * cols + c + 1] : -1
       const down = r + 1 < rows ? owner[(r + 1) * cols + c] : -1
-      if (right >= 0 && sidoOf[right] !== sidoOf[a]) borders.push([(c + 1) * cell, (r + 0.5) * cell, true])
-      if (down >= 0 && sidoOf[down] !== sidoOf[a]) borders.push([(c + 0.5) * cell, (r + 1) * cell, false])
+      // 마지막 값: 구와 구 사이 선인지 (옅은 색으로 긋는다)
+      if (right >= 0 && sidoOf[right] !== sidoOf[a]) borders.push([(c + 1) * cell, (r + 0.5) * cell, true, isGu[a] && isGu[right]])
+      if (down >= 0 && sidoOf[down] !== sidoOf[a]) borders.push([(c + 0.5) * cell, (r + 1) * cell, false, isGu[a] && isGu[down]])
     }
   }
 
@@ -489,11 +493,14 @@ export function paintRegions(canvas, grid, list) {
 
 // 시·도 경계선 (2026-12-16, JONN이 3가지 시안 중 '계단 선'을 고름. 시안: 프로젝트 파일 boundary/).
 // 지역이 어느 시·도인지: 광주는 2026년 7월부터 전남광주통합특별시 소속이지만, 지도에서는 다른 광역시처럼
-// 광주만 따로 둘러싼다. 짬뽕 모드 서울 상자 안에서는 구마다 따로 (구 경계선, 2026-12-16 JONN 요청).
+// 광주만 따로 둘러싼다. 짬뽕 모드 서울 상자 안에서는 상자가 넉넉할 때만 구마다 따로 (구 경계선, 2026-12-16).
 const BORDER_COLOR = 'rgba(170, 186, 164, 0.4)' // 회색빛 연두, 반투명: 라임 점보다 눈에 먼저 띄지 않게
-function sidoKey(f) {
+const GU_BORDER_COLOR = 'rgba(170, 186, 164, 0.2)' // 서울 구 경계: 도 경계의 절반 밝기
+const GU_LINE_DOTS = 24 // 서울 상자 폭이 점 몇 개 이상일 때 구 경계를 긋나 (휴대폰 약 19~21개 → 안 그음, PC·태블릿 24~44개 → 그음)
+function sidoKey(f, guLines) {
   const { gu, name, sido } = f.properties
-  return gu ? `구-${f.properties.id}` : name === '광주' ? '광주' : sido
+  if (gu) return guLines ? `구-${f.properties.id}` : '서울특별시'
+  return name === '광주' ? '광주' : sido
 }
 
 // 화면 지도: 점 캔버스 위 투명 필름 한 장(lines 캔버스)에 긋는다 (등장 애니메이션이 점을 덧칠해도 선은 그대로).
@@ -506,8 +513,9 @@ export function drawBorders(canvas, grid) {
 // 선 토막 긋기 (화면 지도와 공유 이미지가 함께 쓴다). width: 선 굵기(px)
 export function strokeBorders(ctx, grid, width = 1) {
   const half = grid.cell / 2
-  const p = new Path2D()
-  for (const [x, y, vertical] of grid.borders) {
+  const lines = { sido: new Path2D(), gu: new Path2D() }
+  for (const [x, y, vertical, gu] of grid.borders) {
+    const p = gu ? lines.gu : lines.sido
     if (vertical) {
       p.moveTo(x, y - half)
       p.lineTo(x, y + half)
@@ -517,10 +525,12 @@ export function strokeBorders(ctx, grid, width = 1) {
     }
   }
   ctx.save()
-  ctx.strokeStyle = BORDER_COLOR
   ctx.lineWidth = width
   ctx.lineCap = 'square' // 토막 끝을 네모나게: 계단 모서리가 빈틈 없이 이어진다
-  ctx.stroke(p)
+  ctx.strokeStyle = BORDER_COLOR
+  ctx.stroke(lines.sido)
+  ctx.strokeStyle = GU_BORDER_COLOR
+  ctx.stroke(lines.gu)
   ctx.restore()
 }
 
