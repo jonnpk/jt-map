@@ -4,6 +4,7 @@ import SharePanel from './SharePanel.jsx'
 import { ShareIcon, ShareShell } from './ShareButton.jsx'
 import { cityUrl, readableUrl } from './cityLink.js'
 import { starText } from './visitStatus.js'
+import { bowlText } from './jjamppong.js'
 
 // 도시 정보(휴대폰 시트·PC 카드) 제목 옆의 공유 버튼.
 // 누르면 창이 열리고 두 가지로 나눌 수 있다:
@@ -51,7 +52,7 @@ function CityShareDialog({ region, stars, places, shops, jj, onClose }) {
 
   // 공유 창에 같이 실리는 한 줄 (카톡 등에서 링크 위에 보인다)
   const line = jj
-    ? `${region.label} 짬뽕 · 최고 ${starText(stars)}점 | JONN의 짬뽕 기록`
+    ? `${region.label} 짬뽕 · 최고 ${bowlText(stars)} | JONN의 짬뽕 기록`
     : `${region.label} · 별 ${starText(stars)} | JONN's Pick`
 
   async function copy() {

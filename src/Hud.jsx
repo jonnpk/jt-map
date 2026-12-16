@@ -1,4 +1,5 @@
-import { BOARD, STAR_VALUES, colorOf, hpCells, summarize } from './visitStatus.js'
+import { colorOf, glows, hpCells, levelMax, levels, summarize } from './visitStatus.js'
+import { Bowls } from './Stars.jsx'
 import { ModeSwitch, MiniBowl } from './JjBits.jsx'
 import { JJ_SUBTITLE, TRAVEL_SUBTITLE, VISIT_RATE_LABEL } from './texts.js'
 import Rider from './Rider.jsx'
@@ -21,14 +22,15 @@ const barRows = (n, max) => (n && max ? Math.max(1, Math.round((n / max) * BAR_R
 // share: "공유하기" 버튼 (공개 화면만, App이 넘겨준다). PC는 "여정 N%" 줄 오른쪽, 휴대폰은 숫자 줄 오른쪽 끝.
 export default function Hud({ regionIds, starMap, search, share, rider = false, focusStars = 0, onFocusStars, mode = 'travel', onMode, bowls = 0 }) {
   const jj = mode === 'jj'
-  const scoreWord = jj ? '짬뽕 점수' : '별점'
+  const scoreWord = jj ? '그릇' : '별점'
   const { total, visited, none, percent, byStars } = summarize(starMap, regionIds)
   const cells = hpCells(starMap, regionIds, jj ? HP_BOWLS : HP_CELLS)
-  const maxCount = Math.max(0, ...STAR_VALUES.map((s) => byStars[s]))
-  // 별점 이름: 여행은 "별 4.5" ('점'을 붙이면 지역을 평가하는 느낌이 나서 2026-12-16 뺌), 짬뽕은 가게 점수라 "4.5점"
-  const levelName = (s) => (jj ? `${s}점` : `별 ${s}`)
+  const steps = levels() // 여행 = 별 0.5 ~ 5 (10칸), 짬뽕 = 그릇 1 ~ 3개 (3칸)
+  const maxCount = Math.max(0, ...steps.map((s) => byStars[s]))
+  // 별점 이름: 여행은 "별 4.5" ('점'을 붙이면 지역을 평가하는 느낌이 나서 2026-12-16 뺌), 짬뽕은 "그릇 2개"
+  const levelName = (s) => (jj ? `그릇 ${s}개` : `별 ${s}`)
   // 거르는 중일 때 문구: PC 제목 줄 "별 4.5 · 12곳만 보는 중", 휴대폰 단추 "별 4.5 · 12곳"
-  const focusWord = focusStars ? `${jj ? '짬뽕 점수 ' : ''}${levelName(focusStars)} · ${byStars[focusStars] ?? 0}곳만 보는 중` : ''
+  const focusWord = focusStars ? `${levelName(focusStars)} · ${byStars[focusStars] ?? 0}곳만 보는 중` : ''
   const focusShort = focusStars ? `${levelName(focusStars)} · ${byStars[focusStars] ?? 0}곳` : ''
 
   return (
@@ -92,9 +94,13 @@ export default function Hud({ regionIds, starMap, search, share, rider = false, 
                 {scoreWord}별 지역 수{onFocusStars && <span className="legend-tip"> · 누르면 그 {scoreWord}만</span>}
               </span>
             )}
-            <span className="legend-end">0.5</span>
-            <span className={focusStars ? 'legend-dots has-focus' : 'legend-dots'}>
-              {STAR_VALUES.map((s) => {
+            {/* 양 끝 숫자: 여행 "0.5 … 5". 짬뽕은 칸마다 그릇 1 ~ 3개 그림이 있어서 숫자를 안 쓴다 */}
+            <span className="legend-end">{jj ? '' : steps[0]}</span>
+            <span
+              className={`${focusStars ? 'legend-dots has-focus' : 'legend-dots'}${jj ? ' is-bowls' : ''}`}
+              style={{ gridTemplateColumns: `repeat(${steps.length}, 1fr)` }}
+            >
+              {steps.map((s) => {
                 const on = focusStars === s
                 const n = byStars[s]
                 const dot = (
@@ -105,13 +111,18 @@ export default function Hud({ regionIds, starMap, search, share, rider = false, 
                         <i key={k} style={{ background: colorOf(s) }} />
                       ))}
                     </span>
-                    <i
-                      className="dot"
-                      style={{
-                        background: colorOf(s),
-                        boxShadow: s >= BOARD.glowFrom || on ? 'var(--glow)' : undefined,
-                      }}
-                    />
+                    {/* 짬뽕: 색 점 대신 그 단계의 그릇 그림 (빈 그릇 칸이 같이 보여서 3개가 최고라는 게 보인다) */}
+                    {jj ? (
+                      <Bowls value={s} size={9} color={colorOf(s)} className={glows(s) ? 'legend-bowls is-glow' : 'legend-bowls'} />
+                    ) : (
+                      <i
+                        className="dot"
+                        style={{
+                          background: colorOf(s),
+                          boxShadow: glows(s) || on ? 'var(--glow)' : undefined,
+                        }}
+                      />
+                    )}
                   </>
                 )
                 const title = `${levelName(s)}: ${n}곳`
@@ -137,7 +148,7 @@ export default function Hud({ regionIds, starMap, search, share, rider = false, 
                 )
               })}
             </span>
-            <span className="legend-end">5</span>
+            <span className="legend-end">{jj ? '' : levelMax()}</span>
           </div>
           <ul>
             {focusStars ? (

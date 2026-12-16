@@ -25,15 +25,15 @@ const JJ_PAL = JJ_PALETTE
 
 // 짬뽕 모드에서 화면 곳곳(글자 강조·테두리·별)에 쓰는 색 (App.css 의 :root 값을 덮어쓴다)
 const jjVars = (p) => ({
-  '--jj': p.colors[5],
-  '--high': p.colors[5],
-  '--mid': p.colors[3.5],
-  '--low': p.colors[1.5],
+  '--jj': p.shades[5],
+  '--high': p.shades[5],
+  '--mid': p.shades[3.5],
+  '--low': p.shades[1.5],
   '--none': p.none,
   '--text': '#ECE6E8',
   '--muted': 'rgba(236, 230, 232, 0.55)',
   '--star-empty': '#3A3033',
-  '--meander': meanderUrl(p.colors[4]),
+  '--meander': meanderUrl(p.shades[4]),
 })
 
 // 방문 기록이 이 시간(밀리초) 안에 안 오면 안내 카드를 띄운다.
@@ -110,7 +110,7 @@ export default function App({ admin = false }) {
     // 짬뽕집도 부수 기능: 못 불러와도(예: 아직 jjamppong 표를 안 만듦) 지도는 그대로
     supabase
       .from('jjamppong')
-      .select('id, region_id, name, score, menu, memo, naver_url, created_at')
+      .select('id, region_id, name, bowls, menu, memo, naver_url, created_at')
       .then(({ data, error }) =>
         error ? console.warn('짬뽕집을 불러오지 못했어요:', error.message) : setShops(data),
       )
@@ -210,7 +210,7 @@ export default function App({ admin = false }) {
   )
 
   return (
-    <div className={jj ? 'app mode-jj' : 'app'} style={jj ? jjVars(JJ_PAL) : { '--jj': JJ_PAL.colors[5] }}>
+    <div className={jj ? 'app mode-jj' : 'app'} style={jj ? jjVars(JJ_PAL) : { '--jj': JJ_PAL.shades[5] }}>
       <KoreaMap
         starMap={starMap}
         onLoad={setRegions}

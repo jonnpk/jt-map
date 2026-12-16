@@ -1,9 +1,9 @@
 import { useRef } from 'react'
-import { BOARD, STAR_VALUES, colorOf } from './visitStatus.js'
+import { colorOf, glows, levelMax, levels, scaleUnit } from './visitStatus.js'
+import { Bowls } from './Stars.jsx'
 
 const RAIL_DOTS = 6 // 가로 막대의 가장 긴 점 수 (지역이 가장 많은 별점)
 const MOVE = 6 // 손가락이 이만큼(px) 넘게 움직이면 "누르기"가 아니라 "쓸기"
-const HIGH_FIRST = [...STAR_VALUES].reverse() // 위가 5, 아래가 0.5
 
 // 휴대폰 별점 범례 (2026-12-16 JONN이 B안으로 결정): 지도 왼쪽 가운데에 세로 한 줄.
 // 엘리베이터 층 버튼처럼 위가 5, 아래가 0.5. 점 하나를 눌러도 되고, 손가락을 대고 위아래로 쓸면
@@ -13,7 +13,9 @@ const HIGH_FIRST = [...STAR_VALUES].reverse() // 위가 5, 아래가 0.5
 export default function LegendRail({ byStars, focusStars, onFocusStars, levelName }) {
   const railRef = useRef(null)
   const drag = useRef(null)
-  const max = Math.max(0, ...STAR_VALUES.map((s) => byStars[s]))
+  const HIGH_FIRST = [...levels()].reverse() // 위가 5, 아래가 0.5 (짬뽕은 위가 그릇 3개, 아래가 1개)
+  const bowls = scaleUnit() === 'bowl'
+  const max = Math.max(0, ...HIGH_FIRST.map((s) => byStars[s]))
   const dotsOf = (n) => (n && max ? Math.max(1, Math.round((n / max) * RAIL_DOTS)) : 0)
 
   // 손가락 높이 → 몇 번째 줄인지 → 별점
@@ -51,7 +53,8 @@ export default function LegendRail({ byStars, focusStars, onFocusStars, levelNam
 
   return (
     <div className="legend-rail" aria-label="별점별 지역 수">
-      <span className="rail-end">5</span>
+      {/* 위아래 끝 숫자: 여행만. 짬뽕은 줄마다 그릇 그림이라 필요 없다 */}
+      {!bowls && <span className="rail-end">{levelMax()}</span>}
       <div
         ref={railRef}
         className={focusStars ? 'rail-rows has-focus' : 'rail-rows'}
@@ -65,10 +68,11 @@ export default function LegendRail({ byStars, focusStars, onFocusStars, levelNam
           const on = focusStars === s
           return (
             <div key={s} className={`rail-row${on ? ' is-on' : ''}${n ? '' : ' is-zero'}`} aria-label={`${levelName(s)}: ${n}곳`}>
-              <i
-                className="dot"
-                style={{ background: colorOf(s), boxShadow: s >= BOARD.glowFrom || on ? 'var(--glow)' : undefined }}
-              />
+              {bowls ? (
+                <Bowls value={s} size={8} color={colorOf(s)} className={glows(s) || on ? 'rail-bowls is-glow' : 'rail-bowls'} />
+              ) : (
+                <i className="dot" style={{ background: colorOf(s), boxShadow: glows(s) || on ? 'var(--glow)' : undefined }} />
+              )}
               <span className="rail-bar" aria-hidden="true">
                 {Array.from({ length: dotsOf(n) }, (_, k) => (
                   <i key={k} style={{ background: colorOf(s) }} />
@@ -79,7 +83,7 @@ export default function LegendRail({ byStars, focusStars, onFocusStars, levelNam
           )
         })}
       </div>
-      <span className="rail-end">0.5</span>
+      {!bowls && <span className="rail-end">{HIGH_FIRST.at(-1)}</span>}
     </div>
   )
 }

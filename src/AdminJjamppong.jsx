@@ -2,17 +2,17 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { cleanNaverUrl } from './places.js'
 import { usePages } from './PlaceBits.jsx'
-import { MENUS, MENU_COLORS } from './jjamppong.js'
+import { MENUS, MENU_COLORS, normalizeBowls } from './jjamppong.js'
 import { MenuTag, ShopDetail } from './JjBits.jsx'
-import StarPicker from './StarPicker.jsx'
-import { starText } from './visitStatus.js'
+import { BowlPicker } from './StarPicker.jsx'
+import { Bowls } from './Stars.jsx'
 
-// 처음 입력칸 상태 (점수 0 = 아직 안 고름)
-const EMPTY = { name: '', score: 0, menu: null, memo: '', link: '' }
+// 처음 입력칸 상태 (그릇 0 = 아직 안 고름)
+const EMPTY = { name: '', bowls: 0, menu: null, memo: '', link: '' }
 
 // /admin 짬뽕 모드에서 고른 지역의 짬뽕집을 추가·수정·삭제하는 칸 (AdminPanel 안에 들어간다).
 // 장소(AdminPlaces.jsx)와 같은 방식: 저장에 성공하면 onChange로 App의 짬뽕집 목록도 바로 고친다.
-// 꼭 적을 것: 가게 이름, 종합 점수. 나머지(대표 메뉴·한 줄 평·링크)는 비워 둬도 된다.
+// 꼭 적을 것: 가게 이름, 그릇 수(1 ~ 3개, 2026-12-16 별 0.5 ~ 5에서 바꿈). 나머지(대표 메뉴·한 줄 평·링크)는 비워 둬도 된다.
 // (2026-12-16 맵기·불맛·면·인생 짬뽕 칸은 뺐다. 옛 기록은 DB 표 jjamppong_backup_20261216 에 있다)
 export default function AdminJjamppong({ region, shops, onChange }) {
   const [form, setForm] = useState(EMPTY)
@@ -37,7 +37,7 @@ export default function AdminJjamppong({ region, shops, onChange }) {
     setMessage('')
     setForm({
       name: s.name,
-      score: Number(s.score),
+      bowls: normalizeBowls(s.bowls),
       menu: s.menu,
       memo: s.memo ?? '',
       link: s.naver_url ?? '',
@@ -55,12 +55,12 @@ export default function AdminJjamppong({ region, shops, onChange }) {
     const name = form.name.trim()
     const naver_url = cleanNaverUrl(form.link)
     if (!name) return setMessage('가게 이름을 적어 주세요.')
-    if (!form.score) return setMessage('종합 점수(별)를 골라 주세요.')
+    if (!form.bowls) return setMessage('그릇 수(1 ~ 3개)를 골라 주세요.')
     if (naver_url === undefined) return setMessage('네이버 지도 링크(naver.me 또는 map.naver.com)만 넣을 수 있어요.')
 
     const row = {
       name,
-      score: form.score,
+      bowls: form.bowls,
       menu: form.menu,
       memo: form.memo.trim() || null,
       naver_url,
@@ -111,7 +111,7 @@ export default function AdminJjamppong({ region, shops, onChange }) {
                 <span className="admin-place-name">
                   <span className="place-name">{s.name}</span>
                 </span>
-                <b className="jj-score">{starText(Number(s.score))}</b>
+                <Bowls value={normalizeBowls(s.bowls)} size={10} className="jj-score" />
                 <button type="button" disabled={busy} onClick={() => startEdit(s)}>
                   수정
                 </button>
@@ -142,8 +142,8 @@ export default function AdminJjamppong({ region, shops, onChange }) {
         />
 
         <div className="admin-jj-field">
-          <span className="admin-jj-label">종합</span>
-          <StarPicker value={form.score} disabled={busy} onPick={(v) => set('score', v)} emptyText="점수?" />
+          <span className="admin-jj-label">그릇</span>
+          <BowlPicker value={form.bowls} disabled={busy} onPick={(v) => set('bowls', v)} />
         </div>
 
         <div className="admin-jj-field">

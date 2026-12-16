@@ -2,21 +2,20 @@ import { buildGrid, paintDots, strokeBorders } from './dotGrid.js'
 import { rewind } from './regions.js'
 import {
   BOARD,
-  STAR_MAX,
-  STAR_VALUES,
   colorOf,
   getPalette,
   glows,
   hpCells,
-  normalizeStars,
+  levelMax,
+  levels,
   setPalette,
   starText,
   summarize,
 } from './visitStatus.js'
 import { JJ_SUBTITLE, PLACES_TITLE, TRAVEL_SUBTITLE, VISIT_RATE_LABEL } from './texts.js'
-import { JJ_PALETTE, MEANDER } from './jjamppong.js'
+import { BOWL_MAX, JJ_PALETTE, MEANDER, normalizeBowls } from './jjamppong.js'
 import { SEOUL_ID, isSeoulGu } from './seoulGu.js'
-import { MINI_BOWL } from './JjBits.jsx'
+import { MINI_BOWL } from './jjamppong.js'
 import { SCENE_H, SCENE_W, drawRiderFrame } from './Rider.jsx'
 import { STAR_PIXELS } from './Stars.jsx'
 import { CATEGORY_COLORS, categoryLabel, countByCategory } from './places.js'
@@ -49,7 +48,7 @@ let MUTED = INK.travel.muted
 let FAINT = INK.travel.faint
 const HP_CELLS = 32 // 진행 바 칸 수 (화면 Hud.jsx와 같게)
 const HP_BOWLS = 20 // 짬뽕 모드 진행 바 그릇 수 (화면 Hud.jsx와 같게)
-const accent = () => colorOf(STAR_MAX) // 가장 밝은 강조색 (여행 = 형광 라임, 짬뽕 = 고추기름 레드)
+const accent = () => colorOf(levelMax()) // 가장 밝은 강조색 (여행 = 형광 라임, 짬뽕 = 고추기름 레드)
 
 // 캐릭터(JONN) 자리: 범례 바로 위, 오른쪽 끝에 맞춘다. w = 그림 폭(px)
 // 짬뽕 그릇 장면은 그림 둘레 여백이 더 커서 조금 크게 찍는다
@@ -157,7 +156,7 @@ function bowlBar(ctx, x, y, width, cells) {
 
 // 짬뽕 모드: 그림 맨 위에 중국집 그릇의 빨간 번개무늬 띠 (화면 카드 윗변과 같은 무늬)
 function meanderBand(ctx, w, px) {
-  ctx.fillStyle = colorOf(4)
+  ctx.fillStyle = JJ_PALETTE.shades[4]
   const tile = MEANDER[0].length
   for (let tx = 0; tx * tile * px < w; tx++)
     MEANDER.forEach((row, r) =>
@@ -251,13 +250,18 @@ function drawStats(ctx, format, starMap, ids, { jj = false, shops = 0 } = {}) {
   const ch = SCENE_H * cellPx
   character(ctx, right - SCENE_W * cellPx + cellPx * 2, ly - 36 - ch + (jj ? cellPx * 4 : 0), cw, variant)
 
-  write(ctx, jj ? '짬뽕 점수' : '별점', lx, ly, { size: 18, color: MUTED })
-  write(ctx, '0.5 → 5', right, ly, { size: 16, color: FAINT, align: 'right' })
+  write(ctx, jj ? '그릇 수' : '별점', lx, ly, { size: 18, color: MUTED })
+  write(ctx, jj ? `1 → ${BOWL_MAX}개` : '0.5 → 5', right, ly, { size: 16, color: FAINT, align: 'right' })
   ly += 30
-  const step = (right - lx - 16) / (STAR_VALUES.length - 1)
-  STAR_VALUES.forEach((s, i) => {
-    const cx = lx + 8 + i * step
-    dot(ctx, cx, ly - 7, 7, s)
+  // 칸마다 색 점(짬뽕은 그 단계의 그릇 그림) + 그 아래 지역 수
+  const steps = levels()
+  const bowlPx = 3
+  const bowlW = BOWL_MAX * 7 * bowlPx + (BOWL_MAX - 1) * Math.round(bowlPx * 2.5)
+  const step = jj ? (right - lx - bowlW) / (steps.length - 1) : (right - lx - 16) / (steps.length - 1)
+  steps.forEach((s, i) => {
+    const cx = jj ? lx + bowlW / 2 + i * step : lx + 8 + i * step
+    if (jj) bowlRow(ctx, cx - bowlW / 2, ly - 14, bowlPx, s)
+    else dot(ctx, cx, ly - 7, 7, s)
     const n = byStars[s]
     write(ctx, String(n), cx, ly + 26, { size: 16, color: n ? TEXT : FAINT, align: 'center' })
   })
@@ -378,6 +382,25 @@ function pixelStar(ctx, x, y, size, fill, on, off) {
   )
 }
 
+// 짬뽕 그릇 3칸 중 n칸 칠하기 (화면 Stars.jsx 의 Bowls 와 같은 그림). px = 그릇 한 점 크기. 돌려주는 값: 그린 폭
+function bowlRow(ctx, x, y, px, value) {
+  const gap = Math.round(px * 2.5)
+  const on = colorOf(value)
+  const off = '#3A3033' // 빈 그릇 (화면의 --star-empty)
+  for (let i = 0; i < BOWL_MAX; i++) {
+    const bx = Math.round(x + i * (7 * px + gap))
+    const lit = i < value
+    ctx.fillStyle = lit ? on : off
+    if (lit && glows(value)) {
+      ctx.shadowColor = on
+      ctx.shadowBlur = px * 2
+    }
+    MINI_BOWL.forEach((row, r) => [...row].forEach((c, k) => c === '#' && ctx.fillRect(bx + k * px, Math.round(y + r * px), px, px)))
+    ctx.shadowBlur = 0
+  }
+  return BOWL_MAX * 7 * px + (BOWL_MAX - 1) * gap
+}
+
 // 별 5개 줄. 돌려주는 값: 그린 폭
 function starRow(ctx, x, y, size, value) {
   const gap = Math.round(size * 0.2)
@@ -454,7 +477,7 @@ function drawCity(format, features, city, { jj }) {
   // 서울 구 카드(짬뽕 모드)는 전국 지도에서 서울을 빛나게 (작은 전국 지도엔 구가 없으니까)
   const mapId = isSeoulGu(region.id) ? SEOUL_ID : region.id
   const index = features.findIndex((f) => f.properties.id === mapId)
-  const lit = stars || 0.5
+  const lit = stars || levels()[0]
   paintDots(ctx, grid, features, new Map(), grid.cell, () => 0)
   strokeBorders(ctx, grid, Math.max(1, Math.round(grid.cell / 7))) // 시·도 경계선 (어느 도쯤인지 감 잡기)
   if (index >= 0) {
@@ -494,17 +517,16 @@ function drawCity(format, features, city, { jj }) {
   write(ctx, region.label, x - 4, y, { size, bold: true })
   y += 34
   const starSize = format === 'story' ? 52 : 44
-  if (stars) {
+  if (stars && jj) {
+    // 짬뽕: "최고" + 그릇 3칸 중 n칸 (빈 그릇 칸이 같이 보여서 3개가 최고라는 게 보인다)
+    const bw = write(ctx, '최고 ', x, y + starSize * 0.86, { size: 26, color: MUTED })
+    bowlRow(ctx, x + bw + 6, y + starSize * 0.12, Math.round(starSize / 7), stars)
+  } else if (stars) {
     const sw = starRow(ctx, x, y, starSize, stars)
     const tx = x + sw + 22
     const ty = y + starSize * 0.86
-    // 여행 = "별 4.5" ('점'을 붙이면 지역을 평가하는 느낌이라 뺀다), 짬뽕 = 가게 점수라 "최고 4.5점"
-    if (jj) {
-      const bw = write(ctx, '최고 ', tx, ty, { size: 26, color: MUTED })
-      write(ctx, `${starText(stars)}점`, tx + bw, ty, { size: 40, bold: true, color: hi, glow: glows(stars) ? 16 : 0 })
-    } else {
-      write(ctx, `별 ${starText(stars)}`, tx, ty, { size: 40, bold: true, color: hi, glow: glows(stars) ? 16 : 0 })
-    }
+    // 여행 = "별 4.5" ('점'을 붙이면 지역을 평가하는 느낌이라 뺀다)
+    write(ctx, `별 ${starText(stars)}`, tx, ty, { size: 40, bold: true, color: hi, glow: glows(stars) ? 16 : 0 })
   } else {
     write(ctx, jj ? '아직 안 먹어봄' : '안 가봄', x, y + starSize * 0.8, { size: 32, color: MUTED })
   }
@@ -533,14 +555,18 @@ function drawCity(format, features, city, { jj }) {
     for (const item of shown) {
       let cx = x
       if (jj) {
-        if (item.menu) cx += tag(ctx, menuLabel(item.menu), cx, ly - 2, menuColor(item.menu), 18) + 16
+        // 대표 메뉴를 안 적은 집은 흐린 [짬뽕] 꼬리표 (화면과 같게, 이름 줄이 가지런하게)
+        cx += tag(ctx, item.menu ? menuLabel(item.menu) : '짬뽕', cx, ly - 2, item.menu ? menuColor(item.menu) : FAINT, 18) + 16
       } else {
         cx += tag(ctx, categoryLabel(item.category), cx, ly - 2, CATEGORY_COLORS[item.category] ?? MUTED, 18) + 18
       }
       const scoreW = jj ? 90 : 0
       ctx.font = `400 29px ${FONT}, sans-serif`
       write(ctx, fitText(ctx, item.name, x + L.list.width - cx - scoreW), cx, ly, { size: 29 })
-      if (jj) write(ctx, `${starText(normalizeStars(item.score))}점`, x + L.list.width, ly, { size: 26, bold: true, color: colorOf(normalizeStars(item.score)), align: 'right' })
+      if (jj) {
+        const b = normalizeBowls(item.bowls)
+        bowlRow(ctx, x + L.list.width - (BOWL_MAX * 21 + (BOWL_MAX - 1) * 8), ly - 16, 3, b)
+      }
       ly += step
     }
     if (list.length > rows) write(ctx, `외 ${list.length - shown.length}곳은 jt-map.com 에서`, x, ly, { size: 22, color: MUTED })
