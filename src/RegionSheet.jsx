@@ -5,6 +5,7 @@ import Stars from './Stars.jsx'
 import { CategoryCounts } from './PlaceBits.jsx'
 import { PLACES_TITLE } from './texts.js'
 import { ShopList } from './JjBits.jsx'
+import CityShare from './CityShare.jsx'
 
 // 지역을 골랐을 때 나오는 정보 판: 이름, 별점(안 가봄), 기억에 남는 장소(JONN's Pick).
 // - 휴대폰(card = false): 아래에서 올라오는 시트
@@ -33,9 +34,13 @@ export default function RegionSheet({ region, stars, places, focusPlaceId, card 
           <h2 className="sheet-title">{region.label}</h2>
           {region.sido && <p className="sheet-sub">{region.sido}</p>}
         </div>
-        <button className="sheet-close" onClick={onClose} aria-label="닫기">
-          ✕
-        </button>
+        <div className="sheet-actions">
+          {/* 가본(먹어본) 도시만 공유: 도시 링크 + 도시 카드 그림 (CityShare.jsx) */}
+          {stars > 0 && <CityShare region={region} stars={stars} places={places} shops={shops} jj={jj} />}
+          <button className="sheet-close" onClick={onClose} aria-label="닫기">
+            ✕
+          </button>
+        </div>
       </div>
       {stars ? (
         <p className="sheet-status">

@@ -1,7 +1,7 @@
 import { STAR_MAX } from './visitStatus.js'
 
 // 픽셀(도트) 모양 별 하나: 9×9 칸 중 '#' 자리를 칠한다. 갈무리 글꼴·도트 지도와 어울리게.
-const PIXELS = [
+export const STAR_PIXELS = [
   '....#....',
   '...###...',
   '...###...',
@@ -12,7 +12,7 @@ const PIXELS = [
   '.###.###.',
   '.##...##.',
 ]
-const STAR_PATH = PIXELS.flatMap((row, y) =>
+const STAR_PATH = STAR_PIXELS.flatMap((row, y) =>
   [...row].map((c, x) => (c === '#' ? `M${x} ${y}h1v1h-1z` : '')),
 ).join('')
 

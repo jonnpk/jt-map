@@ -11,7 +11,8 @@ const FORMATS = ['feed', 'story']
 // 관리자 판(AdminPanel.jsx)과 공개 화면의 공유하기 창(ShareButton.jsx)이 같이 쓴다.
 // mode: 'travel' 여행 지도 | 'jj' 짬뽕 지도 / shops: 기록한 짬뽕집 수 (짬뽕 그림 글자)
 // title: 위에 붙는 제목 (없으면 안 붙는다)
-export default function SharePanel({ starMap, mode = 'travel', shops = 0, title = '인스타 공유 이미지', className = '' }) {
+// city: 도시 카드 그림으로 만들 때 { region, stars, places, shops } (도시 정보의 공유하기, CityShare.jsx). 바뀔 때만 다시 그리게 useMemo로 넘긴다.
+export default function SharePanel({ starMap, mode = 'travel', shops = 0, city = null, title = '인스타 공유 이미지', className = '' }) {
   const [files, setFiles] = useState({}) // { feed: File, story: File }
   const [message, setMessage] = useState('')
 
@@ -19,13 +20,13 @@ export default function SharePanel({ starMap, mode = 'travel', shops = 0, title 
     let cancelled = false
     setFiles({})
     setMessage('')
-    Promise.all(FORMATS.map((f) => shareImageFile(f, starMap, { mode, shops })))
+    Promise.all(FORMATS.map((f) => shareImageFile(f, starMap, { mode, shops, city })))
       .then((list) => !cancelled && setFiles(Object.fromEntries(FORMATS.map((f, i) => [f, list[i]]))))
       .catch((e) => !cancelled && setMessage(`이미지를 만들지 못했어요: ${e.message}`))
     return () => {
       cancelled = true
     }
-  }, [starMap, mode, shops])
+  }, [starMap, mode, shops, city])
 
   // 작은 미리보기 그림 주소 (화면에서 사라지면 정리)
   const [thumbs, setThumbs] = useState({})

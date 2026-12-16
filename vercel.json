@@ -1,4 +1,20 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        { "type": "query", "key": "city" },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": {
+            "re": "kakaotalk-scrap|kakaostory|facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|TelegramBot|LinkedInBot|WhatsApp|Pinterestbot|Yeti|Daum|Googlebot|bingbot"
+          }
+        }
+      ],
+      "destination": "/api/city"
+    },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }

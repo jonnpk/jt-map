@@ -63,6 +63,8 @@
   - 미리보기: 프로젝트 파일 `fun/`
 - 공유하기 (2026-12-15, 공개 화면): PC·태블릿은 정보 카드 "여정 N%" 줄 오른쪽 [공유하기] 버튼, 휴대폰은 검색칸 줄 주사위 오른쪽 네모 아이콘 (`src/ShareButton.jsx`). 누르면 창(휴대폰은 아래 시트)에서 피드 4:5 · 스토리 9:16 그림을 고르고, 휴대폰은 공유 창(인스타·카톡), PC는 PNG 저장 (`src/SharePanel.jsx`, 관리자 화면과 같은 부품). 짬뽕 모드에서 누르면 짬뽕 지도 그림(빨간 색·번개무늬 띠·그릇 진행 바).
   - 공유 그림에는 JONN 캐릭터가 범례 위에 사인처럼 앉아 있다: 여행 = 슈퍼커브 JONN, 짬뽕 = 국물 속 JONN (`src/shareImage.js`의 CHARACTER·character, 그림은 `Rider.jsx`의 drawRiderFrame 한 장면). 미리보기: 프로젝트 파일 `share/`
+- 도시 공유 (2026-12-16, 공개 화면): 도시 정보(휴대폰 시트·PC 카드) 제목 옆 [공유] 버튼 (가본·먹어본 도시만). 창에서 ① 도시 링크 `www.jt-map.com/?city=속초시` (짬뽕은 `?mode=jj&city=…`) — 열면 그 도시로 날아가서 정보가 펼쳐진다. 휴대폰은 공유 창, PC는 복사 (`src/CityShare.jsx`, 주소 규칙은 `src/cityLink.js`: 지역 번호·이름·'시/군' 뺀 이름도 받음, 이름이 겹치면 "강원-고성군") ② 도시 카드 그림 피드·스토리 (`src/shareImage.js`의 drawCity: 이름·별·장소 목록(넘치면 "외 N곳")·작은 전국 지도에서 그 도시만 빛남·JONN 캐릭터·도시 링크).
+  - 카톡 등 링크 미리보기: 미리보기 로봇이 `?city=` 주소를 열 때만 `vercel.json`이 서버 함수 `api/city.js`로 보내서 제목에 도시 이름·별점, 설명에 장소 몇 곳을 넣는다 (그림은 og.png 그대로). 사람은 평소 사이트. 지역 이름표 `api/_regions.js`는 `node scripts/make-city-index.mjs`로 다시 만든다. 미리보기: 프로젝트 파일 `city-share/`
 - 파비콘 (2026-12-15): 굵은 라임 점 "JT" 글자 (처음엔 도트 한반도였지만 16px 탭에서 덩어리로 보여서 바꿈. `public/favicon.svg`·`favicon.ico`·`apple-touch-icon.png`·`icon-192/512.png`, 안드로이드용 `site.webmanifest`). 다시 만들기: `node scripts/make-favicon.mjs jtBold` (다른 시안: `koreaBold` 굵은 한반도 / `pinBold` 굵은 핀 / `korea` 도트 한반도). 미리보기: 프로젝트 파일 `favicon/`
 - 시안과 결정 과정: 프로젝트 파일 `design-review/`
 

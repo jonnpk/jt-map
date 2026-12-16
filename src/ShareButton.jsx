@@ -67,8 +67,21 @@ export default function ShareButton({ starMap, mode = 'travel', shops = 0, place
 }
 
 function ShareDialog({ starMap, mode, shops, jj, onClose }) {
-  const closeRef = useRef(null)
   const touch = window.matchMedia('(hover: none)').matches
+  return (
+    <ShareShell title={jj ? '짬뽕 지도 공유하기' : '여행 지도 공유하기'} onClose={onClose}>
+      <p className="share-hint">
+        {touch ? '그림을 누르면 인스타·카톡 등으로 바로 공유돼요' : '그림을 누르면 PNG 이미지로 저장돼요'}
+      </p>
+      <SharePanel starMap={starMap} mode={mode} shops={shops} title="" className="share-panel-public" />
+    </ShareShell>
+  )
+}
+
+// 공유 창 틀: 어두운 바탕 + 가운데 창(휴대폰은 아래에서 올라오는 시트) + 제목 + ✕.
+// 지도 공유(위)와 도시 공유(CityShare.jsx)가 같이 쓴다. Esc·바탕 누르기로 닫힌다.
+export function ShareShell({ title, onClose, children }) {
+  const closeRef = useRef(null)
 
   // Esc로 닫기, 열리면 닫기 버튼에 초점 (키보드로도 바로 고를 수 있게)
   useEffect(() => closeRef.current?.focus(), [])
@@ -84,16 +97,13 @@ function ShareDialog({ starMap, mode, shops, jj, onClose }) {
         <div className="share-head">
           <h2 id="share-title" className="share-title">
             <ShareIcon />
-            {jj ? '짬뽕 지도 공유하기' : '여행 지도 공유하기'}
+            {title}
           </h2>
           <button ref={closeRef} type="button" className="sheet-close" onClick={onClose} aria-label="닫기">
             ✕
           </button>
         </div>
-        <p className="share-hint">
-          {touch ? '그림을 누르면 인스타·카톡 등으로 바로 공유돼요' : '그림을 누르면 PNG 이미지로 저장돼요'}
-        </p>
-        <SharePanel starMap={starMap} mode={mode} shops={shops} title="" className="share-panel-public" />
+        {children}
       </section>
     </div>
   )

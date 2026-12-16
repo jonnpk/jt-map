@@ -11,11 +11,15 @@ import { supabase, supabaseConfigError } from './supabase.js'
 import { makeStarMap, setPalette, starsOf } from './visitStatus.js'
 import { JJ_PALETTE, bestScoreMap, groupShops, meanderUrl } from './jjamppong.js'
 import { groupByRegion } from './places.js'
+import { findCity } from './cityLink.js'
 
 const NO_PLACES = []
 
 // 주소 뒤에 ?mode=jj 를 붙이면 짬뽕 모드로 시작한다 (예: https://www.jt-map.com/?mode=jj — 짬뽕 지도만 공유할 때)
-const startMode = new URLSearchParams(window.location.search).get('mode') === 'jj' ? 'jj' : 'travel'
+const startParams = new URLSearchParams(window.location.search)
+const startMode = startParams.get('mode') === 'jj' ? 'jj' : 'travel'
+// 주소 뒤에 ?city=속초시 를 붙이면 그 도시 정보가 바로 펼쳐진다 (도시 공유 링크, src/cityLink.js)
+const startCity = startParams.get('city')
 const JJ_PAL = JJ_PALETTE
 
 // 짬뽕 모드에서 화면 곳곳(글자 강조·테두리·별)에 쓰는 색 (App.css 의 :root 값을 덮어쓴다)
@@ -152,6 +156,15 @@ export default function App({ admin = false }) {
     setFocusStars(0)
     setPickedPlace(null)
   }
+
+  // 도시 링크(?city=)로 들어왔으면: 지도가 준비되자마자 그 도시로 날아가서 정보(시트·카드)를 연다
+  useEffect(() => {
+    if (admin || !startCity || !regions) return
+    const region = findCity(regions, startCity)
+    if (!region) return
+    setPicked(region)
+    setFly({ id: region.id, at: Date.now() })
+  }, [admin, regions])
 
   // 범례 별점 거르기: Esc를 누르면 풀린다
   useEffect(() => {
