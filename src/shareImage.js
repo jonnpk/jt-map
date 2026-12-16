@@ -1,4 +1,4 @@
-import { buildGrid, paintDots } from './dotGrid.js'
+import { buildGrid, paintDots, strokeBorders } from './dotGrid.js'
 import { rewind } from './regions.js'
 import {
   BOARD,
@@ -321,6 +321,7 @@ function draw(format, starMap, features, opts) {
     drawBrand(ctx, features.length)
   } else {
     paintDots(ctx, grid, features, starMap, grid.cell)
+    strokeBorders(ctx, grid, Math.max(1, Math.round(grid.cell / 7))) // 시·도 경계선 (화면 지도와 같은 계단 선)
     insetLabels(ctx, grid, 18)
     if (opts.jj) meanderBand(ctx, w, 4)
     drawStats(ctx, format, starMap, features.map((f) => f.properties.id), opts)
@@ -455,6 +456,7 @@ function drawCity(format, features, city, { jj }) {
   const index = features.findIndex((f) => f.properties.id === mapId)
   const lit = stars || 0.5
   paintDots(ctx, grid, features, new Map(), grid.cell, () => 0)
+  strokeBorders(ctx, grid, Math.max(1, Math.round(grid.cell / 7))) // 시·도 경계선 (어느 도쯤인지 감 잡기)
   if (index >= 0) {
     const color = colorOf(lit)
     ctx.fillStyle = color

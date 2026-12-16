@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
-import { buildGrid, drawBase, drawOverlay, makeLayout, paintRegions, regionAt } from './dotGrid.js'
+import { buildGrid, drawBase, drawBorders, drawOverlay, makeLayout, paintRegions, regionAt } from './dotGrid.js'
 import { makeRegions, rewind } from './regions.js'
 import { colorOf, glows, starsOf, starText } from './visitStatus.js'
 import Stars from './Stars.jsx'
@@ -81,6 +81,7 @@ export default function KoreaMap({
   const tapRef = useRef(null) // 누르기 시작한 곳 { id, x, y }
   const [zoomK, setZoomK] = useState(1) // 버튼을 켜고 끄는 데 쓰는 현재 배율
   const introRef = useRef({ started: false, stop: null, delay: INTRO_DELAY }) // 등장 애니메이션 진행 상태
+  const linesRef = useRef(null) // 시·도 경계선 캔버스 (점 위 투명 필름)
   const fxRef = useRef(null) // 짬뽕 모드 효과 캔버스 (src/soupFx.js)
   const modeRef = useRef(mode) // 바로 전에 그린 모드 (바뀌었는지 알려고)
   const pourRef = useRef(null) // 모드를 바꾼 순간 찍어 둔 예전 지도 { snapshot, dir }
@@ -300,6 +301,11 @@ export default function KoreaMap({
     return () => finish(true)
   }
 
+  // 4-2) 시·도 경계선: 점 위 투명 필름 한 장에 옅게 (격자가 바뀔 때만 다시 긋는다)
+  useLayoutEffect(() => {
+    if (grid) drawBorders(linesRef.current, grid)
+  }, [grid])
+
   // 5) 고리 덧그리기 — 마우스/선택이 바뀔 때마다 (가벼움)
   useLayoutEffect(() => {
     if (!grid) return
@@ -457,6 +463,7 @@ export default function KoreaMap({
       <div ref={layerRef} className="board-layer" style={{ transform: `translateY(${-shift}px)` }}>
         <div ref={zoomBoxRef} className="board-zoom">
           <canvas ref={baseRef} className="board-canvas" aria-hidden="true" />
+          <canvas ref={linesRef} className="board-canvas board-fx" aria-hidden="true" />
           <canvas ref={fxRef} className="board-canvas board-fx" aria-hidden="true" />
           <canvas
             ref={overlayRef}

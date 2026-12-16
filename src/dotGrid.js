@@ -197,7 +197,23 @@ export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null
   const si = seoul && placed.link ? features.findIndex((f) => f.properties.id === SEOUL_ID) : -1
   const seoulLink = si >= 0 ? [centroids[si], edgeToward(seoul, centroids[si])] : null
 
-  return { ...L, rect: spot.rect, cell, w, h, cols, rows, owner, cellsOf, centroids, inset, dokdo, seoul, seoulLink, view: V }
+  // 시·도 경계선 (계단 선): 바로 옆(오른쪽·아래) 점과 시·도가 다르면, 두 점 사이 틈에 짧은 선 한 토막.
+  // 비유: 바둑판 줄눈. 토막들이 이어져 계단 모양 경계선이 되고, 점 사이 틈으로만 지나가서 점을 가리지 않는다.
+  // [x, y, 세로?] = 토막 가운데 자리. 서울 상자의 구끼리는 모두 '서울'이라 선이 생기지 않는다.
+  const sidoOf = features.map((f) => sidoKey(f))
+  const borders = []
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const a = owner[r * cols + c]
+      if (a < 0) continue
+      const right = c + 1 < cols ? owner[r * cols + c + 1] : -1
+      const down = r + 1 < rows ? owner[(r + 1) * cols + c] : -1
+      if (right >= 0 && sidoOf[right] !== sidoOf[a]) borders.push([(c + 1) * cell, (r + 0.5) * cell, true])
+      if (down >= 0 && sidoOf[down] !== sidoOf[a]) borders.push([(c + 0.5) * cell, (r + 1) * cell, false])
+    }
+  }
+
+  return { ...L, rect: spot.rect, cell, w, h, cols, rows, owner, cellsOf, centroids, inset, dokdo, seoul, seoulLink, view: V, borders }
 }
 
 // 상자 가장자리 중 점 p 쪽으로 가장 가까운 곳
@@ -469,6 +485,43 @@ export function paintRegions(canvas, grid, list) {
     ctx.fill(dots)
     ctx.shadowBlur = 0
   }
+}
+
+// 시·도 경계선 (2026-12-16, JONN이 3가지 시안 중 '계단 선'을 고름. 시안: 프로젝트 파일 boundary/).
+// 지역이 어느 시·도인지: 광주는 2026년 7월부터 전남광주통합특별시 소속이지만, 지도에서는 다른 광역시처럼
+// 광주만 따로 둘러싼다. 서울 구(짬뽕 모드 서울 상자)는 모두 서울.
+const BORDER_COLOR = 'rgba(170, 186, 164, 0.4)' // 회색빛 연두, 반투명: 라임 점보다 눈에 먼저 띄지 않게
+function sidoKey(f) {
+  const { gu, name, sido } = f.properties
+  return gu ? '서울특별시' : name === '광주' ? '광주' : sido
+}
+
+// 화면 지도: 점 캔버스 위 투명 필름 한 장(lines 캔버스)에 긋는다 (등장 애니메이션이 점을 덧칠해도 선은 그대로).
+// 선 굵기는 화면 기준 1px라서 지도를 8배 확대해도 굵어지지 않는다.
+export function drawBorders(canvas, grid) {
+  const { ctx } = fit(canvas, grid.w, grid.h)
+  strokeBorders(ctx, grid, 1)
+}
+
+// 선 토막 긋기 (화면 지도와 공유 이미지가 함께 쓴다). width: 선 굵기(px)
+export function strokeBorders(ctx, grid, width = 1) {
+  const half = grid.cell / 2
+  const p = new Path2D()
+  for (const [x, y, vertical] of grid.borders) {
+    if (vertical) {
+      p.moveTo(x, y - half)
+      p.lineTo(x, y + half)
+    } else {
+      p.moveTo(x - half, y)
+      p.lineTo(x + half, y)
+    }
+  }
+  ctx.save()
+  ctx.strokeStyle = BORDER_COLOR
+  ctx.lineWidth = width
+  ctx.lineCap = 'square' // 토막 끝을 네모나게: 계단 모서리가 빈틈 없이 이어진다
+  ctx.stroke(p)
+  ctx.restore()
 }
 
 // 위에 덧그리는 그림: 마우스를 올린 지역 / 고른 지역의 점에 흰 고리.
