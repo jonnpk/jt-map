@@ -8,19 +8,26 @@ import {
   getPalette,
   glows,
   hpCells,
+  normalizeStars,
   setPalette,
+  starText,
   summarize,
 } from './visitStatus.js'
-import { VISIT_RATE_LABEL } from './texts.js'
+import { PLACES_TITLE, VISIT_RATE_LABEL } from './texts.js'
 import { JJ_PALETTE, MEANDER } from './jjamppong.js'
 import { MINI_BOWL } from './JjBits.jsx'
 import { SCENE_H, SCENE_W, drawRiderFrame } from './Rider.jsx'
+import { STAR_PIXELS } from './Stars.jsx'
+import { CATEGORY_COLORS, categoryLabel, countByCategory } from './places.js'
+import { SOUP_COLORS } from './jjamppong.js'
+import { cityUrl, readableUrl } from './cityLink.js'
 
 // ─────────────────────────────────────────────────────────────
 // 공유용 그림 만들기.
 // 화면에 보이는 도트 지도를 "사진 한 장"으로 다시 그린다.
 //  - feed  : 인스타 피드 (세로 4:5, 1080×1350)
 //  - story : 인스타 스토리 (세로 9:16, 1080×1920)
+//  - city  : 도시 카드 (options.city 가 있을 때, feed·story 판형). 도시 이름·별점·장소 목록·지도 속 위치 (아래 drawCity)
 //  - og    : 카톡 등에 링크를 붙이면 뜨는 미리보기 (가로 1200×630).
 //            방문 기록과 상관없는 "대표 그림"이라 숫자 없이 지도 전체를 라임색으로 칠한다.
 // 여행 모드 그림에는 슈퍼커브 탄 JONN, 짬뽕 모드 그림에는 짬뽕 국물 속 JONN이
@@ -281,7 +288,8 @@ function drawBrand(ctx, total) {
 // 그림 한 장을 만들어 캔버스로 돌려준다.
 // starMap: 지역 id → 별점 (짬뽕 모드면 지역 id → 최고 짬뽕 점수, 'og'에서는 안 씀)
 // mode: 'travel' 여행 | 'jj' 짬뽕 모드 (빨간 색 묶음 + 짬뽕 문구 + 국물 속 JONN) / shops: 기록한 짬뽕집 수
-export async function renderShareImage(format, starMap = new Map(), { mode = 'travel', shops = 0 } = {}) {
+// city: 도시 카드로 그릴 때 { region, stars, places, shops } (도시 정보 시트의 공유하기, src/CityShare.jsx)
+export async function renderShareImage(format, starMap = new Map(), { mode = 'travel', shops = 0, city = null } = {}) {
   const [features] = await Promise.all([loadFeatures(), loadFonts()])
   // 화면이 지금 어느 모드든 상관없이 이 그림의 색 묶음으로 잠깐 바꿔 끼우고, 다 그리면 되돌린다
   const jj = mode === 'jj' && format !== 'og'
@@ -289,7 +297,7 @@ export async function renderShareImage(format, starMap = new Map(), { mode = 'tr
   setPalette(jj ? JJ_PALETTE : null)
   ;({ text: TEXT, muted: MUTED, faint: FAINT } = INK[jj ? 'jj' : 'travel'])
   try {
-    return draw(format, starMap, features, { jj, shops })
+    return city ? drawCity(format, features, city, { jj }) : draw(format, starMap, features, { jj, shops })
   } finally {
     setPalette(before)
   }
@@ -324,6 +332,240 @@ export async function shareImageFile(format, starMap, options = {}) {
   const canvas = await renderShareImage(format, starMap, options)
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
   const kind = options.mode === 'jj' ? 'jjamppong-' : ''
-  const name = `jt-map-${kind}${format}-${today().replaceAll('.', '')}.png`
+  const city = options.city ? `${options.city.region.label.replaceAll(' ', '-')}-` : ''
+  const name = `jt-map-${kind}${city}${format}-${today().replaceAll('.', '')}.png`
   return new File([blob], name, { type: 'image/png' })
 }
+
+// ─────────────────────────────────────────────────────────────
+// 도시 카드: 도시 정보 시트에 보이는 것(이름·별점·JONN's Pick 목록)을 그림 한 장으로.
+// 지도는 작은 전국 도트 지도 위에 이 도시만 빛나게 (범례 별점 거르기와 같은 모습) → "어디쯤인지"가 한눈에.
+// 짬뽕 모드는 짬뽕집 목록(인생 짬뽕 왕관·국물·점수) + 빨간 번개무늬 띠 + 국물 속 JONN.
+// 장소가 많으면 판형에 들어가는 만큼만 쓰고 "외 N곳"으로 줄인다 (전체 목록은 사이트에서).
+// ─────────────────────────────────────────────────────────────
+const CITY_LAYOUTS = {
+  feed: {
+    head: 96, // 로고 줄
+    name: { y: 250, max: 112, width: 540 }, // 시도 → 이름 → 별 (이름 글자 크기는 폭에 맞춰 줄어든다)
+    map: { rect: { x: 590, y: 140, w: 400, h: 560 }, cell: 8, insetSize: [96, 62] },
+    list: { y: 740, rows: 7, step: 52, width: 660 },
+    emptyMap: { x: 220, y: 520, w: 640, h: 640 }, // 목록이 없을 때 지도를 아래쪽 빈자리에 크게
+    foot: 1286,
+    character: { bike: 236, soup: 270 },
+  },
+  story: {
+    head: 280,
+    name: { y: 380, max: 128, width: 952 },
+    map: { rect: { x: 250, y: 630, w: 580, h: 470 }, cell: 8, insetSize: [120, 76] },
+    list: { y: 1225, rows: 6, step: 52, width: 700 },
+    emptyMap: { x: 140, y: 660, w: 800, h: 900 },
+    foot: 1666,
+    character: { bike: 250, soup: 284 },
+  },
+}
+
+// 도트 별 하나 (화면의 Stars.jsx 와 같은 9×9 그림). fill: 0 · 0.5 · 1 만큼 왼쪽부터 칠한다
+function pixelStar(ctx, x, y, size, fill, on, off) {
+  const px = size / 9
+  STAR_PIXELS.forEach((row, r) =>
+    [...row].forEach((c, k) => {
+      if (c !== '#') return
+      ctx.fillStyle = k < fill * 9 ? on : off
+      ctx.fillRect(Math.round(x + k * px), Math.round(y + r * px), Math.ceil(px), Math.ceil(px))
+    }),
+  )
+}
+
+// 별 5개 줄. 돌려주는 값: 그린 폭
+function starRow(ctx, x, y, size, value) {
+  const gap = Math.round(size * 0.2)
+  const on = colorOf(value)
+  const off = getPalette() ? '#3A3033' : '#2E332C' // 빈 별 (화면의 --star-empty)
+  if (glows(value)) {
+    ctx.shadowColor = on
+    ctx.shadowBlur = size * 0.4
+  }
+  for (let i = 0; i < 5; i++) pixelStar(ctx, x + i * (size + gap), y, size, Math.max(0, Math.min(1, value - i)), on, off)
+  ctx.shadowBlur = 0
+  return 5 * size + 4 * gap
+}
+
+// 글자가 폭을 넘으면 뒤를 "…"로 자른다
+function fitText(ctx, str, maxWidth) {
+  if (ctx.measureText(str).width <= maxWidth) return str
+  let s = str
+  while (s.length > 1 && ctx.measureText(`${s}…`).width > maxWidth) s = s.slice(0, -1)
+  return `${s}…`
+}
+
+// 분류 꼬리표 [카페·간식]: 화면의 .place-tag 처럼 테두리 네모 + 분류 색 글자. 돌려주는 값: 폭
+function tag(ctx, label, x, y, color, size) {
+  ctx.font = `400 ${size}px ${FONT}, sans-serif`
+  const w = Math.max(ctx.measureText('카페·간식').width, ctx.measureText(label).width) + size * 0.9
+  const h = Math.round(size * 1.6)
+  ctx.globalAlpha = 0.6
+  ctx.strokeStyle = color
+  ctx.lineWidth = 2
+  ctx.strokeRect(Math.round(x) + 1, Math.round(y - h + size * 0.42) + 1, Math.round(w) - 2, h - 2)
+  ctx.globalAlpha = 1
+  write(ctx, label, x + w / 2, y, { size, color, align: 'center' })
+  return w
+}
+
+// 이 도시가 지도 어디쯤인지 표시하는 고리 (작은 도시는 점이 몇 개뿐이라 고리가 있어야 눈에 띈다)
+function cityRing(ctx, grid, i, color) {
+  const cells = grid.cellsOf[i]
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const k of cells) {
+    const x = ((k % grid.cols) + 0.5) * grid.cell
+    const y = (Math.floor(k / grid.cols) + 0.5) * grid.cell
+    ;[x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)]
+  }
+  if (x0 === Infinity) [x0, y0, x1, y1] = [...grid.centroids[i], ...grid.centroids[i]]
+  const r = Math.max(x1 - x0, y1 - y0) / 2 + grid.cell * 2.4
+  ctx.strokeStyle = color
+  ctx.lineWidth = 2
+  ctx.setLineDash([4, 5])
+  ctx.beginPath()
+  ctx.arc((x0 + x1) / 2, (y0 + y1) / 2, r, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.setLineDash([])
+}
+
+function drawCity(format, features, city, { jj }) {
+  const { w, h } = SHARE_FORMATS[format]
+  const L = CITY_LAYOUTS[format]
+  const { region, stars = 0, places = [], shops = [] } = city
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')
+  const x = 64
+  const right = w - 64
+  const hi = accent()
+
+  // 1) 작은 전국 지도: 다른 지역은 모두 '안 가봄' 색으로 깔고, 이 도시만 자기 별점 색으로 빛나게
+  //    (paintDots가 바탕까지 칠하니까 맨 먼저 그린다)
+  const list = jj ? shops : places
+  const mapSpot = list.length ? L.map : { ...L.map, rect: L.emptyMap, cell: L.map.cell + 2 }
+  const grid = buildGrid(features, w, h, { mobile: false, ...mapSpot })
+  const index = features.findIndex((f) => f.properties.id === region.id)
+  const lit = stars || 0.5
+  paintDots(ctx, grid, features, new Map(), grid.cell, () => 0)
+  if (index >= 0) {
+    const color = colorOf(lit)
+    ctx.fillStyle = color
+    ctx.shadowColor = color
+    ctx.shadowBlur = grid.cell * 1.6
+    const dots = new Path2D()
+    for (const k of grid.cellsOf[index]) {
+      const cx = ((k % grid.cols) + 0.5) * grid.cell
+      const cy = (Math.floor(k / grid.cols) + 0.5) * grid.cell
+      dots.moveTo(cx + grid.cell * 0.42, cy)
+      dots.arc(cx, cy, grid.cell * 0.42, 0, Math.PI * 2)
+    }
+    ctx.fill(dots)
+    ctx.fill(dots) // 두 번 칠해서 빛번짐을 진하게
+    ctx.shadowBlur = 0
+    cityRing(ctx, grid, index, color)
+  }
+  insetLabels(ctx, grid, 13)
+  if (jj) meanderBand(ctx, w, 4)
+
+  // 2) 로고 줄
+  logo(ctx, x, L.head, 44)
+  write(ctx, jj ? 'JONN의 짬뽕 기록' : PLACES_TITLE, right, L.head, { size: 22, color: MUTED, align: 'right' })
+
+  // 3) 시도 → 도시 이름(폭에 맞춰 글자 크기를 줄인다) → 별
+  let y = L.name.y
+  if (region.sido) write(ctx, region.sido, x, y, { size: 24, color: MUTED })
+  let size = L.name.max
+  ctx.font = `700 ${size}px ${FONT}, sans-serif`
+  while (size > 56 && ctx.measureText(region.label).width > L.name.width) {
+    size -= 4
+    ctx.font = `700 ${size}px ${FONT}, sans-serif`
+  }
+  y += 24 + size
+  write(ctx, region.label, x - 4, y, { size, bold: true })
+  y += 34
+  const starSize = format === 'story' ? 52 : 44
+  if (stars) {
+    const sw = starRow(ctx, x, y, starSize, stars)
+    const tx = x + sw + 22
+    const ty = y + starSize * 0.86
+    // 여행 = "별 4.5" ('점'을 붙이면 지역을 평가하는 느낌이라 뺀다), 짬뽕 = 가게 점수라 "최고 4.5점"
+    if (jj) {
+      const bw = write(ctx, '최고 ', tx, ty, { size: 26, color: MUTED })
+      write(ctx, `${starText(stars)}점`, tx + bw, ty, { size: 40, bold: true, color: hi, glow: glows(stars) ? 16 : 0 })
+    } else {
+      write(ctx, `별 ${starText(stars)}`, tx, ty, { size: 40, bold: true, color: hi, glow: glows(stars) ? 16 : 0 })
+    }
+  } else {
+    write(ctx, jj ? '아직 안 먹어봄' : '안 가봄', x, y + starSize * 0.8, { size: 32, color: MUTED })
+  }
+
+  // 4) 목록: JONN's Pick 장소 / 짬뽕집
+  const { rows, step } = L.list
+  let ly = L.list.y
+  const title = jj ? '짬뽕 기록' : PLACES_TITLE
+  if (list.length) {
+    const tw = write(ctx, `${title} `, x, ly, { size: 28, bold: true })
+    write(ctx, String(list.length), x + tw, ly, { size: 28, bold: true, color: hi })
+    // 분류별 개수 (여행) — 화면 시트 제목 줄의 "관광지 7 · 카페 3"과 같다
+    if (!jj) {
+      let cx = x
+      for (const [c, n] of countByCategory(list)) {
+        ctx.fillStyle = CATEGORY_COLORS[c]
+        ctx.beginPath()
+        ctx.arc(cx + 6, ly + 38 - 7, 6, 0, Math.PI * 2)
+        ctx.fill()
+        cx += 18
+        cx += write(ctx, `${categoryLabel(c)} ${n}`, cx, ly + 38, { size: 19, color: MUTED }) + 22
+      }
+    }
+    ly += jj ? 70 : 100
+    const shown = list.length > rows ? list.slice(0, rows - 1) : list // 넘치면 마지막 줄은 "외 N곳"
+    for (const item of shown) {
+      let cx = x
+      if (jj) {
+        // 왕관(인생 짬뽕) 자리는 늘 비워 둬서 이름 줄이 가지런하게
+        if (item.best) crown(ctx, cx, ly - 22, 4, hi)
+        cx += 46
+        if (item.soup) cx += tag(ctx, `${item.soup}`, cx, ly - 2, soupColor(item.soup), 18) + 16
+      } else {
+        cx += tag(ctx, categoryLabel(item.category), cx, ly - 2, CATEGORY_COLORS[item.category] ?? MUTED, 18) + 18
+      }
+      const scoreW = jj ? 90 : 0
+      ctx.font = `400 29px ${FONT}, sans-serif`
+      write(ctx, fitText(ctx, item.name, x + L.list.width - cx - scoreW), cx, ly, { size: 29 })
+      if (jj) write(ctx, `${starText(normalizeStars(item.score))}점`, x + L.list.width, ly, { size: 26, bold: true, color: colorOf(normalizeStars(item.score)), align: 'right' })
+      ly += step
+    }
+    if (list.length > rows) write(ctx, `외 ${list.length - shown.length}곳은 jt-map.com 에서`, x, ly, { size: 22, color: MUTED })
+  }
+
+  // 5) JONN 캐릭터: 오른쪽 아래, 주소 줄 위에 사인처럼
+  const variant = jj ? 'soup' : 'bike'
+  const cw = L.character[variant]
+  const cellPx = Math.max(1, Math.round(cw / SCENE_W))
+  const ch = SCENE_H * cellPx
+  character(ctx, right - SCENE_W * cellPx + cellPx * 2, L.foot - 56 - ch + (jj ? cellPx * 4 : 0), cw, variant)
+
+  // 6) 맨 아래: 이 도시 링크 (사이트에서 이 도시 정보가 바로 열린다), 날짜, 출처
+  const link = readableUrl(cityUrl(`https://${SITE_URL}`, region, jj ? 'jj' : 'travel')).replace('https://', '')
+  ctx.font = `700 26px ${FONT}, sans-serif`
+  write(ctx, fitText(ctx, link, right - x - 200), x, L.foot, { size: 26, bold: true, color: hi })
+  write(ctx, `${today()} 기준`, right, L.foot, { size: 22, color: MUTED, align: 'right' })
+  write(ctx, CREDIT, x, L.foot + 34, { size: 15, color: FAINT })
+  return canvas
+}
+
+// 왕관 (인생 짬뽕). 화면 JjBits.jsx 의 CrownIcon 과 같은 그림
+const CROWN = ['#...#...#', '##.###.##', '#########', '#########', '.#######.']
+function crown(ctx, x, y, px, color) {
+  ctx.fillStyle = color
+  CROWN.forEach((row, r) => [...row].forEach((c, k) => c === '#' && ctx.fillRect(x + k * px, y + r * px, px, px)))
+}
+
+// 국물 꼬리표 색: '빨간'은 CSS 변수(var(--high))라서 캔버스에선 지금 팔레트의 가장 밝은 빨강으로
+const soupColor = (soup) => (soup === '빨간' ? accent() : (SOUP_COLORS[soup] ?? MUTED))

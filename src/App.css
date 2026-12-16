@@ -2603,3 +2603,86 @@ button.legend-col:focus-visible {
     animation: none;
   }
 }
+
+/* ───────── 도시 공유 (시트·카드 제목 옆 공유 버튼 + 창, src/CityShare.jsx) ───────── */
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.sheet-share {
+  margin-top: 2px;
+}
+
+/* 링크 줄: 주소 상자 + [링크 복사]/[링크 보내기] */
+.city-link {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.city-link-url {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 10px 9px;
+  overflow: hidden;
+  border: 1px solid var(--none);
+  background: var(--bg);
+  color: var(--mid);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  user-select: all;
+}
+
+.city-link-btn {
+  flex: none;
+  padding: 0 12px;
+  border: 1px solid var(--high);
+  background: var(--bg);
+  color: var(--high);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: box-shadow 0.15s;
+}
+
+.city-link-btn:hover,
+.city-link-btn:focus-visible {
+  box-shadow: var(--glow);
+  outline: none;
+}
+
+.city-link-message {
+  min-height: 1.4em;
+  margin: 6px 0 10px;
+  color: var(--high);
+  font-size: 11px;
+}
+
+.city-share-sub {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* 휴대폰: 글자 없이 손가락 크기 네모 아이콘 (검색칸 줄 공유 버튼과 같은 모양) */
+@media (max-width: 699px) {
+  .sheet-share {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 32px;
+    padding: 0;
+  }
+
+  .sheet-share .share-icon {
+    width: 15px;
+    height: 15px;
+  }
+}
