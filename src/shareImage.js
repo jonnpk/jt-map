@@ -13,7 +13,7 @@ import {
   summarize,
 } from './visitStatus.js'
 import { JJ_SUBTITLE, PLACES_TITLE, TRAVEL_SUBTITLE, VISIT_RATE_LABEL } from './texts.js'
-import { BOWL_MAX, JJ_PALETTE, MEANDER, normalizeBowls } from './jjamppong.js'
+import { BOWL_MAX, JJ_PALETTE, MEANDER, bowlName, normalizeBowls } from './jjamppong.js'
 import { SEOUL_ID, isSeoulGu } from './seoulGu.js'
 import { MINI_BOWL } from './jjamppong.js'
 import { SCENE_H, SCENE_W, drawRiderFrame } from './Rider.jsx'
@@ -251,7 +251,7 @@ function drawStats(ctx, format, starMap, ids, { jj = false, shops = 0 } = {}) {
   character(ctx, right - SCENE_W * cellPx + cellPx * 2, ly - 36 - ch + (jj ? cellPx * 4 : 0), cw, variant)
 
   write(ctx, jj ? '그릇 수' : '별점', lx, ly, { size: 18, color: MUTED })
-  write(ctx, jj ? `1 → ${BOWL_MAX}개` : '0.5 → 5', right, ly, { size: 16, color: FAINT, align: 'right' })
+  write(ctx, jj ? '맛집 → 인생짬뽕' : '0.5 → 5', right, ly, { size: 16, color: FAINT, align: 'right' })
   ly += 30
   // 칸마다 색 점(짬뽕은 그 단계의 그릇 그림) + 그 아래 지역 수
   const steps = levels()
@@ -263,7 +263,8 @@ function drawStats(ctx, format, starMap, ids, { jj = false, shops = 0 } = {}) {
     if (jj) bowlRow(ctx, cx - bowlW / 2, ly - 14, bowlPx, s)
     else dot(ctx, cx, ly - 7, 7, s)
     const n = byStars[s]
-    write(ctx, String(n), cx, ly + 26, { size: 16, color: n ? TEXT : FAINT, align: 'center' })
+    // 짬뽕: 단계 이름 + 지역 수 (예: "찐맛집 4")
+    write(ctx, jj ? `${bowlName(s)} ${n}` : String(n), cx, ly + 26, { size: 16, color: n ? TEXT : FAINT, align: 'center' })
   })
   ly += 82
   ctx.fillStyle = colorOf(0)
@@ -520,7 +521,8 @@ function drawCity(format, features, city, { jj }) {
   if (stars && jj) {
     // 짬뽕: "최고" + 그릇 3칸 중 n칸 (빈 그릇 칸이 같이 보여서 3개가 최고라는 게 보인다)
     const bw = write(ctx, '최고 ', x, y + starSize * 0.86, { size: 26, color: MUTED })
-    bowlRow(ctx, x + bw + 6, y + starSize * 0.12, Math.round(starSize / 7), stars)
+    const rw = bowlRow(ctx, x + bw + 6, y + starSize * 0.12, Math.round(starSize / 7), stars)
+    write(ctx, bowlName(stars), x + bw + 6 + rw + 22, y + starSize * 0.86, { size: 40, bold: true, color: hi, glow: glows(stars) ? 16 : 0 })
   } else if (stars) {
     const sw = starRow(ctx, x, y, starSize, stars)
     const tx = x + sw + 22
@@ -560,12 +562,14 @@ function drawCity(format, features, city, { jj }) {
       } else {
         cx += tag(ctx, categoryLabel(item.category), cx, ly - 2, CATEGORY_COLORS[item.category] ?? MUTED, 18) + 18
       }
-      const scoreW = jj ? 90 : 0
+      const scoreW = jj ? 190 : 0
       ctx.font = `400 29px ${FONT}, sans-serif`
       write(ctx, fitText(ctx, item.name, x + L.list.width - cx - scoreW), cx, ly, { size: 29 })
       if (jj) {
         const b = normalizeBowls(item.bowls)
-        bowlRow(ctx, x + L.list.width - (BOWL_MAX * 21 + (BOWL_MAX - 1) * 8), ly - 16, 3, b)
+        const bx = x + L.list.width - (BOWL_MAX * 21 + (BOWL_MAX - 1) * 8)
+        bowlRow(ctx, bx, ly - 16, 3, b)
+        write(ctx, bowlName(b), bx - 12, ly, { size: 20, color: MUTED, align: 'right' })
       }
       ly += step
     }

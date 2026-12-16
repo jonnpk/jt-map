@@ -1,5 +1,6 @@
 import { colorOf, glows, hpCells, levelMax, levels, summarize } from './visitStatus.js'
 import { Bowls } from './Stars.jsx'
+import { bowlName } from './jjamppong.js'
 import { ModeSwitch, MiniBowl } from './JjBits.jsx'
 import { JJ_SUBTITLE, TRAVEL_SUBTITLE, VISIT_RATE_LABEL } from './texts.js'
 import Rider from './Rider.jsx'
@@ -28,7 +29,7 @@ export default function Hud({ regionIds, starMap, search, share, rider = false, 
   const steps = levels() // 여행 = 별 0.5 ~ 5 (10칸), 짬뽕 = 그릇 1 ~ 3개 (3칸)
   const maxCount = Math.max(0, ...steps.map((s) => byStars[s]))
   // 별점 이름: 여행은 "별 4.5" ('점'을 붙이면 지역을 평가하는 느낌이 나서 2026-12-16 뺌), 짬뽕은 "그릇 2개"
-  const levelName = (s) => (jj ? `그릇 ${s}개` : `별 ${s}`)
+  const levelName = (s) => (jj ? bowlName(s) : `별 ${s}`)
   // 거르는 중일 때 문구: PC 제목 줄 "별 4.5 · 12곳만 보는 중", 휴대폰 단추 "별 4.5 · 12곳"
   const focusWord = focusStars ? `${levelName(focusStars)} · ${byStars[focusStars] ?? 0}곳만 보는 중` : ''
   const focusShort = focusStars ? `${levelName(focusStars)} · ${byStars[focusStars] ?? 0}곳` : ''
@@ -113,7 +114,10 @@ export default function Hud({ regionIds, starMap, search, share, rider = false, 
                     </span>
                     {/* 짬뽕: 색 점 대신 그 단계의 그릇 그림 (빈 그릇 칸이 같이 보여서 3개가 최고라는 게 보인다) */}
                     {jj ? (
-                      <Bowls value={s} size={9} color={colorOf(s)} className={glows(s) ? 'legend-bowls is-glow' : 'legend-bowls'} />
+                      <>
+                        <Bowls value={s} size={9} color={colorOf(s)} className={glows(s) ? 'legend-bowls is-glow' : 'legend-bowls'} />
+                        <span className="legend-name">{bowlName(s)}</span>
+                      </>
                     ) : (
                       <i
                         className="dot"

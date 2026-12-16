@@ -69,7 +69,11 @@ export default function LegendRail({ byStars, focusStars, onFocusStars, levelNam
           return (
             <div key={s} className={`rail-row${on ? ' is-on' : ''}${n ? '' : ' is-zero'}`} aria-label={`${levelName(s)}: ${n}곳`}>
               {bowls ? (
-                <Bowls value={s} size={8} color={colorOf(s)} className={glows(s) || on ? 'rail-bowls is-glow' : 'rail-bowls'} />
+                // 그릇 그림 아래에 단계 이름 (맛집 · 찐맛집 · 인생짬뽕). 옆이 아니라 아래라서 막대가 지도 쪽으로 밀리지 않는다
+                <span className="rail-level">
+                  <Bowls value={s} size={8} color={colorOf(s)} className={glows(s) || on ? 'rail-bowls is-glow' : 'rail-bowls'} />
+                  <span className="rail-name">{levelName(s)}</span>
+                </span>
               ) : (
                 <i className="dot" style={{ background: colorOf(s), boxShadow: glows(s) || on ? 'var(--glow)' : undefined }} />
               )}
