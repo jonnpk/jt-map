@@ -127,7 +127,7 @@ export default function App({ admin = false }) {
     // 장소는 부수 기능이라, 불러오지 못해도(예: 아직 places 표를 안 만듦) 지도는 그대로 보여준다.
     supabase
       .from('places')
-      .select('id, region_id, name, category, naver_url, created_at')
+      .select('id, region_id, name, category, naver_url, tipped_by, created_at')
       .then(({ data, error }) =>
         error ? console.warn('장소를 불러오지 못했어요:', error.message) : setPlaces(data),
       )
@@ -325,7 +325,7 @@ export default function App({ admin = false }) {
         mode={jj ? 'jj' : 'travel'}
         onMode={changeMode}
         bowls={shops.length}
-        onTip={jj && !admin && ready ? setTipFor : undefined}
+        onTip={!admin && ready ? setTipFor : undefined}
         share={
           // 공개 화면에만 (관리자 화면은 편집 판 안에 공유 이미지 칸이 따로 있다).
           // 등장 애니메이션 중이어도 그림은 전체 기록(starMap)으로 만든다.
@@ -394,9 +394,16 @@ export default function App({ admin = false }) {
         />
       )}
 
-      {/* 짬뽕 맛집 제보 창 (짬뽕 모드 공개 화면, src/TipDialog.jsx). tipFor = 제보에 붙일 지역 (없으면 null) */}
-      {tipFor !== undefined && jj && !admin && (
-        <TipDialog region={tipFor} shops={shops} onClose={() => setTipFor(undefined)} />
+      {/* 방문자 제보 창 (공개 화면, src/TipDialog.jsx): 짬뽕 = 맛집 제보, 여행 = "여기 가 보세요!" 장소 추천.
+          tipFor = 제보에 붙일 지역 (없으면 null) */}
+      {tipFor !== undefined && !admin && (
+        <TipDialog
+          key={mode}
+          kind={jj ? 'jj' : 'travel'}
+          region={tipFor}
+          existing={jj ? shops : places}
+          onClose={() => setTipFor(undefined)}
+        />
       )}
 
       <footer className="credit">지도 데이터: 통계청 SGIS, vuski/admdongkor (CC BY 4.0)</footer>

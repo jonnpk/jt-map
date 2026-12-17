@@ -26,6 +26,13 @@ export default function PlaceList({ places, links = false, max = Infinity, reset
           <li key={p.id} className={p.id === focusId ? 'is-pick' : undefined}>
             <PlaceTag category={p.category} />
             <PlaceName place={p} link={links} />
+            {/* 방문자 추천으로 오른 장소: "🙌 @아이디 제보" (2026-12-17, 짬뽕집과 같은 보상) */}
+            {links && p.tipped_by && (
+              <span className="place-tipper">
+                <span aria-hidden="true">🙌 </span>
+                {p.tipped_by}
+              </span>
+            )}
           </li>
         ))}
         {rest > 0 && <li className="places-more">외 {rest}곳</li>}

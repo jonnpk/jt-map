@@ -6,6 +6,7 @@ import { JJ_SUBTITLE, TRAVEL_SUBTITLE, VISIT_RATE_LABEL } from './texts.js'
 import Rider from './Rider.jsx'
 import LegendRail from './LegendRail.jsx'
 import { TipButton } from './TipDialog.jsx'
+import { TIP_TEXT } from './jjTips.js'
 
 const HP_CELLS = 32 // 진행 바 칸 수
 const HP_BOWLS = 20 // 짬뽕 모드 진행 바 그릇 수 (그릇은 칸보다 커야 그릇으로 보여서 적게)
@@ -21,7 +22,7 @@ const barRows = (n, max) => (n && max ? Math.max(1, Math.round((n / max) * BAR_R
 // focusStars / onFocusStars: 범례의 별점 점을 누르면 그 별점인 지역만 지도에서 빛난다 (다시 누르기·✕ 단추·Esc로 전체).
 //   onFocusStars가 없으면(관리자 화면) 누를 수 없는 그냥 범례.
 // mode: 'travel'(여행) | 'jj'(짬뽕 모드, 시안). onMode가 있으면 로고 옆에 모드 스위치. bowls: 기록한 짬뽕집 수
-// onTip: 짬뽕 모드 공개 화면의 "맛집 제보" 버튼을 눌렀을 때 (src/TipDialog.jsx). PC는 정보 카드 맨 아래 줄, 휴대폰은 아래 줄 오른쪽.
+// onTip: 공개 화면의 "맛집 제보"(짬뽕) / "장소 추천"(여행) 버튼을 눌렀을 때 (src/TipDialog.jsx). PC는 정보 카드 맨 아래 줄, 휴대폰은 아래 줄 오른쪽.
 // share: "공유하기" 버튼 (공개 화면만, App이 넘겨준다). PC는 "여정 N%" 줄 오른쪽, 휴대폰은 숫자 줄 오른쪽 끝.
 export default function Hud({ regionIds, starMap, search, share, onTip, rider = false, focusStars = 0, onFocusStars, mode = 'travel', onMode, bowls = 0 }) {
   const jj = mode === 'jj'
@@ -83,8 +84,10 @@ export default function Hud({ regionIds, starMap, search, share, onTip, rider = 
         {search}
         {onTip && (
           <div className="tip-card-line">
-            <span>아는 짬뽕 맛집, 지도에 없나요?</span>
-            <TipButton place="card" onClick={() => onTip(null)} />
+            <span>{TIP_TEXT[mode].cardLine}</span>
+            <TipButton place="card" onClick={() => onTip(null)}>
+              {TIP_TEXT[mode].button}
+            </TipButton>
           </div>
         )}
       </header>
@@ -178,7 +181,11 @@ export default function Hud({ regionIds, starMap, search, share, onTip, rider = 
             </li>
           </ul>
           {/* 휴대폰에서만 보이는 "맛집 제보" (PC·태블릿은 정보 카드 맨 아래 줄) */}
-          {onTip && <TipButton place="row" onClick={() => onTip(null)} />}
+          {onTip && (
+            <TipButton place="row" onClick={() => onTip(null)}>
+              {TIP_TEXT[mode].button}
+            </TipButton>
+          )}
         </aside>
       )}
       {/* 휴대폰 공개 화면: 별점 범례는 지도 왼쪽 가운데 세로 줄 (PC에서는 CSS가 숨긴다) */}

@@ -4,11 +4,13 @@ import { CATEGORIES, CATEGORY_COLORS, categoryLabel, cleanNaverUrl } from './pla
 import { CategoryCounts, PlaceName, PlaceTag, usePages } from './PlaceBits.jsx'
 import { PLACES_TITLE } from './texts.js'
 
-const EMPTY = { name: '', category: CATEGORIES[0], link: '' }
+const EMPTY = { name: '', category: CATEGORIES[0], link: '', tipper: '' }
 
 // /admin 에서 고른 지역의 장소(JONN's Pick)를 추가·수정·삭제하는 칸 (AdminPanel 안에 들어간다).
 // 저장에 성공하면 onChange(바꾸는 함수)로 App의 장소 목록도 바로 고친다.
-export default function AdminPlaces({ region, places, onChange }) {
+// draft: 여행 추천함에서 [JONN's Pick에 올리기]를 누른 추천 (src/AdminTips.jsx). 있으면 입력 칸을 그 내용으로 채우고,
+//        추가에 성공하면 onDraftUsed(추천)로 알려서 추천함에서 그 쪽지를 지운다.
+export default function AdminPlaces({ region, places, onChange, draft = null, onDraftUsed }) {
   const [form, setForm] = useState(EMPTY)
   const [editingId, setEditingId] = useState(null) // 고치는 중인 장소 (null이면 새로 추가)
   const [confirmId, setConfirmId] = useState(null) // "한 번 더 누르면 삭제" 상태인 장소
@@ -16,25 +18,45 @@ export default function AdminPlaces({ region, places, onChange }) {
   const [busy, setBusy] = useState(false)
 
   // 다른 지역을 고르면 입력칸과 안내를 비운다.
+  const [fromTip, setFromTip] = useState(null) // 지금 입력 칸이 채워진 추천 (null = 직접 입력)
+
   useEffect(() => {
     setForm(EMPTY)
     setEditingId(null)
     setConfirmId(null)
     setMessage('')
+    setFromTip(null)
   }, [region.id])
+
+  // 추천함에서 가져온 내용으로 채우기 (위 지역 초기화 다음에 돌아야 해서 이 순서)
+  useEffect(() => {
+    if (!draft) return
+    setForm({
+      ...EMPTY,
+      name: draft.name,
+      link: draft.naver_url,
+      category: CATEGORIES.includes(draft.category) ? draft.category : CATEGORIES[0],
+      tipper: draft.sender ?? '',
+    })
+    setEditingId(null)
+    setFromTip(draft)
+    setMessage(`추천 '${draft.name}' 내용을 채웠어요. 분류를 확인하고 추가하세요.`)
+  }, [draft])
 
   const { shown, pager, goTo } = usePages(places, region.id)
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
   function startEdit(p) {
+    setFromTip(null)
     setEditingId(p.id)
     setConfirmId(null)
     setMessage('')
-    setForm({ name: p.name, category: p.category, link: p.naver_url ?? '' })
+    setForm({ name: p.name, category: p.category, link: p.naver_url ?? '', tipper: p.tipped_by ?? '' })
   }
 
   function cancelEdit() {
+    setFromTip(null)
     setEditingId(null)
     setForm(EMPTY)
     setMessage('')
@@ -47,7 +69,7 @@ export default function AdminPlaces({ region, places, onChange }) {
     if (!name) return setMessage('장소 이름을 적어 주세요.')
     if (naver_url === undefined) return setMessage('네이버 지도 링크(naver.me 또는 map.naver.com)만 넣을 수 있어요.')
 
-    const row = { name, category: form.category, naver_url }
+    const row = { name, category: form.category, naver_url, tipped_by: form.tipper.trim() || null }
     setBusy(true)
     // .select()로 실제 저장된 줄을 돌려받는다. RLS에 막히면 오류가 나거나 0줄이 오기 때문.
     const { data, error } = editingId
@@ -62,7 +84,9 @@ export default function AdminPlaces({ region, places, onChange }) {
       editingId ? list.map((p) => (p.id === saved.id ? saved : p)) : [...list, saved],
     )
     if (!editingId) goTo(places.length) // 새로 추가한 장소가 보이게 마지막 쪽으로
-    setMessage(`${saved.name} ${editingId ? '수정됨' : '추가됨'}`)
+    setMessage(`${saved.name} ${editingId ? '수정됨' : '추가됨'}${fromTip && !editingId ? ' (추천함에서 뺐어요)' : ''}`)
+    if (fromTip && !editingId) onDraftUsed?.(fromTip)
+    setFromTip(null)
     setEditingId(null)
     setForm(EMPTY)
   }
@@ -142,11 +166,18 @@ export default function AdminPlaces({ region, places, onChange }) {
           placeholder="네이버 지도 링크 (공유 → 복사한 글 그대로 OK)"
           aria-label="네이버 지도 링크"
         />
+        <input
+          value={form.tipper}
+          onChange={set('tipper')}
+          placeholder="제보한 사람 (추천으로 온 곳만, 없으면 비워 두기)"
+          aria-label="제보한 사람"
+          maxLength={30}
+        />
         <div className="admin-form-buttons">
           <button className="primary" disabled={busy}>
             {editingId ? '수정 저장' : '+ 장소 추가'}
           </button>
-          {editingId && (
+          {(editingId || fromTip) && (
             <button type="button" onClick={cancelEdit} disabled={busy}>
               취소
             </button>

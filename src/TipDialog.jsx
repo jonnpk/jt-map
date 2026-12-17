@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { ShareShell } from './ShareButton.jsx'
 import { MENUS, MENU_COLORS } from './jjamppong.js'
+import { CATEGORIES, CATEGORY_COLORS, categoryLabel } from './places.js'
 import { MiniBowl } from './JjBits.jsx'
 import {
   TIP_MEMO_MAX,
   TIP_MIN_FILL_MS,
   TIP_NAME_MAX,
   TIP_SENDER_MAX,
+  TIP_TEXT,
   cooldownLeft,
   markSent,
   nameFromNaverShare,
@@ -15,7 +17,8 @@ import {
   tipUrl,
 } from './jjTips.js'
 
-// 짬뽕 맛집 제보 (2026-12-16, 짬뽕 모드 공개 화면). 규칙·문지기 설명은 src/jjTips.js, DB는 supabase/jj-tips.sql
+// 방문자 제보 창 (공개 화면). kind 'jj' = 짬뽕 맛집 제보(2026-12-16), 'travel' = 여행 "여기 가 보세요!" 장소 추천(2026-12-17).
+// 규칙·문구는 src/jjTips.js, DB는 supabase/jj-tips.sql + supabase/tips-travel.sql
 // 버튼 자리 (JONN 결정 "둘 다"):
 //  - 첫 화면: PC·태블릿은 정보 카드 맨 아래 줄, 휴대폰은 맨 아래 "안 먹어봄" 줄 오른쪽 (src/Hud.jsx)
 //  - 지역 카드(시트) 맨 아래: "강릉에 다른 짬뽕 맛집 아세요?" — 여기서 열면 그 지역이 제보에 붙는다 (src/RegionSheet.jsx)
@@ -35,7 +38,7 @@ export function TipIcon() {
 }
 
 // 제보 창을 여는 버튼. place: 'card'(PC 정보 카드 줄) | 'row'(휴대폰 아래 줄) | 'sheet'(지역 카드 안)
-export function TipButton({ onClick, place = 'card', children = '맛집 제보' }) {
+export function TipButton({ onClick, place = 'card', children }) {
   return (
     <button type="button" className={`tip-open tip-open-${place}`} onClick={onClick} aria-haspopup="dialog">
       <TipIcon />
@@ -44,23 +47,27 @@ export function TipButton({ onClick, place = 'card', children = '맛집 제보' 
   )
 }
 
-// 지역 카드(시트) 맨 아래 줄: 먹어 본 지역이면 "다른 맛집", 아니면 "맛집을 알려 주세요"
-export function TipSheetLine({ region, eaten, onTip }) {
+// 지역 카드(시트) 맨 아래 줄: 기록이 있는 지역이면 "다른 곳", 아니면 "알려 주세요"
+export function TipSheetLine({ region, seen, kind = 'jj', onTip }) {
   const short = shortRegionName(region)
+  const t = TIP_TEXT[kind]
   return (
     <div className="tip-sheet-line">
-      <span>{eaten ? `${short}에 다른 짬뽕 맛집 아세요?` : `${short} 짬뽕 맛집을 알려 주세요`}</span>
+      <span>{seen ? t.sheetSeen(short) : t.sheetNew(short)}</span>
       <TipButton place="sheet" onClick={() => onTip(region)}>
-        제보하기
+        {kind === 'jj' ? '제보하기' : '추천하기'}
       </TipButton>
     </div>
   )
 }
 
-const EMPTY = { link: '', name: '', menu: null, memo: '', sender: '', trap: '' }
+const EMPTY = { link: '', name: '', menu: null, category: null, memo: '', sender: '', trap: '' }
 
-// region: 지역 카드에서 열었으면 그 지역 (없으면 null). shops: 지도에 이미 있는 짬뽕집들 (같은 링크면 막는다)
-export default function TipDialog({ region, shops = [], onClose }) {
+// region: 지역 카드에서 열었으면 그 지역 (없으면 null).
+// existing: 지도에 이미 있는 곳들 (짬뽕집 또는 JONN's Pick 장소, 같은 링크면 막는다)
+export default function TipDialog({ kind = 'jj', region, existing = [], onClose }) {
+  const t = TIP_TEXT[kind]
+  const jj = kind === 'jj'
   const [form, setForm] = useState(EMPTY)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -101,8 +108,8 @@ export default function TipDialog({ region, shops = [], onClose }) {
     const naver_url = tipUrl(form.link)
     const name = form.name.trim()
     if (!naver_url) return setMessage('네이버 지도 링크를 넣어 주세요 (naver.me 또는 map.naver.com 주소).')
-    if (!name) return setMessage('가게 이름을 적어 주세요.')
-    const already = shops.find((s) => s.naver_url && s.naver_url === naver_url)
+    if (!name) return setMessage(`${t.nameLabel}을 적어 주세요.`)
+    const already = existing.find((s) => s.naver_url && s.naver_url === naver_url)
     if (already) return setMessage(`${already.name}은(는) 이미 지도에 있어요!`)
     const wait = cooldownLeft()
     if (wait) return setMessage(`방금 제보를 보냈어요. ${Math.ceil(wait / 1000)}초 뒤에 다시 보내 주세요.`)
@@ -115,16 +122,19 @@ export default function TipDialog({ region, shops = [], onClose }) {
     setMessage('')
     // 방문자는 표를 읽을 수 없어서 .select() 없이 넣기만 한다 (supabase/jj-tips.sql 의 RLS)
     const { error } = await supabase.from('jj_tips').insert({
+      kind,
       naver_url,
       name,
       region_id: region?.id ?? null,
-      menu: form.menu,
+      menu: jj ? form.menu : null,
+      category: jj ? null : form.category,
       memo: form.memo.trim() || null,
       sender: form.sender.trim() || null,
     })
     setBusy(false)
     if (error) {
-      if (error.code === '23505') return setMessage('이미 누가 제보한 가게예요. 고마워요! JONN이 곧 먹어 볼게요.')
+      if (error.code === '23505')
+        return setMessage(jj ? '이미 누가 제보한 가게예요. 고마워요! JONN이 곧 먹어 볼게요.' : '이미 누가 추천한 곳이에요. 고마워요! JONN이 꼭 가 볼게요.')
       if (/too_many_tips/.test(error.message)) return setMessage('지금 제보가 많이 몰렸어요. 잠시 뒤에 다시 보내 주세요.')
       if (/tips_full/.test(error.message)) return setMessage('제보함이 꽉 찼어요. JONN이 정리하면 다시 받을게요.')
       console.warn('제보를 보내지 못했어요:', error.message)
@@ -136,16 +146,16 @@ export default function TipDialog({ region, shops = [], onClose }) {
 
   if (sentName) {
     return (
-      <ShareShell title="짬뽕 맛집 제보" icon={<TipIcon />} className="tip-dialog" onClose={onClose}>
+      <ShareShell title={t.title} icon={<TipIcon />} className="tip-dialog" onClose={onClose}>
         <div className="tip-thanks" role="status">
           <span className="tip-thanks-bowl" aria-hidden="true">
-            <MiniBowl color="var(--high)" />
+            {jj ? <MiniBowl color="var(--high)" /> : <TipIcon />}
           </span>
-          <p className="tip-thanks-big">후루룩! 고마워요</p>
+          <p className="tip-thanks-big">{jj ? '후루룩! 고마워요' : '부릉! 고마워요'}</p>
           <p className="tip-thanks-text">
-            {sentName} 제보가 JONN에게 도착했어요.
+            {sentName} {jj ? '제보' : '추천'}가 JONN에게 도착했어요.
             <br />
-            직접 먹어 보고 맛있으면 지도에 올릴게요.
+            {t.thanks}
           </p>
           <button type="button" className="tip-back" onClick={onClose}>
             지도로 돌아가기
@@ -156,10 +166,10 @@ export default function TipDialog({ region, shops = [], onClose }) {
   }
 
   return (
-    <ShareShell title="짬뽕 맛집 제보" icon={<TipIcon />} className="tip-dialog" onClose={onClose}>
-      <p className="share-hint">지도에 없는 짬뽕 맛집을 알려 주세요</p>
+    <ShareShell title={t.title} icon={<TipIcon />} className="tip-dialog" onClose={onClose}>
+      <p className="share-hint">{t.hint}</p>
       <form className="tip-form" onSubmit={submit} noValidate>
-        {region && <p className="tip-region">📍 {region.label}에서 제보</p>}
+        {region && <p className="tip-region">📍 {region.label}{jj ? '에서 제보' : ' 추천'}</p>}
 
         <label className="tip-field">
           <span className="tip-label">
@@ -182,7 +192,7 @@ export default function TipDialog({ region, shops = [], onClose }) {
         <label className="tip-field">
           <span className="tip-label">
             <span>
-              가게 이름 <b aria-hidden="true">*</b>
+              {t.nameLabel} <b aria-hidden="true">*</b>
             </span>
           </span>
           <input
@@ -194,24 +204,38 @@ export default function TipDialog({ region, shops = [], onClose }) {
           />
         </label>
 
+        {/* 짬뽕: 대표 메뉴 / 여행: 분류 (둘 다 고르지 않아도 된다) */}
         <div className="tip-field">
           <span className="tip-label">
-            <span>대표 메뉴</span>
+            <span>{jj ? '대표 메뉴' : '분류'}</span>
             <small>선택</small>
           </span>
-          <div className="tip-menus" role="radiogroup" aria-label="대표 메뉴">
-            {MENUS.map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={form.menu === m}
-                style={{ '--tag': MENU_COLORS[m] }}
-                onClick={() => set('menu', form.menu === m ? null : m)}
-              >
-                {m}
-              </button>
-            ))}
+          <div className="tip-menus" role="radiogroup" aria-label={jj ? '대표 메뉴' : '분류'}>
+            {jj
+              ? MENUS.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={form.menu === m}
+                    style={{ '--tag': MENU_COLORS[m] }}
+                    onClick={() => set('menu', form.menu === m ? null : m)}
+                  >
+                    {m}
+                  </button>
+                ))
+              : CATEGORIES.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={form.category === c}
+                    style={{ '--tag': CATEGORY_COLORS[c] }}
+                    onClick={() => set('category', form.category === c ? null : c)}
+                  >
+                    {categoryLabel(c)}
+                  </button>
+                ))}
           </div>
         </div>
 
@@ -226,7 +250,7 @@ export default function TipDialog({ region, shops = [], onClose }) {
             value={form.memo}
             onChange={(e) => set('memo', e.target.value)}
             maxLength={TIP_MEMO_MAX}
-            placeholder="예: 불맛이 진해요"
+            placeholder={t.memoHolder}
             autoComplete="off"
           />
         </label>
@@ -243,7 +267,7 @@ export default function TipDialog({ region, shops = [], onClose }) {
             placeholder="예: @noodle_lover"
             autoComplete="off"
           />
-          <span className="tip-help">JONN이 먹어 보고 지도에 올리면 가게 아래에 "🙌 이 이름 제보"로 같이 보여요</span>
+          <span className="tip-help">지도에 오르면 이 이름이 🙌 표시와 함께 보여요</span>
         </label>
 
         {/* 로봇 함정 칸: 사람 눈과 화면 읽기 프로그램에는 안 보인다. 로봇은 칸이 보이면 다 채우는 버릇이 있다 */}
@@ -263,10 +287,10 @@ export default function TipDialog({ region, shops = [], onClose }) {
           </p>
         )}
         <button className="tip-send" disabled={busy}>
-          <MiniBowl color="currentColor" />
-          {busy ? '보내는 중…' : '제보 보내기'}
+          {jj ? <MiniBowl color="currentColor" /> : <TipIcon />}
+          {busy ? '보내는 중…' : jj ? '제보 보내기' : '추천 보내기'}
         </button>
-        <p className="tip-foot">보낸 제보는 JONN만 봐요. JONN이 직접 먹어 보고 지도에 올려요.</p>
+        <p className="tip-foot">{t.foot}</p>
       </form>
     </ShareShell>
   )
