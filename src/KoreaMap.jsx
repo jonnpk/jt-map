@@ -13,6 +13,15 @@ import { GU_REGIONS, SEOUL_ID, isSeoulGu, loadSeoulGu } from './seoulGu.js'
 const TOOLTIP_MAX_PLACES = 5 // 툴팁에는 이만큼만 보여주고 나머지는 "외 N곳"
 const MAX_ZOOM = 8 // 가장 크게 확대했을 때 배율 (전국 화면의 8배)
 const TAP_MOVE = 8 // 손가락·마우스가 이만큼(px) 넘게 움직이면 "누르기"가 아니라 "끌기"로 본다
+// 지도 위에 떠 있는 것들 (짬뽕 건더기가 이 밑에 숨지 않게 자리를 잰다)
+const FLOATING = '.hud-top, .hud-legend, .legend-rail, .rider, .zoom-ctrl, .credit, .admin-panel'
+function floatingBoxes(canvas) {
+  const c = canvas.getBoundingClientRect()
+  return [...document.querySelectorAll(FLOATING)]
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.height > 0)
+    .map((r) => ({ x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height }))
+}
 const same = (a, b) => a.k === b.k && a.x === b.x && a.y === b.y
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
@@ -261,7 +270,7 @@ export default function KoreaMap({
     const hot = regions
       ? regions.map((r, i) => (starsOf(starMap, r.id) >= STEAM_FROM ? i : -1)).filter((i) => i >= 0)
       : []
-    return startSoupFx(canvas, grid, { hot, pour, soup, still: reducedMotion() })
+    return startSoupFx(canvas, grid, { hot, pour, soup, still: reducedMotion(), avoid: floatingBoxes(canvas) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [grid, mode, starMap])
 
