@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { starText, starsOf } from './visitStatus.js'
 import StarPicker from './StarPicker.jsx'
@@ -6,6 +6,7 @@ import AdminPlaces from './AdminPlaces.jsx'
 import SharePanel from './SharePanel.jsx'
 import AdminJjamppong from './AdminJjamppong.jsx'
 import { GU_REGIONS, SEOUL_ID } from './seoulGu.js'
+import AdminTips from './AdminTips.jsx'
 
 // /admin 화면의 편집 패널 (PC: 오른쪽 아래 카드, 휴대폰: 아래쪽에 붙은 판).
 // 로그인 전엔 로그인 폼, 로그인 후엔 지역 고르기 + 별점 + 인상적인 장소.
@@ -37,6 +38,65 @@ export default function AdminPanel({
 
   // 다른 지역을 고르면 이전 지역의 "저장됨" 안내는 지운다.
   useEffect(() => setMessage(''), [selected?.id])
+
+  // ── 짬뽕 맛집 제보함 (짬뽕 모드, src/AdminTips.jsx · supabase/jj-tips.sql) ──
+  // tips: null = 불러오는 중, 'error' = 못 불러옴, 배열 = 제보 쪽지들 (새 제보 먼저, 최근 것 먼저)
+  const [tips, setTips] = useState(null)
+  // tipDraft: [지도에 올리기]를 누른 제보. 지역을 고르면 짬뽕집 입력 칸이 이 내용으로 채워진다
+  const [tipDraft, setTipDraft] = useState(null)
+  const loggedIn = !!session
+  useEffect(() => {
+    if (!jj || !loggedIn) return
+    supabase
+      .from('jj_tips')
+      .select('id, naver_url, name, region_id, menu, memo, sender, status, created_at')
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (error) {
+          console.warn('제보함을 불러오지 못했어요:', error.message)
+          return setTips('error')
+        }
+        setTips(sortTips(data))
+      })
+  }, [jj, loggedIn])
+
+  // 지역을 골랐다가 다시 "아무 지역도 안 고름"으로 돌아오면 올리던 제보는 내려놓는다
+  const prevSelected = useRef(selected)
+  useEffect(() => {
+    if (prevSelected.current && !selected) setTipDraft(null)
+    prevSelected.current = selected
+  }, [selected])
+
+  function pickTip(tip) {
+    setTipDraft(tip)
+    const region = regions?.find((r) => r.id === tip.region_id)
+    if (region) onSelect(region)
+    else setMessage(`'${tip.name}'을(를) 올릴 지역을 지도나 위 검색칸에서 고르세요.`)
+  }
+
+  async function toggleLater(tip) {
+    const status = tip.status === 'new' ? 'later' : 'new'
+    setBusy(true)
+    const { data, error } = await supabase.from('jj_tips').update({ status }).eq('id', tip.id).select()
+    setBusy(false)
+    if (error || !data?.length) return setMessage(`바꾸지 못했어요: ${error?.message ?? '권한 없음'}`)
+    setTips((list) => sortTips(list.map((t) => (t.id === tip.id ? data[0] : t))))
+  }
+
+  async function removeTip(tip, quiet = false) {
+    setBusy(true)
+    const { data, error } = await supabase.from('jj_tips').delete().eq('id', tip.id).select()
+    setBusy(false)
+    if (error || !data?.length) return setMessage(`제보를 지우지 못했어요: ${error?.message ?? '권한 없음'}`)
+    setTips((list) => (Array.isArray(list) ? list.filter((t) => t.id !== tip.id) : list))
+    if (!quiet) setMessage(`제보 '${tip.name}' 지움`)
+  }
+
+  // 제보로 채운 짬뽕집을 지도에 추가했으면 그 쪽지는 제보함에서 지운다
+  function tipUsed(tip) {
+    setTipDraft(null)
+    removeTip(tip, true)
+  }
 
   async function login(e) {
     e.preventDefault()
@@ -115,7 +175,7 @@ export default function AdminPanel({
           {jj && selected.id === SEOUL_ID ? (
             <SeoulGuPicker shops={shops} onSelect={onSelect} />
           ) : jj ? (
-            <AdminJjamppong region={selected} shops={shops} onChange={onShopsChange} />
+            <AdminJjamppong region={selected} shops={shops} onChange={onShopsChange} draft={tipDraft} onDraftUsed={tipUsed} />
           ) : (
             <>
           <div className="admin-stars">
@@ -130,6 +190,17 @@ export default function AdminPanel({
         </>
       ) : (
         <>
+          {jj && tipDraft && (
+            <p className="admin-tip-draft">
+              제보 '{tipDraft.name}' 올릴 지역을 고르세요
+              <button type="button" onClick={() => setTipDraft(null)}>
+                취소
+              </button>
+            </p>
+          )}
+          {jj && (
+            <AdminTips tips={tips} regions={regions} busy={busy} onUse={pickTip} onToggleLater={toggleLater} onRemove={removeTip} />
+          )}
           <span className="admin-hint">{jj ? '짬뽕집을 기록할 지역을 고르세요' : '지도에서 지역을 고르세요'}</span>
           {/* 지역을 고르지 않았을 때만: 지금 지도를 인스타용 이미지로 (짬뽕 모드면 짬뽕 지도) */}
           <SharePanel starMap={starMap} mode={jj ? 'jj' : 'travel'} shops={shopCount} />
@@ -162,4 +233,9 @@ function SeoulGuPicker({ shops, onSelect }) {
       </div>
     </div>
   )
+}
+
+// 제보 순서: 새 제보 먼저, 그다음 "먹어 볼 곳". 같은 묶음 안에서는 최근 것 먼저.
+function sortTips(list) {
+  return [...list].sort((a, b) => (a.status === b.status ? b.created_at.localeCompare(a.created_at) : a.status === 'new' ? -1 : 1))
 }
