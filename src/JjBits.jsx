@@ -79,14 +79,20 @@ function ShopName({ shop }) {
   )
 }
 
-// 한 줄 평 (적었을 때만)
+// 한 줄 평 (적었을 때만) + 제보한 사람 (제보로 지도에 오른 집, 2026-12-17 JONN 결정: 제보자에게 주는 보상)
 // gu: 서울 카드에서는 가게가 있는 구 이름도 맨 앞에 (src/seoulGu.js)
 export function ShopDetail({ shop, gu = null }) {
-  if (!gu && !shop.memo) return null
+  if (!gu && !shop.memo && !shop.tipped_by) return null
   return (
     <div className="jj-detail">
       {gu && <span className="jj-gu">{gu}</span>}
       {shop.memo && <span className="jj-memo">“{shop.memo}”</span>}
+      {shop.tipped_by && (
+        <span className="jj-tipper">
+          <span aria-hidden="true">🙌 </span>
+          {shop.tipped_by} 제보
+        </span>
+      )}
     </div>
   )
 }

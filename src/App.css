@@ -2176,6 +2176,14 @@ button.legend-col:focus-visible {
   flex-basis: 100%;
 }
 
+/* 제보로 오른 집: "🙌 @아이디 제보" (src/JjBits.jsx 의 ShopDetail) */
+.jj-tipper {
+  flex-basis: 100%;
+  color: var(--high);
+  font-size: 11px;
+  opacity: 0.85;
+}
+
 .jj-best-word,
 .jj-bowls {
   color: var(--muted);

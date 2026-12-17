@@ -8,7 +8,7 @@ import { BowlPicker } from './StarPicker.jsx'
 import { Bowls } from './Stars.jsx'
 
 // 처음 입력칸 상태 (그릇 0 = 아직 안 고름)
-const EMPTY = { name: '', bowls: 0, menu: null, memo: '', link: '' }
+const EMPTY = { name: '', bowls: 0, menu: null, memo: '', link: '', tipper: '' }
 
 // /admin 짬뽕 모드에서 고른 지역의 짬뽕집을 추가·수정·삭제하는 칸 (AdminPanel 안에 들어간다).
 // 장소(AdminPlaces.jsx)와 같은 방식: 저장에 성공하면 onChange로 App의 짬뽕집 목록도 바로 고친다.
@@ -36,7 +36,7 @@ export default function AdminJjamppong({ region, shops, onChange, draft = null, 
   // 제보함에서 가져온 내용으로 채우기 (위 지역 초기화 다음에 돌아야 해서 이 순서)
   useEffect(() => {
     if (!draft) return
-    setForm({ ...EMPTY, name: draft.name, link: draft.naver_url, menu: MENUS.includes(draft.menu) ? draft.menu : null })
+    setForm({ ...EMPTY, name: draft.name, link: draft.naver_url, menu: MENUS.includes(draft.menu) ? draft.menu : null, tipper: draft.sender ?? '' })
     setEditingId(null)
     setFromTip(draft)
     setMessage(`제보 '${draft.name}' 내용을 채웠어요. 그릇 수를 고르고 추가하세요.`)
@@ -56,6 +56,7 @@ export default function AdminJjamppong({ region, shops, onChange, draft = null, 
       menu: s.menu,
       memo: s.memo ?? '',
       link: s.naver_url ?? '',
+      tipper: s.tipped_by ?? '',
     })
   }
 
@@ -80,6 +81,7 @@ export default function AdminJjamppong({ region, shops, onChange, draft = null, 
       menu: form.menu,
       memo: form.memo.trim() || null,
       naver_url,
+      tipped_by: form.tipper.trim() || null, // 제보한 사람 (지도에 "🙌 ○○ 제보"로 보인다)
     }
     setBusy(true)
     // .select()로 실제 저장된 줄을 돌려받는다. RLS에 막히면 오류가 나거나 0줄이 오기 때문.
@@ -195,6 +197,13 @@ export default function AdminJjamppong({ region, shops, onChange, draft = null, 
           placeholder="한 줄 평 (40자까지, 없어도 돼요)"
           aria-label="한 줄 평"
           maxLength={40}
+        />
+        <input
+          value={form.tipper}
+          onChange={(e) => set('tipper', e.target.value)}
+          placeholder="제보한 사람 (제보로 온 집만, 없으면 비워 두기)"
+          aria-label="제보한 사람"
+          maxLength={30}
         />
         <div className="admin-form-buttons">
           <button className="primary" disabled={busy}>

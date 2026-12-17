@@ -243,6 +243,7 @@ export default function TipDialog({ region, shops = [], onClose }) {
             placeholder="예: @noodle_lover"
             autoComplete="off"
           />
+          <span className="tip-help">JONN이 먹어 보고 지도에 올리면 가게 아래에 "🙌 이 이름 제보"로 같이 보여요</span>
         </label>
 
         {/* 로봇 함정 칸: 사람 눈과 화면 읽기 프로그램에는 안 보인다. 로봇은 칸이 보이면 다 채우는 버릇이 있다 */}
