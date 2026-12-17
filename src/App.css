@@ -47,6 +47,47 @@ body {
   -webkit-font-smoothing: none;
 }
 
+/* ───────── 도트 스크롤 막대 (PC: 마우스 쓰는 화면만) ─────────
+   카드·시트·검색 목록·관리자 판·창 등 스크롤 되는 곳 전부 같은 모양.
+   레일 = 안 가본 지역처럼 어두운 작은 점 줄, 손잡이 = 불 켜진 점 줄.
+   색은 --none·--mid·--high 를 따라가서 여행 = 라임, 짬뽕 = 빨강 (App.jsx 의 jjVars 가 바꿔 끼움).
+   휴대폰은 손가락으로 쓸 때만 잠깐 보이는 기본 막대가 더 자연스러워서 그대로 둔다. */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    margin: 4px 0; /* 카드 윗변 띠·아랫변에 점이 바로 붙지 않게 */
+    background: radial-gradient(circle, var(--none) 1.5px, transparent 2px) 0 0 / 10px 7px space;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: radial-gradient(circle, var(--mid) 2.5px, transparent 3px) 0 0 / 10px 7px space;
+  }
+
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    /* 마우스를 올리면 가장 밝은 색 + 점이 살짝 커진다 */
+    background-image: radial-gradient(circle, var(--high) 3px, transparent 3.5px);
+  }
+
+  ::-webkit-scrollbar-button,
+  ::-webkit-scrollbar-corner {
+    display: none;
+    background: transparent;
+  }
+
+  /* 파이어폭스는 점무늬를 못 그려서 가는 막대 + 같은 색만 */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--mid) transparent;
+    }
+  }
+}
+
 button,
 input {
   font: inherit;
@@ -632,22 +673,7 @@ input {
   overflow-y: auto;
   overscroll-behavior: contain; /* 목록 끝까지 스크롤해도 뒤 화면이 따라 움직이지 않게 */
   -webkit-overflow-scrolling: touch;
-  /* 스크롤 막대: 어두운 라임 네모 (파이어폭스) */
-  scrollbar-width: thin;
-  scrollbar-color: var(--low) transparent;
-}
-
-/* 스크롤 막대: 어두운 라임 네모 (크롬·사파리·엣지) */
-.search-list::-webkit-scrollbar {
-  width: 6px;
-}
-
-.search-list::-webkit-scrollbar-thumb {
-  background: var(--low);
-}
-
-.search-list::-webkit-scrollbar-thumb:hover {
-  background: var(--mid);
+  /* 스크롤 막대 모양은 맨 위 "도트 스크롤 막대"에서 한꺼번에 */
 }
 
 .search-results li {
