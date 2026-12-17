@@ -2461,6 +2461,10 @@ button.legend-col:focus-visible {
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
 }
 
+.share-handle {
+  display: none;
+}
+
 .share-head {
   display: flex;
   justify-content: space-between;
@@ -2600,6 +2604,11 @@ button.legend-col:focus-visible {
 
   .share-backdrop {
     place-items: end stretch;
+  }
+
+  .share-handle {
+    display: block;
+    margin: -8px auto 12px;
   }
 
   .share-dialog {
