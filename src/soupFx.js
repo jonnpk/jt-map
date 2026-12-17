@@ -3,7 +3,8 @@
 // 지도 바탕(점 수만 개)은 그대로 두고, 그 위의 투명한 필름 한 장에만 움직이는 것들을 그린다.
 // 필름만 1초에 12번 지웠다 다시 그리니까, 지도 전체를 다시 찍는 것보다 훨씬 가볍다.
 //   1) 바다 = 국물: 바다 점 위로 밝은 물결이 비스듬히 흘러가고, 고추기름 방울이 가끔 반짝인다
-//   2) 건더기: 빈 바다에 홍합·오징어 링·새우·청경채가 둥둥 떠다닌다 (지도 땅은 가리지 않는다)
+//   2) 건더기: 빈 바다에 홍합·오징어 링·새우·청경채가 둥둥 떠다닌다
+//      (지도 땅·떠 있는 카드·범례·캐릭터는 가리지 않는다. 개수는 TOPPING_COUNT)
 //   3) 김 나는 맛집: 그릇 3개인 지역(STEAM_FROM 이상) 위로 도트 김이 피어오른다
 //   4) 국물 붓기: 모드를 바꾸는 순간, 국물이 화면 아래에서 차오르며 새 지도를 드러낸다
 //      (짬뽕 → 여행은 반대로 국물이 빠지며 라임 지도가 드러난다)
@@ -12,6 +13,8 @@
 export const STEAM_FROM = 3 // 그릇 3개(가장 높은 단계)인 지역에서 김이 난다 (2026-12-16 별 4.5 → 그릇 3)
 const FPS = 12
 const POUR_MS = 900 // 국물이 화면 끝까지 차오르는 시간
+// 건더기 개수 (2026-12-17 JONN "조금만 더": PC 7 → 11, 휴대폰 4 → 6. 빈 바다가 모자라면 들어가는 만큼만)
+const TOPPING_COUNT = { pc: 11, mobile: 6 }
 
 export const FX_COLORS = {
   ripple: '#5C1614', // 바다 물결 (국물 밝은 결)
@@ -42,7 +45,8 @@ function rng(seed) {
 }
 
 // 빈 바다 중 땅에서 충분히 떨어진 칸을 골라 건더기 자리를 정한다
-function pickToppingSpots(grid, count) {
+// - avoid: 지도 위에 떠 있는 카드·범례·캐릭터 자리 (화면 좌표 상자들, KoreaMap.jsx 가 잰다)
+function pickToppingSpots(grid, count, avoid = []) {
   const { cols, rows, owner, rect, cell } = grid
   const pad = 4 // 땅에서 이만큼(칸) 떨어진 곳만
   const r0 = Math.max(pad, Math.floor(rect.y / cell))
@@ -61,12 +65,20 @@ function pickToppingSpots(grid, count) {
     const y = r * cell
     return boxes.some((b) => x > b.x - 30 && x < b.x + b.w + 10 && y > b.y - 20 && y < b.y + b.h + 20)
   }
+  // 건더기 한 개가 흔들리며 차지하는 자리(가로 약 8칸·세로 약 6칸)가 떠 있는 상자와 겹치면 피한다
+  const underCard = (c, r) => {
+    const x0 = (c - 2) * cell
+    const x1 = (c + 6) * cell
+    const y0 = (r - 3) * cell
+    const y1 = (r + 3) * cell
+    return avoid.some((b) => x1 > b.x - 6 && x0 < b.x + b.w + 6 && y1 > b.y - 6 && y0 < b.y + b.h + 6)
+  }
   const rand = rng(cols * 31 + rows)
   const spots = []
   for (let tries = 0; tries < 600 && spots.length < count; tries++) {
     const c = c0 + Math.floor(rand() * (c1 - c0))
     const r = r0 + Math.floor(rand() * (r1 - r0))
-    if (!clear(c, r) || inInset(c, r)) continue
+    if (!clear(c, r) || inInset(c, r) || underCard(c, r)) continue
     if (spots.some((s) => Math.abs(s.c - c) < 10 && Math.abs(s.r - r) < 8)) continue
     spots.push({ c, r, kind: KINDS[spots.length % KINDS.length], phase: rand() * 6 })
   }
@@ -96,7 +108,8 @@ function steamSpots(grid, hotIndexes) {
 // - pour: { snapshot: 바꾸기 전 지도 그림(캔버스), dir: 'up'(붓기) | 'down'(빠지기) } — 없으면 붓기 생략
 // - soup: false면 바다 물결·건더기·김 없이 붓기만 (여행 모드로 돌아갈 때)
 // - still: 움직임 줄이기 설정이면 멈춘 한 장면만 그린다 (붓기 생략)
-export function startSoupFx(canvas, grid, { hot = [], pour = null, soup = true, still = false, onPoured } = {}) {
+// - avoid: 건더기가 피할 화면 상자들 (떠 있는 카드·범례·캐릭터)
+export function startSoupFx(canvas, grid, { hot = [], pour = null, soup = true, still = false, avoid = [], onPoured } = {}) {
   const dpr = window.devicePixelRatio || 1
   canvas.width = Math.round(grid.w * dpr)
   canvas.height = Math.round(grid.h * dpr)
@@ -108,7 +121,7 @@ export function startSoupFx(canvas, grid, { hot = [], pour = null, soup = true, 
   const { cell, cols, rows, owner } = grid
   const sea = []
   if (soup) for (let k = 0; k < owner.length; k++) if (owner[k] < 0) sea.push(k)
-  const spots = soup ? pickToppingSpots(grid, grid.mobile ? 4 : 7) : []
+  const spots = soup ? pickToppingSpots(grid, grid.mobile ? TOPPING_COUNT.mobile : TOPPING_COUNT.pc, avoid) : []
   const steams = soup ? steamSpots(grid, hot) : []
 
   const dot = (p, c, r, radius) => {
