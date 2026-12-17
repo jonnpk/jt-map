@@ -30,6 +30,8 @@ const JJ_PAL = JJ_PALETTE
 const jjVars = (p) => ({
   '--jj': p.shades[5],
   '--high': p.shades[5],
+  // :root의 --glow는 라임으로 굳어 있어서 (var(--high)가 :root에서 미리 계산됨) 빨강으로 다시 정한다
+  '--glow': `0 0 6px ${p.shades[5]}`,
   '--mid': p.shades[3.5],
   '--low': p.shades[1.5],
   '--none': p.none,
@@ -338,7 +340,7 @@ export default function App({ admin = false }) {
             <div className="search-row">
               <RegionSearch regions={pickable} starMap={starMap} onPick={pick} />
               {(jj ? shops.length > 0 : places.length > 0) && (
-                <RandomPick onPick={randomPick} label={jj ? '오늘의 짬뽕: 짬뽕집 한 곳 랜덤으로 보기' : undefined} />
+                <RandomPick onPick={randomPick} mode={jj ? 'jj' : 'travel'} />
               )}
               {/* 휴대폰에서만 보이는 공유하기 (PC는 정보 카드의 "여정 N%" 줄 오른쪽에 있다) */}
               <ShareButton starMap={starMap} mode={jj ? 'jj' : 'travel'} shops={shops.length} place="row" />

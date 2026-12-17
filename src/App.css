@@ -776,6 +776,72 @@ input {
   }
 }
 
+/* 주사위를 감싸는 칸: 말풍선이 주사위 기준으로 자리를 잡는다 */
+.random-pick-wrap {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+
+/* PC 말풍선 (마우스를 올리면): 브라우저 기본 회색 글상자 대신 지도 툴팁(.tooltip)과 같은 모양.
+   흰 테두리 + 오른쪽 아래 라임(짬뽕 모드는 빨강) 그림자, 주사위 쪽으로 계단 모양 도트 꼬리 */
+.pick-tip {
+  position: absolute;
+  z-index: 5;
+  left: calc(100% + 12px);
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 11px 6px;
+  border: 2px solid var(--text);
+  background: var(--bg);
+  box-shadow: 4px 4px 0 var(--high);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-4px, -50%);
+  transition: opacity 0.12s, transform 0.12s steps(2, end), visibility 0s 0.12s;
+}
+
+.pick-tip.is-on {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+  transition: opacity 0.12s, transform 0.12s steps(2, end);
+}
+
+/* 꼬리: 2px 칸으로 쌓은 왼쪽 화살표 (도트 계단) */
+.pick-tip::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: calc(50% - 7px);
+  width: 8px;
+  height: 14px;
+  background: var(--text);
+  clip-path: polygon(8px 0, 8px 14px, 6px 14px, 6px 12px, 4px 12px, 4px 10px, 2px 10px, 2px 8px, 0 8px, 0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px, 6px 0);
+}
+
+.pick-tip b {
+  color: var(--high);
+  font-weight: 700;
+}
+
+.pick-tip span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* 손가락 화면(휴대폰·태블릿)에는 말풍선이 없다 */
+@media (hover: none) {
+  .pick-tip {
+    display: none;
+  }
+}
+
 /* ───────── 범례 별점 거르기 (src/Hud.jsx): 점을 누르면 그 별점 지역만 빛난다 ───────── */
 button.legend-col {
   padding: 3px 0 4px;
