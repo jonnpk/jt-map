@@ -25,6 +25,8 @@ create table if not exists public.jj_tips (
 create unique index if not exists jj_tips_naver_url_key on public.jj_tips (naver_url);
 
 -- 공개 키(anon)는 넣기만 할 수 있다. 읽기·고치기·지우기는 로그인한 관리자만 (아래 RLS 규칙).
+-- Supabase는 새 표에 anon 권한을 기본으로 다 주므로, 넣기 말고는 먼저 거둬들인다 (RLS와 겹쳐 두 겹으로 잠금)
+revoke select, update, delete, truncate, references, trigger on public.jj_tips from anon;
 grant insert on public.jj_tips to anon, authenticated;
 grant select, update, delete on public.jj_tips to authenticated;
 
