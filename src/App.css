@@ -2173,6 +2173,15 @@ button.legend-col:focus-visible {
   flex-basis: 100%;
 }
 
+/* 추천으로 오른 장소 (src/PlaceList.jsx): 이름 오른쪽 끝에 작게 "🙌 @아이디" */
+.place-tipper {
+  flex: none;
+  margin-left: auto;
+  color: var(--mid);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 /* 제보로 오른 집: "🙌 @아이디 제보" (src/JjBits.jsx 의 ShopDetail) */
 .jj-tipper {
   flex-basis: 100%;
@@ -3263,6 +3272,13 @@ button.legend-col:focus-visible {
 
 .admin-tips-error {
   font-size: 11px;
+}
+
+.tip-thanks-bowl .tip-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--high);
+  filter: drop-shadow(0 0 6px var(--high));
 }
 
 .tip-send .mini-bowl,

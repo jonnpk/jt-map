@@ -39,26 +39,32 @@ export default function AdminPanel({
   // 다른 지역을 고르면 이전 지역의 "저장됨" 안내는 지운다.
   useEffect(() => setMessage(''), [selected?.id])
 
-  // ── 짬뽕 맛집 제보함 (짬뽕 모드, src/AdminTips.jsx · supabase/jj-tips.sql) ──
-  // tips: null = 불러오는 중, 'error' = 못 불러옴, 배열 = 제보 쪽지들 (새 제보 먼저, 최근 것 먼저)
-  const [tips, setTips] = useState(null)
+  // ── 제보함 (src/AdminTips.jsx · supabase/jj-tips.sql): 짬뽕 모드 = 맛집 제보, 여행 모드 = 장소 추천 ──
+  // allTips: null = 불러오는 중, 'error' = 못 불러옴, 배열 = 두 종류 제보 쪽지 전부 (kind 'jj' | 'travel')
+  const [allTips, setAllTips] = useState(null)
+  const kind = jj ? 'jj' : 'travel'
+  const tips = Array.isArray(allTips) ? sortTips(allTips.filter((t) => (t.kind ?? 'jj') === kind)) : allTips
+  const setTips = setAllTips
   // tipDraft: [지도에 올리기]를 누른 제보. 지역을 고르면 짬뽕집 입력 칸이 이 내용으로 채워진다
   const [tipDraft, setTipDraft] = useState(null)
   const loggedIn = !!session
   useEffect(() => {
-    if (!jj || !loggedIn) return
+    if (!loggedIn) return
     supabase
       .from('jj_tips')
-      .select('id, naver_url, name, region_id, menu, memo, sender, status, created_at')
+      .select('id, kind, naver_url, name, region_id, menu, category, memo, sender, status, created_at')
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
         if (error) {
           console.warn('제보함을 불러오지 못했어요:', error.message)
           return setTips('error')
         }
-        setTips(sortTips(data))
+        setTips(data)
       })
-  }, [jj, loggedIn])
+  }, [loggedIn])
+
+  // 모드를 바꾸면 올리던 제보는 내려놓는다 (짬뽕 제보를 여행 장소로 올리지 않게)
+  useEffect(() => setTipDraft(null), [jj])
 
   // 지역을 골랐다가 다시 "아무 지역도 안 고름"으로 돌아오면 올리던 제보는 내려놓는다
   const prevSelected = useRef(selected)
@@ -80,7 +86,7 @@ export default function AdminPanel({
     const { data, error } = await supabase.from('jj_tips').update({ status }).eq('id', tip.id).select()
     setBusy(false)
     if (error || !data?.length) return setMessage(`바꾸지 못했어요: ${error?.message ?? '권한 없음'}`)
-    setTips((list) => sortTips(list.map((t) => (t.id === tip.id ? data[0] : t))))
+    setTips((list) => list.map((t) => (t.id === tip.id ? data[0] : t)))
   }
 
   async function removeTip(tip, quiet = false) {
@@ -184,13 +190,13 @@ export default function AdminPanel({
               안 가봄
             </button>
           </div>
-          <AdminPlaces region={selected} places={places} onChange={onPlacesChange} />
+          <AdminPlaces region={selected} places={places} onChange={onPlacesChange} draft={tipDraft} onDraftUsed={tipUsed} />
             </>
           )}
         </>
       ) : (
         <>
-          {jj && tipDraft && (
+          {tipDraft && (
             <p className="admin-tip-draft">
               제보 '{tipDraft.name}' 올릴 지역을 고르세요
               <button type="button" onClick={() => setTipDraft(null)}>
@@ -198,9 +204,7 @@ export default function AdminPanel({
               </button>
             </p>
           )}
-          {jj && (
-            <AdminTips tips={tips} regions={regions} busy={busy} onUse={pickTip} onToggleLater={toggleLater} onRemove={removeTip} />
-          )}
+          <AdminTips kind={kind} tips={tips} regions={regions} busy={busy} onUse={pickTip} onToggleLater={toggleLater} onRemove={removeTip} />
           <span className="admin-hint">{jj ? '짬뽕집을 기록할 지역을 고르세요' : '지도에서 지역을 고르세요'}</span>
           {/* 지역을 고르지 않았을 때만: 지금 지도를 인스타용 이미지로 (짬뽕 모드면 짬뽕 지도) */}
           <SharePanel starMap={starMap} mode={jj ? 'jj' : 'travel'} shops={shopCount} />

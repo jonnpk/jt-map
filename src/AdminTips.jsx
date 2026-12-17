@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { MenuTag } from './JjBits.jsx'
+import { PlaceTag } from './PlaceBits.jsx'
 
-// /admin 짬뽕 모드의 "제보함" (2026-12-16): 방문자가 보낸 짬뽕 맛집 제보 쪽지들 (Supabase jj_tips 표).
+// /admin 의 "제보함": 방문자가 보낸 쪽지들 (Supabase jj_tips 표).
+//  짬뽕 모드 = 짬뽕 맛집 제보 (2026-12-16), 여행 모드 = "여기 가 보세요!" 장소 추천 (2026-12-17, 올리면 JONN's Pick)
 // 지역을 고르지 않았을 때 관리자 판 맨 위에 보인다. 새 제보가 있으면 빨간 "새 N" 배지.
 // 쪽지마다:
 //  - 네이버 지도 ↗: 그 가게 링크 열기
@@ -10,7 +12,8 @@ import { MenuTag } from './JjBits.jsx'
 //  - 먹어 볼 곳 / 새 제보로: 아직 못 가 봤지만 남겨 둘 쪽지 (배지 수에서 빠진다)
 //  - 지우기: 두 번 눌러야 지워진다
 // tips: null = 아직 불러오는 중, 'error' = 못 불러옴 (표를 아직 안 만들었을 때)
-export default function AdminTips({ tips, regions, busy, onUse, onToggleLater, onRemove }) {
+export default function AdminTips({ kind = 'jj', tips, regions, busy, onUse, onToggleLater, onRemove }) {
+  const jj = kind === 'jj'
   const newCount = Array.isArray(tips) ? tips.filter((t) => t.status === 'new').length : 0
   const [open, setOpen] = useState(null) // null = 저절로 (새 제보가 있으면 펼침)
   const [confirmId, setConfirmId] = useState(null)
@@ -18,25 +21,25 @@ export default function AdminTips({ tips, regions, busy, onUse, onToggleLater, o
 
   if (tips === null) return null
   if (tips === 'error') {
-    return <p className="admin-hint admin-tips-error">제보함을 불러오지 못했어요 (supabase/jj-tips.sql 을 실행했는지 확인)</p>
+    return <p className="admin-hint admin-tips-error">제보함을 불러오지 못했어요 (supabase/jj-tips.sql · tips-travel.sql 을 실행했는지 확인)</p>
   }
 
   const regionName = (id) => regions?.find((r) => r.id === id)?.label ?? null
 
   return (
-    <section className="admin-tips" aria-label="짬뽕 맛집 제보함">
+    <section className="admin-tips" aria-label={jj ? '짬뽕 맛집 제보함' : '여행 장소 추천함'}>
       <button type="button" className="admin-tips-head" aria-expanded={shown} onClick={() => setOpen(!shown)}>
         <span>
-          제보함
+          {jj ? '제보함' : '추천함'}
           {newCount > 0 && <b className="admin-tips-badge">새 {newCount}</b>}
         </span>
         <small>
-          받은 제보 {tips.length} {shown ? '▴' : '▾'}
+          받은 {jj ? '제보' : '추천'} {tips.length} {shown ? '▴' : '▾'}
         </small>
       </button>
       {shown &&
         (tips.length === 0 ? (
-          <p className="admin-hint">아직 들어온 제보가 없어요</p>
+          <p className="admin-hint">아직 들어온 {jj ? '제보' : '추천'}가 없어요</p>
         ) : (
           <ul className="admin-tips-list">
             {tips.map((t) => (
@@ -46,10 +49,11 @@ export default function AdminTips({ tips, regions, busy, onUse, onToggleLater, o
                     {t.status === 'new' && <i className="admin-tip-dot" aria-label="새 제보" />}
                     {t.name}
                   </strong>
-                  <small>{t.status === 'later' ? '먹어 볼 곳' : ago(t.created_at)}</small>
+                  <small>{t.status === 'later' ? (jj ? '먹어 볼 곳' : '가 볼 곳') : ago(t.created_at)}</small>
                 </div>
                 <div className="admin-tip-meta">
-                  {t.menu && <MenuTag menu={t.menu} />}
+                  {jj && t.menu && <MenuTag menu={t.menu} />}
+                  {!jj && t.category && <PlaceTag category={t.category} />}
                   <span>📍 {regionName(t.region_id) ?? '지역 모름'}</span>
                   <span>· 보낸 사람 {t.sender || '익명'}</span>
                 </div>
@@ -59,10 +63,10 @@ export default function AdminTips({ tips, regions, busy, onUse, onToggleLater, o
                     네이버 지도 ↗
                   </a>
                   <button type="button" className="go" disabled={busy} onClick={() => onUse(t)}>
-                    먹어 봤어요 → 지도에 올리기
+                    {jj ? '먹어 봤어요 → 지도에 올리기' : "가 봤어요 → JONN's Pick에 올리기"}
                   </button>
                   <button type="button" disabled={busy} onClick={() => onToggleLater(t)}>
-                    {t.status === 'new' ? '먹어 볼 곳' : '새 제보로'}
+                    {t.status === 'new' ? (jj ? '먹어 볼 곳' : '가 볼 곳') : jj ? '새 제보로' : '새 추천으로'}
                   </button>
                   <button
                     type="button"
