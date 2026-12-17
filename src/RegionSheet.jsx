@@ -20,7 +20,7 @@ import { TipSheetLine } from './TipDialog.jsx'
 // overPopup: 휴대폰 서울 팝업(src/SeoulPopup.jsx)이 떠 있을 때 팝업 아래 끝 위치(px).
 //            시트를 팝업 위에 겹쳐 올리되, 팝업 지도를 가리지 않게 그 아래까지만 올라온다.
 // onTip: 공개 화면 맨 아래 "○○에 다른 짬뽕 맛집 아세요? [제보하기]"(짬뽕) / "○○에 가면 꼭 가 볼 곳 아세요? [추천하기]"(여행) 줄 (src/TipDialog.jsx)
-export default function RegionSheet({ region, stars, places, focusPlaceId, card = false, onClose, ref, shops, overPopup = 0, onTip }) {
+export default function RegionSheet({ region, stars, starMap, places, focusPlaceId, card = false, onClose, ref, shops, overPopup = 0, onTip }) {
   const jj = !!shops
   const sheetRef = useRef(null)
   useSwipeDown(card ? null : sheetRef, onClose)
@@ -48,7 +48,7 @@ export default function RegionSheet({ region, stars, places, focusPlaceId, card 
         </div>
         <div className="sheet-actions">
           {/* 가본(먹어본) 도시만 공유: 도시 링크 + 도시 카드 그림 (CityShare.jsx) */}
-          {stars > 0 && <CityShare region={region} stars={stars} places={places} shops={shops} jj={jj} />}
+          {stars > 0 && <CityShare region={region} stars={stars} starMap={starMap} places={places} shops={shops} jj={jj} />}
           <button className="sheet-close" onClick={onClose} aria-label="닫기">
             ✕
           </button>
