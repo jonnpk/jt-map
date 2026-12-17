@@ -82,6 +82,9 @@
   - JONN 캐릭터를 누르면 경적 말풍선 + 잠깐 빨리 달리기 (`src/Rider.jsx`의 HONKS)
   - 미리보기: 프로젝트 파일 `fun/`
 - 공유하기 (2026-12-15, 공개 화면): PC·태블릿은 정보 카드 "여정 N%" 줄 오른쪽 [공유하기] 버튼, 휴대폰은 검색칸 줄 주사위 오른쪽 네모 아이콘 (`src/ShareButton.jsx`). 누르면 창(휴대폰은 아래 시트)에서 피드 4:5 · 스토리 9:16 그림을 고르고, 휴대폰은 공유 창(인스타·카톡), PC는 PNG 저장 (`src/SharePanel.jsx`, 관리자 화면과 같은 부품). 짬뽕 모드에서 누르면 짬뽕 지도 그림(빨간 색·번개무늬 띠·그릇 진행 바).
+  - 공유 그림 2차 (2026-12-17 JONN: "사이트 비주얼을 최대한 계승"): 피드·스토리 모두 PC 화면 배치 — 왼쪽 위 정보 카드(모드 꼬리표, 짬뽕은 번개무늬 띠) + 왼쪽 아래 범례 카드(점 막대) + 카드에 올라탄 JONN + 굵은 점 지도(피드 cell 14, 스토리 15). 스토리도 피드와 같은 배치 (JONN 결정). 별 5개 지역(짬뽕은 지금 가장 높은 그릇 단계)에 툴팁 모양 이름표 "부산 ★5" (`src/shareImage.js`의 topRegions·placeLabels). 짬뽕 그림은 국물 바다·건더기(`src/soupFx.js`의 soupPainter) + 서울 구 상자.
+  - 도시 카드 그림: 그 도시로 확대한 큰 점 지도(흰 고리, 이웃도 별점 색 — RegionSheet → CityShare 로 starMap 전달) + 시트 같은 카드 + 오른쪽 위 작은 전국 지도. 짬뽕 서울·구 카드는 25개 구 지도.
+  - 스토리 영상 7초 MP4 (공유 창 맨 아래 "스토리 영상" 단추, 도시 공유엔 없음): 지역이 북→남으로 켜지고 이름표가 톡톡. 한 번 눌러 만들고 다시 눌러 공유·저장. 장면은 `src/shareImage.js`의 storyFrames, 파일 묶기는 `src/shareVideo.js` (WebCodecs H.264 + mp4-muxer, 안 되면 MediaRecorder). 미리보기: 프로젝트 파일 `share-v2/`
   - 공유 그림에는 JONN 캐릭터가 범례 위에 사인처럼 앉아 있다: 여행 = 슈퍼커브 JONN, 짬뽕 = 국물 속 JONN (`src/shareImage.js`의 CHARACTER·character, 그림은 `Rider.jsx`의 drawRiderFrame 한 장면). 미리보기: 프로젝트 파일 `share/`
 - 도시 공유 (2026-12-16, 공개 화면): 도시 정보(휴대폰 시트·PC 카드) 제목 옆 [공유] 버튼 (가본·먹어본 도시만). 창에서 ① 도시 링크 `www.jt-map.com/?city=속초시` (짬뽕은 `?mode=jj&city=…`) — 열면 그 도시로 날아가서 정보가 펼쳐진다. 휴대폰은 공유 창, PC는 복사 (`src/CityShare.jsx`, 주소 규칙은 `src/cityLink.js`: 지역 번호·이름·'시/군' 뺀 이름도 받음, 이름이 겹치면 "강원-고성군") ② 도시 카드 그림 피드·스토리 (`src/shareImage.js`의 drawCity: 이름·별·장소 목록(넘치면 "외 N곳")·작은 전국 지도에서 그 도시만 빛남·JONN 캐릭터·도시 링크).
   - 카톡 등 링크 미리보기: 미리보기 로봇이 `?city=` 주소를 열 때만 `vercel.json`이 서버 함수 `api/city.js`로 보내서 제목에 도시 이름·별점, 설명에 장소 몇 곳을 넣는다 (그림은 og.png 그대로). 사람은 평소 사이트. 지역 이름표 `api/_regions.js`는 `node scripts/make-city-index.mjs`로 다시 만든다. 미리보기: 프로젝트 파일 `city-share/`

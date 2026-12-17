@@ -2606,6 +2606,97 @@ button.legend-col:focus-visible {
   width: 113px;
 }
 
+/* 스토리 영상 단추 (src/SharePanel.jsx): 그림 두 장 아래 한 줄. 왼쪽 작은 스토리 그림(▶) + 오른쪽 설명 */
+.share-video {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--none);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.share-video:hover:not(:disabled),
+.share-video:focus-visible {
+  border-color: var(--high);
+  box-shadow: var(--glow);
+  outline: none;
+}
+
+.share-video:disabled {
+  cursor: progress;
+}
+
+.share-video .share-thumb,
+.share-panel-public .share-video .share-thumb {
+  flex: none;
+  width: 54px;
+  height: 96px;
+  object-fit: cover;
+}
+
+.share-video-poster {
+  position: relative;
+  flex: none;
+}
+
+.share-video-poster img {
+  opacity: 0.55;
+}
+
+/* 가운데 재생 표시 */
+.share-video-poster i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--high);
+  font-size: 22px;
+  font-style: normal;
+  text-shadow: 0 0 6px var(--high);
+}
+
+.share-video-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.share-video-text b {
+  font-size: 14px;
+}
+
+.share-video-text small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.share-video.is-ready .share-video-text small {
+  color: var(--high);
+}
+
+/* 만드는 중: 칸 진행 바 */
+.share-video-bar {
+  display: block;
+  width: 160px;
+  height: 6px;
+  background: var(--none);
+}
+
+.share-video-bar span {
+  display: block;
+  height: 100%;
+  background: var(--high);
+}
+
 /* 그림 만드는 동안: 빈 칸이 천천히 깜빡인다 */
 .share-thumb.is-loading {
   animation: share-loading 0.9s steps(2, end) infinite alternate;

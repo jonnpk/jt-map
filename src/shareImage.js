@@ -1,5 +1,5 @@
 import { buildGrid, buildMiniGrid, paintDots, strokeBorders } from './dotGrid.js'
-import { rewind } from './regions.js'
+import { makeRegions, rewind } from './regions.js'
 import {
   BOARD,
   colorOf,
@@ -21,7 +21,7 @@ import { SCENE_H, SCENE_W, drawRiderFrame } from './Rider.jsx'
 import { STAR_PIXELS } from './Stars.jsx'
 import { CATEGORY_COLORS, categoryLabel, countByCategory } from './places.js'
 import { cityUrl, readableUrl } from './cityLink.js'
-import { STEAM_FROM, startSoupFx } from './soupFx.js'
+import { STEAM_FROM, soupPainter } from './soupFx.js'
 
 // ─────────────────────────────────────────────────────────────
 // 공유용 그림 만들기.
@@ -76,22 +76,21 @@ const LAYOUTS = {
     },
     card: { x: 48, y: 48, w: 380, s: 1 },
     legend: { x: 48, w: 344, bottom: 1228 },
-    rider: { w: 340, beside: false },
+    rider: { w: 340 },
     foot: { y: 1290 },
   },
-  // 스토리: 정보 카드 위, 지도는 세로로 크게, 아래에 범례 카드와 그 옆 JONN (PC 화면의 "통계 | 캐릭터")
+  // 스토리: 피드와 같은 배치를 세로로 늘린 것 (2026-12-17 JONN: 피드 그림이 예뻐서 스토리도 같게)
   story: {
     map: {
-      rect: { x: 40, y: 480, w: 1000, h: 1060 },
+      rect: { x: 116, y: 300, w: 950, h: 1460 },
       cell: 15,
       insetSize: [176, 110],
-      inset: { x: 856, y: 490 },
-      seoul: { min: 230, max: 330, area: [40, 700, 330, 1300] },
+      seoul: { min: 240, max: 360, area: [40, 600, 440, 1300] },
     },
-    card: { x: 56, y: 96, w: 968, s: 1.15, wide: true },
-    legend: { x: 56, w: 380, bottom: 1810 },
-    rider: { w: 400, beside: true },
-    foot: { y: 1872 },
+    card: { x: 56, y: 96, w: 410, s: 1.08 },
+    legend: { x: 56, w: 370, bottom: 1800 },
+    rider: { w: 370 },
+    foot: { y: 1866 },
   },
   // 링크 미리보기: 카톡 카드에서 그림이 절반 이하로 줄어들어도 점이 동글동글 보이게 점 간격을 크게
   og: {
@@ -251,12 +250,12 @@ function bowlBar(ctx, x, y, width, cells) {
 
 // JONN 캐릭터 한 장면을 (x, y)에 그린다. 화면 애니메이션(Rider.jsx)의 한 장면을 그대로 찍는다.
 // variant: 'bike' 슈퍼커브 / 'soup' 짬뽕 국물 속. cell = 점 한 칸 크기(px)
-function character(ctx, x, y, cell, variant) {
+function character(ctx, x, y, cell, variant, frame = 2) {
   const pic = document.createElement('canvas')
   pic.width = SCENE_W * cell
   pic.height = SCENE_H * cell
   // 2번째 장면: 바퀴살·김이 가장 보기 좋게 잡힌 순간
-  drawRiderFrame(pic.getContext('2d'), 2, cell, 'round', variant)
+  drawRiderFrame(pic.getContext('2d'), frame, cell, 'round', variant)
   // 뒤에 깔린 바다 점이 그림 사이로 비치지 않게, 그림 모양대로 바탕색 테두리를 먼저 깐다 (스티커 여백처럼)
   const halo = document.createElement('canvas')
   halo.width = pic.width
@@ -290,49 +289,58 @@ function dot(ctx, x, y, r, stars) {
   ctx.shadowBlur = 0
 }
 
-// 짬뽕 모드: 바다 = 국물 물결 + 떠다니는 건더기 + 그릇 3개 지역 위 김 (화면 soupFx.js 의 멈춘 한 장면)
-// avoid: 건더기가 피할 상자들 (카드·범례·캐릭터)
-function soupLayer(ctx, grid, features, starMap, avoid) {
-  const fx = document.createElement('canvas')
+// 짬뽕 모드: 바다 = 국물 물결 + 떠다니는 건더기 + 그릇 3개 지역 위 김 (화면 soupFx.js 와 같은 그림)
+// avoid: 건더기가 피할 상자들 (카드·범례·캐릭터). 돌려주는 값: 장면 번호 f를 받아 그리는 함수
+function soupFor(grid, features, starMap, avoid) {
   const hot = features.flatMap((f, i) => (starsOf(starMap, f.properties.id) >= STEAM_FROM ? [i] : []))
-  startSoupFx(fx, grid, { hot, still: true, avoid })
-  ctx.drawImage(fx, 0, 0, grid.w, grid.h)
+  return soupPainter(grid, { hot, avoid })
 }
 
 // ── 인스타용(feed / story): 사이트 첫 화면 그대로 ───────────────
-function drawStats(ctx, format, starMap, features, { jj = false, shops = 0, gu = [] } = {}) {
+// 한 장면을 세 겹으로 나눠 그린다 (스토리 영상이 같은 부품으로 한 장면씩 다시 그리려고):
+//   statsScene = 자리 재기와 지도 격자 / paintMap = 점 지도 / drawHud = 카드·범례·JONN·이름표·주소
+
+// 이름표를 다는 지역: 여행 = 별 5개, 짬뽕 = 지금 기록 중 가장 높은 그릇 단계 (전국 지도 지역만, 서울 구 빼고)
+function topRegions(features, starMap, jj) {
+  const national = features.filter((f) => !f.properties.gu)
+  const values = national.map((f) => starsOf(starMap, f.properties.id))
+  const top = jj ? Math.max(0, ...values) : levelMax()
+  if (!top) return []
+  const names = makeRegions(national)
+  return national.flatMap((f, i) => (values[i] === top ? [{ id: f.properties.id, label: names[i].label, stars: top }] : []))
+}
+
+function statsScene(format, starMap, features, { jj = false, shops = 0, gu = [] } = {}) {
   const L = LAYOUTS[format]
   const { w, h } = SHARE_FORMATS[format]
   const ids = features.map((f) => f.properties.id)
-  const { total, visited, none, percent, byStars } = summarize(starMap, ids)
-  const hi = accent()
-
-  // 자리 먼저 재기: 정보 카드·범례 카드·캐릭터 (지도 건더기가 이 자리를 피한다)
   const C = L.card
   const s = C.s
   const band = jj ? MEANDER.length * 4 : 0
   const big = Math.round(132 * s)
-  const cardH = Math.round(band + (C.wide ? 300 : 404) * s)
-  const card = { x: C.x, y: C.y, w: C.w, h: cardH }
-
+  const card = { x: C.x, y: C.y, w: C.w, h: Math.round(band + 404 * s) }
   const LG = L.legend
   const legendH = jj ? 250 : 236
   const legend = { x: LG.x, y: LG.bottom - legendH, w: LG.w, h: legendH }
-
   const variant = jj ? 'soup' : 'bike'
   const cell = characterCell(L.rider.w)
   const rw = SCENE_W * cell
   const rh = SCENE_H * cell
-  // 좁은 판(피드): 범례 카드 위에 올라탄다 (도로 점선이 카드 윗변에 닿게) / 스토리: 범례 카드 오른쪽 옆 (발밑 = 카드 아래 끝)
-  const rider = L.rider.beside
-    ? { x: legend.x + legend.w + 24, y: legend.y + legend.h - rh + (jj ? cell * 3 : 0), w: rw, h: rh }
-    : { x: legend.x + (legend.w - rw) / 2, y: legend.y - rh + cell * (jj ? 4 : 1), w: rw, h: rh }
+  // JONN은 범례 카드 위에 올라탄다 (도로 점선이 카드 윗변에 닿게)
+  const rider = { x: legend.x + (legend.w - rw) / 2, y: legend.y - rh + cell * (jj ? 4 : 1), w: rw, h: rh, cell, variant }
 
-  // 1) 지도: 굵은 점 + 별점 색 + 5점 빛번짐 + 시·도 경계선 (짬뽕 모드는 서울 25개 구 상자까지)
   const all = jj && gu.length ? [...features, ...gu] : features
   const grid = buildGrid(all, w, h, { mobile: false, ...L.map, seoul: jj ? L.map.seoul : undefined })
-  paintDots(ctx, grid, all, starMap, grid.cell * 1.3)
-  if (jj) soupLayer(ctx, grid, all, starMap, [card, legend, rider])
+  const S = { format, L, w, h, ids, jj, shops, s, band, big, card, legend, rider, all, grid, starMap }
+  S.labels = placeLabels(S, topRegions(features, starMap, jj))
+  return S
+}
+
+// 점 지도 (starsFor를 주면 그 규칙으로 색을 고른다: 영상에서 불 꺼진 지도를 그릴 때)
+function paintMap(ctx, S, { starsFor, soupFrame = 0 } = {}) {
+  const { grid, all, starMap } = S
+  paintDots(ctx, grid, all, starMap, grid.cell * 1.3, starsFor)
+  if (S.jj && soupFrame !== null) soupFor(grid, all, starMap, [S.card, S.legend, S.rider])(ctx, soupFrame)
   strokeBorders(ctx, grid, Math.max(1, Math.round(grid.cell / 7)))
   insetLabels(ctx, grid, 18)
   if (grid.seoul) {
@@ -341,8 +349,22 @@ function drawStats(ctx, format, starMap, features, { jj = false, shops = 0, gu =
     const bw = write(ctx, '서울', b.x + 10, b.y + 26, { size: 20, bold: true })
     write(ctx, '구별 최고 그릇', b.x + 22 + bw, b.y + 26, { size: 16, color: MUTED })
   }
+}
 
-  // 2) 정보 카드: 로고·모드·부제 / 큰 숫자 / 여정 / 진행 바
+// 카드·범례·JONN·이름표·주소.
+// anim: 영상 한 장면의 상태 { lit: 불 켜진 지역 id 모음(없으면 전부), labels: 보이는 이름표 수, pop: 마지막 이름표 크기(0~1), riderFrame }
+function drawHud(ctx, S, anim = {}) {
+  const { jj, shops, s, band, big, card, legend, rider, ids, L, w } = S
+  const map = anim.lit ? new Map([...S.starMap].filter(([id]) => anim.lit.has(id))) : S.starMap
+  const { total, visited, none, percent, byStars } = summarize(map, ids)
+  const shopCount = anim.lit ? Math.round(shops * (visited / Math.max(1, summarize(S.starMap, ids).visited))) : shops
+  const hi = accent()
+
+  // 이름표 (카드보다 먼저: 카드가 늘 위에)
+  const shownLabels = anim.labels ?? S.labels.length
+  S.labels.slice(0, shownLabels).forEach((lb, i) => drawLabel(ctx, lb, i === shownLabels - 1 ? (anim.pop ?? 1) : 1))
+
+  // 정보 카드: 로고·모드·부제 / 큰 숫자 / 여정 / 진행 바
   const pad = Math.round(34 * s)
   panel(ctx, card, { meander: jj })
   const x = card.x + pad
@@ -352,42 +374,29 @@ function drawStats(ctx, format, starMap, features, { jj = false, shops = 0, gu =
   modeChip(ctx, right, y, jj, s)
   y += Math.round(40 * s)
   write(ctx, jj ? JJ_SUBTITLE : TRAVEL_SUBTITLE, x, y, { size: Math.round(22 * s), color: MUTED })
-
-  // "여정 24%" / 짬뽕: "짬뽕집 14곳 · 4%"
-  const rate = (rx, ry) => {
-    const size = Math.round(28 * s)
-    if (jj) {
-      let cx = rx
-      cx += write(ctx, '짬뽕집 ', cx, ry, { size })
-      cx += write(ctx, String(shops), cx, ry, { size, bold: true, color: hi })
-      write(ctx, `곳 · ${percent}%`, cx, ry, { size })
-    } else {
-      const pw = write(ctx, `${VISIT_RATE_LABEL} `, rx, ry, { size })
-      write(ctx, `${percent}%`, rx + pw, ry, { size, bold: true, color: hi, glow: 12 })
-    }
-  }
-  const bar = (bx, by, bw) => {
-    if (jj) bowlBar(ctx, bx, by, bw, hpCells(starMap, ids, HP_BOWLS))
-    else hpBar(ctx, bx, by, bw, C.wide ? 20 : 18, hpCells(starMap, ids, HP_CELLS))
-  }
-  // 큰 숫자 "39 / 161"
   y += Math.round(30 * s) + big
   const bw = write(ctx, String(visited), x - 4, y, { size: big, bold: true })
   write(ctx, ` / ${total}`, x + bw, y, { size: Math.round(big / 3), color: MUTED })
-  if (C.wide) {
-    // 스토리: 여정·진행 바는 큰 숫자 오른쪽 넓은 자리
-    const rx = x + 420
-    rate(rx, y - Math.round(62 * s))
-    bar(rx, y - Math.round(38 * s), right - rx)
+  // "여정 24%" / 짬뽕: "짬뽕집 14곳 · 4%"
+  y += Math.round(52 * s)
+  const size = Math.round(28 * s)
+  if (jj) {
+    let cx = x
+    cx += write(ctx, '짬뽕집 ', cx, y, { size })
+    cx += write(ctx, String(shopCount), cx, y, { size, bold: true, color: hi })
+    write(ctx, `곳 · ${percent}%`, cx, y, { size })
   } else {
-    rate(x, y + Math.round(52 * s))
-    bar(x, y + Math.round(78 * s), right - x)
+    const pw = write(ctx, `${VISIT_RATE_LABEL} `, x, y, { size })
+    write(ctx, `${percent}%`, x + pw, y, { size, bold: true, color: hi, glow: 12 })
   }
+  y += Math.round(26 * s)
+  if (jj) bowlBar(ctx, x, y, right - x, hpCells(map, ids, HP_BOWLS))
+  else hpBar(ctx, x, y, right - x, Math.round(18 * s), hpCells(map, ids, HP_CELLS))
 
-  // 3) JONN: 범례 카드에 올라타거나 옆에 (카드보다 먼저 그려서 도로 점선이 카드 테두리 밑으로)
-  character(ctx, rider.x, rider.y, cell, variant)
+  // JONN: 범례 카드에 올라탄다 (카드보다 먼저 그려서 도로 점선이 카드 테두리 밑으로)
+  character(ctx, rider.x, rider.y, rider.cell, rider.variant, anim.riderFrame ?? 2)
 
-  // 4) 범례 카드: "별점별 지역 수" — 단계마다 지역 수만큼 쌓인 작은 점 막대 + 맨 아래 색 점 (화면과 같다.
+  // 범례 카드: "별점별 지역 수" — 단계마다 지역 수만큼 쌓인 작은 점 막대 + 맨 아래 색 점 (화면과 같다.
   //    2026-12-15: 숫자로 쓰면 방문자가 점수로 읽어서 화면은 막대로 바꿨다)
   panel(ctx, legend)
   const lx = legend.x + 26
@@ -395,26 +404,30 @@ function drawStats(ctx, format, starMap, features, { jj = false, shops = 0, gu =
   let ly = legend.y + 40
   write(ctx, jj ? '그릇별 지역 수' : '별점별 지역 수', lx, ly, { size: 19, color: MUTED })
   const steps = levels()
-  const max = Math.max(0, ...steps.map((v) => byStars[v]))
+  // 막대 높이 기준은 늘 최종 기록 (영상에서 막대가 자라 올라가게)
+  const finalBy = summarize(S.starMap, ids).byStars
+  const max = Math.max(0, ...steps.map((v) => finalBy[v]))
   const barDot = 8
   const barGap = 3
-  const barTop = ly + 22
-  const barBase = barTop + BAR_ROWS * barDot + (BAR_ROWS - 1) * barGap // 막대 맨 아래
+  const barBase = ly + 22 + BAR_ROWS * barDot + (BAR_ROWS - 1) * barGap // 막대 맨 아래
   const rows = (n) => (n && max ? Math.max(1, Math.round((n / max) * BAR_ROWS)) : 0)
+  const column = (cx, v) => {
+    ctx.fillStyle = colorOf(v)
+    for (let k = 0; k < rows(byStars[v]); k++) {
+      ctx.beginPath()
+      ctx.arc(cx, barBase - barDot / 2 - k * (barDot + barGap), barDot / 2, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
   if (jj) {
     // 짬뽕: 칸마다 막대 + 그릇 3칸 중 n칸 + 단계 이름
     const colW = (lr - lx) / steps.length
     steps.forEach((v, i) => {
       const cx = lx + colW * (i + 0.5)
-      ctx.fillStyle = colorOf(v)
-      for (let k = 0; k < rows(byStars[v]); k++) {
-        ctx.beginPath()
-        ctx.arc(cx, barBase - barDot / 2 - k * (barDot + barGap), barDot / 2, 0, Math.PI * 2)
-        ctx.fill()
-      }
-      const bw = BOWL_MAX * 7 * 3 + (BOWL_MAX - 1) * 8
-      bowlRow(ctx, cx - bw / 2, barBase + 12, 3, v)
-      write(ctx, bowlName(v), cx, barBase + 54, { size: 17, color: byStars[v] ? TEXT : FAINT, align: 'center' })
+      column(cx, v)
+      const bw2 = BOWL_MAX * 7 * 3 + (BOWL_MAX - 1) * 8
+      bowlRow(ctx, cx - bw2 / 2, barBase + 12, 3, v)
+      write(ctx, bowlName(v), cx, barBase + 54, { size: 17, color: finalBy[v] ? TEXT : FAINT, align: 'center' })
     })
     ly = barBase + 84
   } else {
@@ -422,29 +435,16 @@ function drawStats(ctx, format, starMap, features, { jj = false, shops = 0, gu =
     const ew = write(ctx, '0.5', lx, barBase + 24, { size: 17, color: MUTED })
     write(ctx, '5', lr, barBase + 24, { size: 17, color: MUTED, align: 'right' })
     const c0 = lx + ew + 14
-    const c1 = lr - 24
-    const colW = (c1 - c0) / steps.length
+    const colW = (lr - 24 - c0) / steps.length
     steps.forEach((v, i) => {
       const cx = c0 + colW * (i + 0.5)
-      ctx.fillStyle = colorOf(v)
-      for (let k = 0; k < rows(byStars[v]); k++) {
-        ctx.beginPath()
-        ctx.arc(cx, barBase - barDot / 2 - k * (barDot + barGap), barDot / 2, 0, Math.PI * 2)
-        ctx.fill()
-      }
+      column(cx, v)
       dot(ctx, cx, barBase + 18, 8, v)
     })
     ly = barBase + 50
   }
   // 점선 + 안 가봄 N곳
-  ctx.strokeStyle = noneColor()
-  ctx.lineWidth = 2
-  ctx.setLineDash([6, 6])
-  ctx.beginPath()
-  ctx.moveTo(lx, ly)
-  ctx.lineTo(lr, ly)
-  ctx.stroke()
-  ctx.setLineDash([])
+  dashed(ctx, lx, lr, ly)
   ly += 42
   ctx.fillStyle = colorOf(0)
   ctx.beginPath()
@@ -453,11 +453,137 @@ function drawStats(ctx, format, starMap, features, { jj = false, shops = 0, gu =
   write(ctx, jj ? '안 먹어봄' : '안 가봄', lx + 30, ly, { size: 22 })
   write(ctx, `${none}곳`, lr, ly, { size: 22, color: MUTED, align: 'right' })
 
-  // 5) 맨 아래: 주소, 날짜, 출처
+  // 맨 아래: 주소, 날짜, 출처
   const fy = L.foot.y
-  write(ctx, SITE_URL, C.x, fy, { size: 28, bold: true, color: hi, glow: 10 })
-  write(ctx, `${today()} 기준`, w - C.x, fy, { size: 22, color: MUTED, align: 'right' })
-  write(ctx, CREDIT, C.x, fy + 34, { size: 15, color: FAINT })
+  write(ctx, SITE_URL, card.x, fy, { size: 28, bold: true, color: hi, glow: 10 })
+  write(ctx, `${today()} 기준`, w - card.x, fy, { size: 22, color: MUTED, align: 'right' })
+  write(ctx, CREDIT, card.x, fy + 34, { size: 15, color: FAINT })
+}
+
+function dashed(ctx, x0, x1, y) {
+  ctx.strokeStyle = noneColor()
+  ctx.lineWidth = 2
+  ctx.setLineDash([6, 6])
+  ctx.beginPath()
+  ctx.moveTo(x0, y)
+  ctx.lineTo(x1, y)
+  ctx.stroke()
+  ctx.setLineDash([])
+}
+
+// ── 이름표: 별 5개 지역에 "부산 ★5" (짬뽕: "강릉 찐맛집") ─────────────
+// 화면 툴팁과 같은 모양: 흰 테두리 + 강조색 그림자(오른쪽 아래로 4px) + 지역까지 이어지는 도트 꼬리.
+const LABEL = { size: 22, padX: 12, h: 40, shadow: 5 }
+
+function labelSize(ctx, lb, jj) {
+  ctx.font = `700 ${LABEL.size}px ${FONT}, sans-serif`
+  const text = ctx.measureText(lb.label).width
+  const tail = jj ? (ctx.font = `400 ${LABEL.size - 4}px ${FONT}, sans-serif`, ctx.measureText(bowlName(lb.stars)).width + 8) : 18 + 6 + 14
+  return Math.round(LABEL.padX * 2 + text + 10 + tail)
+}
+
+// 지역마다 이름표 자리를 고른다: 지역 둘레 여러 후보 중 그림 밖·카드·다른 이름표와 안 겹치고,
+// 땅(특히 불 켜진 점)을 가장 적게 가리는 곳. 바다 쪽으로 나가는 게 보통이다.
+function placeLabels(S, list) {
+  const { grid, w, h, jj } = S
+  const ctx = document.createElement('canvas').getContext('2d')
+  const blocks = [S.card, S.legend, S.rider, grid.inset, grid.seoul].filter(Boolean).map((b) => ({ ...b }))
+  blocks.push({ x: 0, y: S.L.foot.y - 40, w, h: h }) // 맨 아래 주소 줄
+  const hit = (a, b, m = 8) => a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y
+  const { cell, cols, rows, owner } = grid
+  const ids = S.all.map((f) => f.properties.id)
+  const cover = (b) => {
+    let n = 0
+    const c0 = Math.max(0, Math.floor(b.x / cell))
+    const c1 = Math.min(cols - 1, Math.floor((b.x + b.w) / cell))
+    const r0 = Math.max(0, Math.floor(b.y / cell))
+    const r1 = Math.min(rows - 1, Math.floor((b.y + b.h) / cell))
+    for (let r = r0; r <= r1; r++)
+      for (let c = c0; c <= c1; c++) {
+        const i = owner[r * cols + c]
+        if (i >= 0) n += starsOf(S.starMap, ids[i]) ? 4 : 1
+      }
+    return n
+  }
+  const placed = []
+  // 위(북)에서부터 차례로
+  const items = list
+    .map((lb) => {
+      const i = ids.indexOf(lb.id)
+      return { ...lb, index: i, anchor: grid.centroids[i] }
+    })
+    .filter((lb) => lb.index >= 0 && lb.anchor)
+    .sort((a, b) => a.anchor[1] - b.anchor[1])
+  for (const lb of items) {
+    const bw = labelSize(ctx, lb, jj)
+    const bh = LABEL.h
+    const [ax, ay] = lb.anchor
+    let best = null
+    for (const dist of [3, 5, 7, 10]) {
+      const d = dist * cell
+      for (let k = 0; k < 16; k++) {
+        const t = (k / 16) * Math.PI * 2
+        const cx = ax + Math.cos(t) * (d + bw / 2)
+        const cy = ay + Math.sin(t) * (d + bh / 2)
+        const b = { x: Math.round(cx - bw / 2), y: Math.round(cy - bh / 2), w: bw, h: bh }
+        if (b.x < 16 || b.y < 16 || b.x + b.w + LABEL.shadow > w - 16 || b.y + b.h + LABEL.shadow > h - 16) continue
+        if (blocks.some((o) => hit(b, o)) || placed.some((o) => hit(b, o.box, 6))) continue
+        const score = cover(b) + dist * 2
+        if (!best || score < best.score) best = { box: b, score }
+      }
+    }
+    if (best) placed.push({ ...lb, box: best.box, jj })
+  }
+  return placed
+}
+
+// 이름표 하나 그리기. pop: 0~1 (영상에서 톡 튀어나오는 크기)
+function drawLabel(ctx, lb, pop = 1) {
+  const { box, anchor } = lb
+  const hi = accent()
+  // 도트 꼬리: 지역 가운데 → 이름표 가장자리까지 작은 점
+  const ex = Math.max(box.x, Math.min(anchor[0], box.x + box.w))
+  const ey = Math.max(box.y, Math.min(anchor[1], box.y + box.h))
+  const n = Math.max(2, Math.floor(Math.hypot(ex - anchor[0], ey - anchor[1]) / 9))
+  ctx.fillStyle = TEXT
+  for (let k = 1; k < n; k++) {
+    if (k / n > pop) break
+    ctx.beginPath()
+    ctx.arc(anchor[0] + ((ex - anchor[0]) * k) / n, anchor[1] + ((ey - anchor[1]) * k) / n, 2.2, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  if (pop <= 0.15) return
+  ctx.save()
+  const cx = box.x + box.w / 2
+  const cy = box.y + box.h / 2
+  const k = pop < 1 ? 0.6 + 0.4 * Math.min(1, pop) + Math.sin(pop * Math.PI) * 0.12 : 1
+  ctx.translate(cx, cy)
+  ctx.scale(k, k)
+  ctx.translate(-cx, -cy)
+  // 그림자(강조색 네모) → 바탕 → 흰 테두리
+  ctx.fillStyle = hi
+  ctx.fillRect(box.x + LABEL.shadow, box.y + LABEL.shadow, box.w, box.h)
+  ctx.fillStyle = BOARD.bg
+  ctx.fillRect(box.x, box.y, box.w, box.h)
+  ctx.strokeStyle = TEXT
+  ctx.lineWidth = 2
+  ctx.strokeRect(box.x + 1, box.y + 1, box.w - 2, box.h - 2)
+  const base = box.y + box.h / 2 + LABEL.size * 0.38
+  let x = box.x + LABEL.padX
+  x += write(ctx, lb.label, x, base, { size: LABEL.size, bold: true }) + 10
+  if (lb.jj) {
+    write(ctx, bowlName(lb.stars), x, base, { size: LABEL.size - 4, bold: true, color: hi })
+  } else {
+    pixelStar(ctx, x, box.y + box.h / 2 - 9, 18, 1, hi, hi)
+    write(ctx, starText(lb.stars).replace('.0', ''), x + 24, base, { size: LABEL.size - 2, bold: true, color: hi })
+  }
+  ctx.restore()
+}
+
+function drawStats(ctx, format, starMap, features, opts) {
+  const S = statsScene(format, starMap, features, opts)
+  paintMap(ctx, S)
+  drawHud(ctx, S)
 }
 
 // 링크 미리보기(og): 왼쪽 글자, 오른쪽 불 들어온 도트 지도
@@ -652,7 +778,7 @@ function paintWindow(grid, features, index, starMap, lit, litStars, jj, guStyle 
   const ctx = pic.getContext('2d')
   const starsFor = (f) => (lit.has(f.properties.id) ? litStars(f) : starsOf(starMap, f.properties.id))
   paintDots(ctx, grid, features, starMap, grid.cell * 1.3, starsFor)
-  if (jj) soupLayer(ctx, grid, features, new Map(features.map((f) => [f.properties.id, starsFor(f)])), [])
+  if (jj) soupFor(grid, features, new Map(features.map((f) => [f.properties.id, starsFor(f)])), [])(ctx, 0)
   strokeBorders(ctx, grid, Math.max(1, Math.round(grid.cell / 9)), guStyle)
   if (index >= 0) rings(ctx, grid, index, Math.max(2, grid.cell / 9))
   return pic
@@ -861,3 +987,115 @@ function drawCity(format, features, city, { jj, starMap, gu }) {
 
 // 대표 메뉴 꼬리표 색: 해물짬뽕은 CSS 변수(var(--high))라서 캔버스에선 지금 팔레트의 가장 밝은 빨강으로
 const menuColor = (menu) => (MENU_COLORS[menu]?.startsWith('var(') ? accent() : (MENU_COLORS[menu] ?? MUTED))
+
+// ─────────────────────────────────────────────────────────────
+// 스토리 영상 (2026-12-17 JONN 요청): 스토리 그림이 사이트 첫 화면처럼 움직인다.
+//   0.5초 쉬고 → 가본 지역이 북→남으로 하나씩 번쩍 켜지며 숫자·진행 바·범례 막대가 올라가고
+//   → 별 5개(짬뽕은 최고 단계) 이름표가 톡톡 튀어나온 뒤 → 잠깐 멈춘 그림.
+//   그동안 JONN은 계속 달리고(짬뽕은 국물이 출렁인다).
+// 여기서는 "몇 번째 장면을 그려 줘"만 맡고, 동영상 파일로 묶는 일은 src/shareVideo.js 가 한다.
+// ─────────────────────────────────────────────────────────────
+export const VIDEO = { fps: 30, seconds: 7 }
+const INTRO = { delay: 0.5, light: 2.4, labels: 3.3, labelGap: 0.3, pop: 0.25, flash: 0.1 }
+const INTRO_FLASH = '#F4FFD6' // 막 켜진 순간 번쩍이는 색 (화면 KoreaMap.jsx 와 같다)
+
+export async function storyFrames(starMap, { mode = 'travel', shops = 0 } = {}) {
+  const jj = mode === 'jj'
+  const [features, , gu] = await Promise.all([loadFeatures(), loadFonts(), jj ? loadGu() : []])
+  const palette = jj ? JJ_PALETTE : null
+  const ink = INK[jj ? 'jj' : 'travel']
+  // 색 묶음은 화면과 같이 쓰는 값이라, 장면을 그리는 동안만 잠깐 바꿔 끼운다
+  const withPalette = (fn) => {
+    const before = getPalette()
+    setPalette(palette)
+    ;({ text: TEXT, muted: MUTED, faint: FAINT } = ink)
+    try {
+      return fn()
+    } finally {
+      setPalette(before)
+    }
+  }
+  const { w, h } = SHARE_FORMATS.story
+  const layer = () => {
+    const c = document.createElement('canvas')
+    c.width = w
+    c.height = h
+    return c
+  }
+  return withPalette(() => {
+    const S = statsScene('story', starMap, features, { jj, shops, gu })
+    const off = layer() // 불 꺼진 지도
+    const on = layer() // 다 켜진 지도
+    paintMap(off.getContext('2d'), S, { starsFor: () => 0, soupFrame: null })
+    paintMap(on.getContext('2d'), S, { soupFrame: null })
+    const soup = jj ? soupFor(S.grid, S.all, starMap, [S.card, S.legend, S.rider]) : null
+    const { grid } = S
+    const { cell, cols } = grid
+
+    // 켜지는 순서: 북 → 남 (조금씩 섞어서 차르르). 정해진 난수라 매번 같은 영상
+    let seed = 7
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    const order = S.all
+      .map((f, index) => ({ index, id: f.properties.id, stars: starsOf(starMap, f.properties.id) }))
+      .filter((o) => o.stars > 0 && grid.cellsOf[o.index].length)
+      .map((o) => ({ ...o, y: grid.centroids[o.index][1] + (rand() - 0.5) * h * 0.08 }))
+      .sort((a, b) => a.y - b.y)
+    // 지역마다 켜지는 시각(초): 처음엔 천천히, 갈수록 빠르게 (화면 등장 애니메이션과 같은 곡선)
+    order.forEach((o, j) => (o.at = INTRO.delay + INTRO.light * ((j + 0.5) / order.length) ** (1 / 1.4)))
+    const squares = (o) => {
+      const p = new Path2D()
+      for (const k of grid.cellsOf[o.index]) p.rect((k % cols) * cell - cell * 0.4, Math.floor(k / cols) * cell - cell * 0.4, cell * 1.8, cell * 1.8)
+      return p
+    }
+    const dotsOf = (o) => {
+      const p = new Path2D()
+      for (const k of grid.cellsOf[o.index]) {
+        const x = ((k % cols) + 0.5) * cell
+        const y = (Math.floor(k / cols) + 0.5) * cell
+        p.moveTo(x + cell * 0.38, y)
+        p.arc(x, y, cell * 0.38, 0, Math.PI * 2)
+      }
+      return p
+    }
+    order.forEach((o) => {
+      o.clip = squares(o)
+      o.dots = dotsOf(o)
+    })
+
+    const frames = VIDEO.fps * VIDEO.seconds
+    function draw(ctx, i) {
+      const t = i / VIDEO.fps
+      withPalette(() => {
+        ctx.drawImage(off, 0, 0)
+        const lit = order.filter((o) => o.at <= t)
+        const settled = lit.filter((o) => t - o.at >= INTRO.flash)
+        if (settled.length === order.length) ctx.drawImage(on, 0, 0)
+        else if (settled.length) {
+          const clip = new Path2D()
+          settled.forEach((o) => clip.addPath(o.clip))
+          ctx.save()
+          ctx.clip(clip)
+          ctx.drawImage(on, 0, 0)
+          ctx.restore()
+        }
+        // 막 켜진 지역: 한 순간 밝게 번쩍
+        ctx.fillStyle = INTRO_FLASH
+        ctx.shadowColor = INTRO_FLASH
+        ctx.shadowBlur = cell
+        lit.filter((o) => t - o.at < INTRO.flash).forEach((o) => ctx.fill(o.dots))
+        ctx.shadowBlur = 0
+        if (soup) soup(ctx, Math.floor(t * 12))
+        const since = t - INTRO.labels
+        const labels = since < 0 ? 0 : Math.min(S.labels.length, Math.floor(since / INTRO.labelGap) + 1)
+        const pop = labels ? Math.min(1, (since - (labels - 1) * INTRO.labelGap) / INTRO.pop) : 1
+        drawHud(ctx, S, {
+          lit: new Set(lit.map((o) => o.id)),
+          labels,
+          pop,
+          riderFrame: Math.floor(t * 10) % 8,
+        })
+      })
+    }
+    return { w, h, fps: VIDEO.fps, frames, draw }
+  })
+}

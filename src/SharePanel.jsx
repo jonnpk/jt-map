@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react'
-import { SHARE_FORMATS, shareImageFile } from './shareImage.js'
+import { SHARE_FORMATS, VIDEO, shareImageFile } from './shareImage.js'
+
+// 이 브라우저에서 영상을 만들 수 있는지 (동영상 압축기 또는 화면 녹화기가 있으면)
+const canMakeVideo = () =>
+  typeof window !== 'undefined' &&
+  (typeof window.VideoEncoder !== 'undefined' ||
+    (typeof window.MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream))
 
 const FORMATS = ['feed', 'story']
 
@@ -11,6 +17,8 @@ const FORMATS = ['feed', 'story']
 // 관리자 판(AdminPanel.jsx)과 공개 화면의 공유하기 창(ShareButton.jsx)이 같이 쓴다.
 // mode: 'travel' 여행 지도 | 'jj' 짬뽕 지도 / shops: 기록한 짬뽕집 수 (짬뽕 그림 글자)
 // title: 위에 붙는 제목 (없으면 안 붙는다)
+// 전국 지도 공유(city 없음)에는 아래에 "스토리 영상" 단추가 하나 더 있다 (src/shareVideo.js).
+//   영상은 만드는 데 몇 초 걸려서 미리 만들지 않고, 한 번 눌러 만들고 → 다 되면 한 번 더 눌러 공유·저장한다.
 // city: 도시 카드 그림으로 만들 때 { region, stars, places, shops } (도시 정보의 공유하기, CityShare.jsx). 바뀔 때만 다시 그리게 useMemo로 넘긴다.
 export default function SharePanel({ starMap, mode = 'travel', shops = 0, city = null, title = '인스타 공유 이미지', className = '' }) {
   const [files, setFiles] = useState({}) // { feed: File, story: File }
@@ -36,8 +44,33 @@ export default function SharePanel({ starMap, mode = 'travel', shops = 0, city =
     return () => Object.values(urls).forEach(URL.revokeObjectURL)
   }, [files])
 
-  async function send(format) {
-    const file = files[format]
+  // 스토리 영상: { status: 'idle' | 'making' | 'ready' | 'error', progress, file, url }
+  const [video, setVideo] = useState({ status: 'idle' })
+  const withVideo = !city && canMakeVideo()
+  useEffect(() => {
+    setVideo({ status: 'idle' })
+  }, [starMap, mode, shops])
+  useEffect(() => () => video.url && URL.revokeObjectURL(video.url), [video.url])
+
+  async function makeVideo() {
+    setMessage('')
+    setVideo({ status: 'making', progress: 0 })
+    try {
+      // 영상 도구(src/shareVideo.js)는 처음 누를 때만 받는다 (사이트 첫 화면을 가볍게)
+      const { storyVideoFile } = await import('./shareVideo.js')
+      const file = await storyVideoFile(starMap, { mode, shops, onProgress: (p) => setVideo((v) => ({ ...v, progress: p })) })
+      setVideo({ status: 'ready', file, url: URL.createObjectURL(file) })
+    } catch (e) {
+      setVideo({ status: 'error' })
+      setMessage(`영상을 만들지 못했어요: ${e.message}`)
+    }
+  }
+
+  function send(format) {
+    return sendFile(files[format], thumbs[format])
+  }
+
+  async function sendFile(file, url) {
     if (!file) return
     setMessage('')
     const touch = window.matchMedia('(hover: none)').matches
@@ -51,7 +84,7 @@ export default function SharePanel({ starMap, mode = 'travel', shops = 0, city =
       }
     }
     const a = document.createElement('a')
-    a.href = thumbs[format]
+    a.href = url
     a.download = file.name
     a.click()
     setMessage(`${file.name} 저장됨`)
@@ -72,6 +105,41 @@ export default function SharePanel({ starMap, mode = 'travel', shops = 0, city =
           </button>
         ))}
       </div>
+      {withVideo && (
+        <button
+          type="button"
+          className={`share-video is-${video.status}`}
+          onClick={() => (video.status === 'ready' ? sendFile(video.file, video.url) : video.status !== 'making' && makeVideo())}
+          disabled={video.status === 'making'}
+          aria-label={video.status === 'ready' ? '스토리 영상 공유·저장' : '스토리 영상 만들기'}
+        >
+          {video.status === 'ready' ? (
+            <video src={video.url} className="share-thumb share-story" autoPlay muted loop playsInline />
+          ) : thumbs.story ? (
+            <span className="share-video-poster">
+              <img src={thumbs.story} alt="" className="share-thumb share-story" />
+              <i aria-hidden="true">▶</i>
+            </span>
+          ) : (
+            <span className="share-thumb share-story is-loading" />
+          )}
+          <span className="share-video-text">
+            <b>스토리 영상 {VIDEO.seconds}초</b>
+            <small>
+              {video.status === 'making'
+                ? `만드는 중… ${Math.round((video.progress ?? 0) * 100)}%`
+                : video.status === 'ready'
+                  ? '눌러서 공유·저장'
+                  : '지역이 하나씩 켜지는 영상 · 눌러서 만들기'}
+            </small>
+            {video.status === 'making' && (
+              <span className="share-video-bar" aria-hidden="true">
+                <span style={{ width: `${Math.round((video.progress ?? 0) * 100)}%` }} />
+              </span>
+            )}
+          </span>
+        </button>
+      )}
       {message && (
         <p className="share-message" role="status">
           {message}
