@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useRef } from 'react'
+import useSwipeDown from './useSwipeDown.js'
 import { starText } from './visitStatus.js'
 import PlaceList from './PlaceList.jsx'
 import Stars from './Stars.jsx'
@@ -90,93 +91,4 @@ export default function RegionSheet({ region, stars, places, focusPlaceId, card 
       )}
     </section>
   )
-}
-
-// ─────────────────────────────────────────────────────────────
-// 쓸어내려서 닫기 (휴대폰 시트)
-// 서랍을 손으로 밀어 닫는 것처럼: 손가락을 따라 시트가 내려가고,
-// 충분히 내렸거나(CLOSE_DISTANCE) 휙 빠르게 내렸으면(CLOSE_SPEED) 끝까지 내려가며 닫힌다.
-// 조금만 내렸다 놓으면 제자리로 돌아온다.
-// 목록이 길어서 시트 안을 스크롤한 상태라면, 먼저 맨 위까지 올린 다음에 쓸어내려야 닫힌다.
-// ─────────────────────────────────────────────────────────────
-const START_MOVE = 6 // 이만큼(px) 내려가야 "쓸어내리기"로 본다 (그 전엔 그냥 탭)
-const CLOSE_DISTANCE = 90 // 이만큼(px) 넘게 내리면 닫힘
-const CLOSE_SPEED = 0.5 // 1밀리초에 이만큼(px) 넘게 빠르게 내리면 짧아도 닫힘
-const SNAP = 'transform 0.2s ease-out'
-
-function useSwipeDown(sheetRef, onClose) {
-  const closeRef = useRef(onClose)
-  closeRef.current = onClose
-
-  useEffect(() => {
-    const el = sheetRef?.current
-    if (!el) return
-    let start = null // { y, t, atTop }
-    let dragging = false
-    let dy = 0
-    let recent = [] // 최근 손가락 위치 [{ y, t }] — 마지막 순간의 빠르기를 재려고
-    let closing = false
-
-    const move = (to, animate) => {
-      el.style.transition = animate ? SNAP : 'none'
-      el.style.transform = to ? `translateY(${to})` : ''
-    }
-
-    function onStart(e) {
-      if (closing || e.touches.length !== 1) return (start = null)
-      start = { y: e.touches[0].clientY, t: e.timeStamp, atTop: el.scrollTop <= 0 }
-      dragging = false
-      dy = 0
-      recent = []
-    }
-
-    function onMove(e) {
-      if (!start) return
-      if (e.touches.length !== 1) {
-        start = null
-        if (dragging) move('', true)
-        return
-      }
-      dy = e.touches[0].clientY - start.y
-      recent = [...recent.filter((r) => e.timeStamp - r.t < 120), { y: dy, t: e.timeStamp }]
-      if (!dragging) {
-        if (!start.atTop || dy < START_MOVE) {
-          if (Math.abs(dy) > START_MOVE) start = null // 위로 밀었거나 스크롤 중이면 시트 안 스크롤에 맡긴다
-          return
-        }
-        dragging = true
-      }
-      e.preventDefault() // 페이지 스크롤·당겨서 새로고침 대신 시트를 움직인다
-      move(`${Math.max(0, dy - START_MOVE)}px`, false)
-    }
-
-    function onEnd(e) {
-      if (!start) return
-      // 손을 떼기 직전 0.1초쯤 동안 얼마나 빨리 내려갔는지
-      const first = recent[0] ?? { y: 0, t: start.t }
-      const speed = (dy - first.y) / Math.max(16, e.timeStamp - first.t)
-      const wasDragging = dragging
-      start = null
-      dragging = false
-      if (!wasDragging) return
-      if (dy > CLOSE_DISTANCE || (speed > CLOSE_SPEED && dy > 30)) {
-        closing = true
-        move('100%', true)
-        setTimeout(() => closeRef.current?.(), 200)
-      } else {
-        move('', true)
-      }
-    }
-
-    el.addEventListener('touchstart', onStart, { passive: true })
-    el.addEventListener('touchmove', onMove, { passive: false })
-    el.addEventListener('touchend', onEnd)
-    el.addEventListener('touchcancel', onEnd)
-    return () => {
-      el.removeEventListener('touchstart', onStart)
-      el.removeEventListener('touchmove', onMove)
-      el.removeEventListener('touchend', onEnd)
-      el.removeEventListener('touchcancel', onEnd)
-    }
-  }, [sheetRef])
 }

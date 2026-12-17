@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import SharePanel from './SharePanel.jsx'
+import useSwipeDown from './useSwipeDown.js'
 
 // 공개 화면의 "공유하기" 버튼.
 //  - PC·태블릿: 정보 카드의 "여정 N%" 줄 오른쪽 (place = 'card')
@@ -79,9 +80,13 @@ function ShareDialog({ starMap, mode, shops, jj, onClose }) {
 }
 
 // 공유 창 틀: 어두운 바탕 + 가운데 창(휴대폰은 아래에서 올라오는 시트) + 제목 + ✕.
-// 지도 공유(위)와 도시 공유(CityShare.jsx), 짬뽕 맛집 제보 창(TipDialog.jsx)이 같이 쓴다. Esc·바탕 누르기로 닫힌다.
+// 지도 공유(위)와 도시 공유(CityShare.jsx), 짬뽕 제보·여행 추천 창(TipDialog.jsx)이 같이 쓴다. Esc·바탕 누르기로 닫힌다.
+// 휴대폰(폭 700px 미만)은 지역 시트처럼 아래로 쓸어내려도 닫힌다 (2026-12-17 JONN 요청, src/useSwipeDown.js).
 export function ShareShell({ title, onClose, children, icon = <ShareIcon />, className = '' }) {
   const closeRef = useRef(null)
+  const dialogRef = useRef(null)
+  const [phone] = useState(() => window.matchMedia('(max-width: 699px)').matches)
+  useSwipeDown(phone ? dialogRef : null, onClose)
 
   // Esc로 닫기, 열리면 닫기 버튼에 초점 (키보드로도 바로 고를 수 있게)
   useEffect(() => closeRef.current?.focus(), [])
@@ -93,7 +98,15 @@ export function ShareShell({ title, onClose, children, icon = <ShareIcon />, cla
 
   return (
     <div className="share-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <section className={`share-dialog ${className}`.trim()} role="dialog" aria-modal="true" aria-labelledby="share-title">
+      <section
+        ref={dialogRef}
+        className={`share-dialog ${className}`.trim()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="share-title"
+      >
+        {/* 손잡이 막대: 휴대폰에서만 보인다 (쓸어내려 닫을 수 있다는 표시) */}
+        <div className="sheet-handle share-handle" aria-hidden="true" />
         <div className="share-head">
           <h2 id="share-title" className="share-title">
             {icon}
