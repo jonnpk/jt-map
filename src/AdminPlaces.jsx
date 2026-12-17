@@ -66,7 +66,7 @@ export default function AdminPlaces({ region, places, onChange, draft = null, on
     e.preventDefault()
     const name = form.name.trim()
     const naver_url = cleanNaverUrl(form.link)
-    if (!name) return setMessage('장소 이름을 적어 주세요.')
+    if (!name) return setMessage('장소 이름을 적어주세요.')
     if (naver_url === undefined) return setMessage('네이버 지도 링크(naver.me 또는 map.naver.com)만 넣을 수 있어요.')
 
     const row = { name, category: form.category, naver_url, tipped_by: form.tipper.trim() || null }

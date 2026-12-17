@@ -5,7 +5,7 @@ import { isSeoulGu } from './seoulGu.js'
 // 서울 팝업 (휴대폰 짬뽕 모드, 2026-12-16 JONN 요청)
 // 전국 지도에서 서울을 누르면 한 겹(뎁스) 더: 화면 위쪽에 서울을 크게 확대한 지도 팝업이 뜬다.
 // 비유: 전국 지도 위에 서울만 비추는 돋보기를 하나 더 올려놓은 것.
-//  - 처음엔 지도만 + "구를 눌러 보세요"
+//  - 처음엔 지도만 + "구를 눌러보세요"
 //  - 팝업 지도에서 구를 누르면 팝업은 그대로 두고, 아래에서 그 구 짬뽕집 시트가 올라온다
 //    (시트는 팝업 아래 남은 자리까지만 올라와서 팝업 지도를 가리지 않는다: onBottom으로 팝업 아래 끝을 알려 준다)
 //  - 닫기: 휴대폰 뒤로가기(시트가 있으면 시트 먼저), 팝업 바깥(어두운 곳) 누르기, 팝업 안 ✕ 버튼
@@ -51,7 +51,7 @@ export default function SeoulPopup({ starMap, focusStars, pickedId, onPick, onSh
         </div>
         <SeoulMap starMap={starMap} focusStars={focusStars} pickedId={pickedId} onPick={onPick} />
         <p className={pickedId ? 'seoul-pop-hint is-quiet' : 'seoul-pop-hint'}>
-          {pickedId ? '다른 구를 눌러 바꿔 보세요' : '구를 눌러 보세요'}
+          {pickedId ? '다른 구를 눌러 바꿔보세요' : '구를 눌러보세요'}
         </p>
       </section>
     </>

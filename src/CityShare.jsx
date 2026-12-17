@@ -60,7 +60,7 @@ function CityShareDialog({ region, stars, places, shops, jj, onClose }) {
       await navigator.clipboard.writeText(url)
       setMessage('링크를 복사했어요')
     } catch {
-      setMessage('복사가 막혀 있어요. 위 주소를 길게 눌러 복사해 주세요')
+      setMessage('복사가 막혀 있어요. 위 주소를 길게 눌러 복사해주세요')
     }
   }
 

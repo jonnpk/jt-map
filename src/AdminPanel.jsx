@@ -239,7 +239,7 @@ function SeoulGuPicker({ shops, onSelect }) {
   )
 }
 
-// 제보 순서: 새 제보 먼저, 그다음 "먹어 볼 곳". 같은 묶음 안에서는 최근 것 먼저.
+// 제보 순서: 새 제보 먼저, 그다음 "먹어볼 곳". 같은 묶음 안에서는 최근 것 먼저.
 function sortTips(list) {
   return [...list].sort((a, b) => (a.status === b.status ? b.created_at.localeCompare(a.created_at) : a.status === 'new' ? -1 : 1))
 }
