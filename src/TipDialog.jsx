@@ -17,7 +17,7 @@ import {
   tipUrl,
 } from './jjTips.js'
 
-// 방문자 제보 창 (공개 화면). kind 'jj' = 짬뽕 맛집 제보(2026-12-16), 'travel' = 여행 "여기 가 보세요!" 장소 추천(2026-12-17).
+// 방문자 제보 창 (공개 화면). kind 'jj' = 짬뽕 맛집 제보(2026-12-16), 'travel' = 여행 "여기 가보세요!" 장소 추천(2026-12-17).
 // 규칙·문구는 src/jjTips.js, DB는 supabase/jj-tips.sql + supabase/tips-travel.sql
 // 버튼 자리 (JONN 결정 "둘 다"):
 //  - 첫 화면: PC·태블릿은 정보 카드 맨 아래 줄, 휴대폰은 맨 아래 "안 먹어봄" 줄 오른쪽 (src/Hud.jsx)
@@ -47,7 +47,7 @@ export function TipButton({ onClick, place = 'card', children }) {
   )
 }
 
-// 지역 카드(시트) 맨 아래 줄: 기록이 있는 지역이면 "다른 곳", 아니면 "알려 주세요"
+// 지역 카드(시트) 맨 아래 줄: 기록이 있는 지역이면 "다른 곳", 아니면 "알려주세요"
 export function TipSheetLine({ region, seen, kind = 'jj', onTip }) {
   const short = shortRegionName(region)
   const t = TIP_TEXT[kind]
@@ -107,12 +107,12 @@ export default function TipDialog({ kind = 'jj', region, existing = [], onClose 
     if (busy) return
     const naver_url = tipUrl(form.link)
     const name = form.name.trim()
-    if (!naver_url) return setMessage('네이버 지도 링크를 넣어 주세요 (naver.me 또는 map.naver.com 주소).')
-    if (!name) return setMessage(`${t.nameLabel}을 적어 주세요.`)
+    if (!naver_url) return setMessage('네이버 지도 링크를 넣어주세요 (naver.me 또는 map.naver.com 주소).')
+    if (!name) return setMessage(`${t.nameLabel}을 적어주세요.`)
     const already = existing.find((s) => s.naver_url && s.naver_url === naver_url)
     if (already) return setMessage(`${already.name}은(는) 이미 지도에 있어요!`)
     const wait = cooldownLeft()
-    if (wait) return setMessage(`방금 제보를 보냈어요. ${Math.ceil(wait / 1000)}초 뒤에 다시 보내 주세요.`)
+    if (wait) return setMessage(`방금 제보를 보냈어요. ${Math.ceil(wait / 1000)}초 뒤에 다시 보내주세요.`)
 
     // 로봇 거르기: 사람 눈에 안 보이는 함정 칸을 채웠거나, 창을 열자마자(3초 안) 보냈으면
     // 보낸 척 고마워요 화면만 보여주고 실제로는 아무것도 저장하지 않는다.
@@ -134,11 +134,11 @@ export default function TipDialog({ kind = 'jj', region, existing = [], onClose 
     setBusy(false)
     if (error) {
       if (error.code === '23505')
-        return setMessage(jj ? '이미 누가 제보한 가게예요. 고마워요! JONN이 곧 먹어 볼게요.' : '이미 누가 추천한 곳이에요. 고마워요! JONN이 꼭 가 볼게요.')
-      if (/too_many_tips/.test(error.message)) return setMessage('지금 제보가 많이 몰렸어요. 잠시 뒤에 다시 보내 주세요.')
+        return setMessage(jj ? '이미 누가 제보한 가게예요. 고마워요! JONN이 곧 먹어볼게요.' : '이미 누가 추천한 곳이에요. 고마워요! JONN이 꼭 가볼게요.')
+      if (/too_many_tips/.test(error.message)) return setMessage('지금 제보가 많이 몰렸어요. 잠시 뒤에 다시 보내주세요.')
       if (/tips_full/.test(error.message)) return setMessage('제보함이 꽉 찼어요. JONN이 정리하면 다시 받을게요.')
       console.warn('제보를 보내지 못했어요:', error.message)
-      return setMessage('보내지 못했어요. 잠시 뒤에 다시 해 주세요.')
+      return setMessage('보내지 못했어요. 잠시 뒤에 다시 해주세요.')
     }
     markSent()
     setSentName(name)

@@ -71,8 +71,8 @@ export default function AdminJjamppong({ region, shops, onChange, draft = null, 
     e.preventDefault()
     const name = form.name.trim()
     const naver_url = cleanNaverUrl(form.link)
-    if (!name) return setMessage('가게 이름을 적어 주세요.')
-    if (!form.bowls) return setMessage('그릇 수(1 ~ 3개)를 골라 주세요.')
+    if (!name) return setMessage('가게 이름을 적어주세요.')
+    if (!form.bowls) return setMessage('그릇 수(1 ~ 3개)를 골라주세요.')
     if (naver_url === undefined) return setMessage('네이버 지도 링크(naver.me 또는 map.naver.com)만 넣을 수 있어요.')
 
     const row = {

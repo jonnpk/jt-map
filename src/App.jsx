@@ -397,7 +397,7 @@ export default function App({ admin = false }) {
         />
       )}
 
-      {/* 방문자 제보 창 (공개 화면, src/TipDialog.jsx): 짬뽕 = 맛집 제보, 여행 = "여기 가 보세요!" 장소 추천.
+      {/* 방문자 제보 창 (공개 화면, src/TipDialog.jsx): 짬뽕 = 맛집 제보, 여행 = "여기 가보세요!" 장소 추천.
           tipFor = 제보에 붙일 지역 (없으면 null) */}
       {tipFor !== undefined && !admin && (
         <TipDialog

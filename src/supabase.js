@@ -7,7 +7,7 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 // 값이 비어 있으면(예: Vercel에 환경 변수를 안 넣음) 빈 화면 대신 안내 문구를 띄우려고 표시해 둔다.
 export const supabaseConfigError =
-  !url || !key ? 'Supabase 주소/키가 설정되지 않았어요. 환경 변수를 확인해 주세요.' : null
+  !url || !key ? 'Supabase 주소/키가 설정되지 않았어요. 환경 변수를 확인해주세요.' : null
 
 export const supabase = supabaseConfigError ? null : createClient(url, key)
 
