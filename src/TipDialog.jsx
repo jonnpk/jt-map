@@ -4,6 +4,7 @@ import { ShareShell } from './ShareButton.jsx'
 import { MENUS, MENU_COLORS } from './jjamppong.js'
 import { CATEGORIES, CATEGORY_COLORS, categoryLabel } from './places.js'
 import { MiniBowl } from './JjBits.jsx'
+import { SEOUL_ID } from './seoulGu.js'
 import {
   TIP_MEMO_MAX,
   TIP_MIN_FILL_MS,
@@ -64,7 +65,8 @@ export function TipSheetLine({ region, seen, kind = 'jj', onTip }) {
 const EMPTY = { link: '', name: '', menu: null, category: null, memo: '', sender: '', trap: '' }
 
 // region: 지역 카드에서 열었으면 그 지역 (없으면 null).
-// existing: 지도에 이미 있는 곳들 (짬뽕집 또는 JONN's Pick 장소, 같은 링크면 막는다)
+// existing: 지도에 이미 있는 곳들 (짬뽕집 또는 JONN's Pick 장소). 같은 링크면 막고,
+//   링크 없이 보내면(2026-12-17 JONN: 링크는 선택) 같은 지역에 같은 이름이 있을 때 막는다.
 export default function TipDialog({ kind = 'jj', region, existing = [], onClose }) {
   const t = TIP_TEXT[kind]
   const jj = kind === 'jj'
@@ -107,9 +109,11 @@ export default function TipDialog({ kind = 'jj', region, existing = [], onClose 
     if (busy) return
     const naver_url = tipUrl(form.link)
     const name = form.name.trim()
-    if (!naver_url) return setMessage('네이버 지도 링크를 넣어주세요 (naver.me 또는 map.naver.com 주소).')
+    if (naver_url === undefined) return setMessage('네이버 지도 링크(naver.me 또는 map.naver.com)만 넣을 수 있어요. 없으면 비워 두세요.')
     if (!name) return setMessage(`${t.nameLabel}을 적어주세요.`)
-    const already = existing.find((s) => s.naver_url && s.naver_url === naver_url)
+    const already = naver_url
+      ? existing.find((s) => s.naver_url && s.naver_url === naver_url)
+      : region && existing.find((s) => inArea(s.region_id, region.id) && sameName(s.name, name))
     if (already) return setMessage(`${already.name}은(는) 이미 지도에 있어요!`)
     const wait = cooldownLeft()
     if (wait) return setMessage(`방금 제보를 보냈어요. ${Math.ceil(wait / 1000)}초 뒤에 다시 보내주세요.`)
@@ -174,8 +178,9 @@ export default function TipDialog({ kind = 'jj', region, existing = [], onClose 
         <label className="tip-field">
           <span className="tip-label">
             <span>
-              네이버 지도 링크 <b aria-hidden="true">*</b>
+              네이버 지도 링크
             </span>
+            <small>선택</small>
           </span>
           <input
             value={form.link}
@@ -184,7 +189,6 @@ export default function TipDialog({ kind = 'jj', region, existing = [], onClose 
             placeholder="https://naver.me/..."
             inputMode="url"
             autoComplete="off"
-            required
           />
           <span className="tip-help">네이버 지도 → 가게 → 공유 → 복사 → 여기 붙여넣기</span>
         </label>
@@ -295,3 +299,9 @@ export default function TipDialog({ kind = 'jj', region, existing = [], onClose 
     </ShareShell>
   )
 }
+
+// 링크 없이 온 제보가 이미 지도에 있는 곳인지 볼 때 쓰는 도우미
+// 이름은 띄어쓰기·대소문자를 빼고 비교한다 ("홍콩 반점" = "홍콩반점")
+const sameName = (a, b) => a.replace(/\s+/g, '').toLowerCase() === b.replace(/\s+/g, '').toLowerCase()
+// 서울 전체에서 보낸 제보는 서울 모든 구 가게와 비교한다 (서울 짬뽕집은 구 번호로 저장됨)
+const inArea = (id, regionId) => id === regionId || (regionId === SEOUL_ID && id?.startsWith('11'))

@@ -59,8 +59,13 @@ export default function AdminTips({ kind = 'jj', tips, regions, busy, onUse, onT
                 </div>
                 {t.memo && <p className="admin-tip-memo">“{t.memo}”</p>}
                 <div className="admin-tip-actions">
-                  <a href={t.naver_url} target="_blank" rel="noreferrer">
-                    네이버 지도 ↗
+                  {/* 링크 없이 온 제보(링크는 선택)는 네이버 지도에서 이름으로 찾아 준다 */}
+                  <a
+                    href={t.naver_url || `https://map.naver.com/p/search/${encodeURIComponent(t.name)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t.naver_url ? '네이버 지도 ↗' : '네이버에서 찾기 ↗'}
                   </a>
                   <button type="button" className="go" disabled={busy} onClick={() => onUse(t)}>
                     {jj ? '먹어봤어요 → 지도에 올리기' : "가봤어요 → JONN's Pick에 올리기"}

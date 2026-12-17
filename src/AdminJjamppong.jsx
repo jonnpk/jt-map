@@ -36,7 +36,7 @@ export default function AdminJjamppong({ region, shops, onChange, draft = null, 
   // 제보함에서 가져온 내용으로 채우기 (위 지역 초기화 다음에 돌아야 해서 이 순서)
   useEffect(() => {
     if (!draft) return
-    setForm({ ...EMPTY, name: draft.name, link: draft.naver_url, menu: MENUS.includes(draft.menu) ? draft.menu : null, tipper: draft.sender ?? '' })
+    setForm({ ...EMPTY, name: draft.name, link: draft.naver_url ?? '', menu: MENUS.includes(draft.menu) ? draft.menu : null, tipper: draft.sender ?? '' })
     setEditingId(null)
     setFromTip(draft)
     setMessage(`제보 '${draft.name}' 내용을 채웠어요. 그릇 수를 고르고 추가하세요.`)

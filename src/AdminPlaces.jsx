@@ -34,7 +34,7 @@ export default function AdminPlaces({ region, places, onChange, draft = null, on
     setForm({
       ...EMPTY,
       name: draft.name,
-      link: draft.naver_url,
+      link: draft.naver_url ?? '',
       category: CATEGORIES.includes(draft.category) ? draft.category : CATEGORIES[0],
       tipper: draft.sender ?? '',
     })
