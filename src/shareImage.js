@@ -29,7 +29,8 @@ import { cityUrl, readableUrl } from './cityLink.js'
 //  - story : 인스타 스토리 (세로 9:16, 1080×1920)
 //  - city  : 도시 카드 (options.city 가 있을 때, feed·story 판형). 도시 이름·별점·장소 목록·지도 속 위치 (아래 drawCity)
 //  - og    : 카톡 등에 링크를 붙이면 뜨는 미리보기 (가로 1200×630).
-//            방문 기록과 상관없는 "대표 그림"이라 숫자 없이 지도 전체를 라임색으로 칠한다.
+//            실제 사이트처럼 굵은 둥근 점 + 별점별로 불 들어온 지도 + 시·도 경계선 (2026-12-17 JONN 요청).
+//            숫자는 안 쓴다. 그림 파일은 scripts/make-og.cjs 로 만든 그날의 방문 기록 "사진"이다.
 // 여행 모드 그림에는 슈퍼커브 탄 JONN, 짬뽕 모드 그림에는 짬뽕 국물 속 JONN이
 // 사진 귀퉁이의 사인처럼 범례 위에 앉아 있다 (화면에서 범례 카드 위에 올라탄 것과 같은 자리).
 // 공개 화면의 "공유하기" 버튼(src/ShareButton.jsx)과 관리자 화면(src/SharePanel.jsx)이 같이 쓴다.
@@ -75,8 +76,9 @@ const LAYOUTS = {
     legend: { x: 760, y: 1600 },
     foot: { y: 1790 },
   },
+  // 링크 미리보기: 카톡 카드에서 그림이 절반 이하로 줄어들어도 점이 동글동글 보이게 점 간격을 크게
   og: {
-    map: { rect: { x: 640, y: 34, w: 500, h: 562 }, cell: 7, insetSize: [110, 70] },
+    map: { rect: { x: 600, y: 22, w: 560, h: 586 }, cell: 11, insetSize: [120, 76] },
   },
 }
 
@@ -281,7 +283,7 @@ function drawStats(ctx, format, starMap, ids, { jj = false, shops = 0 } = {}) {
   write(ctx, CREDIT, x, fy + 34, { size: 15, color: FAINT })
 }
 
-// 링크 미리보기(og): 왼쪽 글자, 오른쪽 라임색 지도
+// 링크 미리보기(og): 왼쪽 글자, 오른쪽 불 들어온 도트 지도
 function drawBrand(ctx, total) {
   const x = 72
   logo(ctx, x, 212, 88)
@@ -292,7 +294,7 @@ function drawBrand(ctx, total) {
 }
 
 // 그림 한 장을 만들어 캔버스로 돌려준다.
-// starMap: 지역 id → 별점 (짬뽕 모드면 지역 id → 최고 짬뽕 점수, 'og'에서는 안 씀)
+// starMap: 지역 id → 별점 (짬뽕 모드면 지역 id → 최고 짬뽕 점수)
 // mode: 'travel' 여행 | 'jj' 짬뽕 모드 (빨간 색 묶음 + 짬뽕 문구 + 국물 속 JONN) / shops: 기록한 짬뽕집 수
 // city: 도시 카드로 그릴 때 { region, stars, places, shops } (도시 정보 시트의 공유하기, src/CityShare.jsx)
 export async function renderShareImage(format, starMap = new Map(), { mode = 'travel', shops = 0, city = null } = {}) {
@@ -320,9 +322,10 @@ function draw(format, starMap, features, opts) {
 
   const grid = buildGrid(features, w, h, { mobile: false, ...LAYOUTS[format].map })
   if (format === 'og') {
-    // 대표 그림: 모든 지역을 3.5점 라임색으로 (실제 방문 기록처럼 보이지 않게 한 가지 색)
-    paintDots(ctx, grid, features, starMap, grid.cell, () => 3.5)
-    insetLabels(ctx, grid, 13)
+    // 대표 그림: 화면 지도와 똑같이 별점별 색 + 5점 빛번짐 + 시·도 경계선 (숫자는 안 씀)
+    paintDots(ctx, grid, features, starMap, grid.cell * 1.4)
+    strokeBorders(ctx, grid, Math.max(1, Math.round(grid.cell / 7)))
+    insetLabels(ctx, grid, 14)
     drawBrand(ctx, features.length)
   } else {
     paintDots(ctx, grid, features, starMap, grid.cell)
@@ -363,7 +366,7 @@ const CITY_LAYOUTS = {
   story: {
     head: 280,
     name: { y: 380, max: 128, width: 952 },
-    map: { rect: { x: 250, y: 630, w: 580, h: 470 }, cell: 8, insetSize: [120, 76] },
+    map: { rect: { x: 250, y: 630, w: 580, h: 470 }, cell: 11, insetSize: [120, 76] },
     list: { y: 1225, rows: 6, step: 52, width: 700 },
     emptyMap: { x: 140, y: 660, w: 800, h: 900 },
     foot: 1666,
