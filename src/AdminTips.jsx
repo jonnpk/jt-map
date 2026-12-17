@@ -3,13 +3,13 @@ import { MenuTag } from './JjBits.jsx'
 import { PlaceTag } from './PlaceBits.jsx'
 
 // /admin 의 "제보함": 방문자가 보낸 쪽지들 (Supabase jj_tips 표).
-//  짬뽕 모드 = 짬뽕 맛집 제보 (2026-12-16), 여행 모드 = "여기 가 보세요!" 장소 추천 (2026-12-17, 올리면 JONN's Pick)
+//  짬뽕 모드 = 짬뽕 맛집 제보 (2026-12-16), 여행 모드 = "여기 가보세요!" 장소 추천 (2026-12-17, 올리면 JONN's Pick)
 // 지역을 고르지 않았을 때 관리자 판 맨 위에 보인다. 새 제보가 있으면 빨간 "새 N" 배지.
 // 쪽지마다:
 //  - 네이버 지도 ↗: 그 가게 링크 열기
-//  - 먹어 봤어요 → 지도에 올리기: 그 지역을 고르고 짬뽕집 입력 칸을 제보 내용(링크·이름·메뉴)으로 채운다.
+//  - 먹어봤어요 → 지도에 올리기: 그 지역을 고르고 짬뽕집 입력 칸을 제보 내용(링크·이름·메뉴)으로 채운다.
 //    그릇 수만 골라 추가하면 그 쪽지는 제보함에서 지워진다 (AdminPanel.jsx·AdminJjamppong.jsx)
-//  - 먹어 볼 곳 / 새 제보로: 아직 못 가 봤지만 남겨 둘 쪽지 (배지 수에서 빠진다)
+//  - 먹어볼 곳 / 새 제보로: 아직 못 가봤지만 남겨 둘 쪽지 (배지 수에서 빠진다)
 //  - 지우기: 두 번 눌러야 지워진다
 // tips: null = 아직 불러오는 중, 'error' = 못 불러옴 (표를 아직 안 만들었을 때)
 export default function AdminTips({ kind = 'jj', tips, regions, busy, onUse, onToggleLater, onRemove }) {
@@ -49,7 +49,7 @@ export default function AdminTips({ kind = 'jj', tips, regions, busy, onUse, onT
                     {t.status === 'new' && <i className="admin-tip-dot" aria-label="새 제보" />}
                     {t.name}
                   </strong>
-                  <small>{t.status === 'later' ? (jj ? '먹어 볼 곳' : '가 볼 곳') : ago(t.created_at)}</small>
+                  <small>{t.status === 'later' ? (jj ? '먹어볼 곳' : '가볼 곳') : ago(t.created_at)}</small>
                 </div>
                 <div className="admin-tip-meta">
                   {jj && t.menu && <MenuTag menu={t.menu} />}
@@ -63,10 +63,10 @@ export default function AdminTips({ kind = 'jj', tips, regions, busy, onUse, onT
                     네이버 지도 ↗
                   </a>
                   <button type="button" className="go" disabled={busy} onClick={() => onUse(t)}>
-                    {jj ? '먹어 봤어요 → 지도에 올리기' : "가 봤어요 → JONN's Pick에 올리기"}
+                    {jj ? '먹어봤어요 → 지도에 올리기' : "가봤어요 → JONN's Pick에 올리기"}
                   </button>
                   <button type="button" disabled={busy} onClick={() => onToggleLater(t)}>
-                    {t.status === 'new' ? (jj ? '먹어 볼 곳' : '가 볼 곳') : jj ? '새 제보로' : '새 추천으로'}
+                    {t.status === 'new' ? (jj ? '먹어볼 곳' : '가볼 곳') : jj ? '새 제보로' : '새 추천으로'}
                   </button>
                   <button
                     type="button"

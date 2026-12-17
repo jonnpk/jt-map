@@ -19,7 +19,7 @@ import { TipSheetLine } from './TipDialog.jsx'
 // shops: 짬뽕 모드(시안)일 때 이 지역 짬뽕집들. 있으면 장소 대신 짬뽕 기록을 보여준다.
 // overPopup: 휴대폰 서울 팝업(src/SeoulPopup.jsx)이 떠 있을 때 팝업 아래 끝 위치(px).
 //            시트를 팝업 위에 겹쳐 올리되, 팝업 지도를 가리지 않게 그 아래까지만 올라온다.
-// onTip: 공개 화면 맨 아래 "○○에 다른 짬뽕 맛집 아세요? [제보하기]"(짬뽕) / "○○에 가면 꼭 가 볼 곳 아세요? [추천하기]"(여행) 줄 (src/TipDialog.jsx)
+// onTip: 공개 화면 맨 아래 "○○에 다른 짬뽕 맛집 아세요? [제보하기]"(짬뽕) / "○○에 가면 꼭 가볼 곳 아세요? [추천하기]"(여행) 줄 (src/TipDialog.jsx)
 export default function RegionSheet({ region, stars, places, focusPlaceId, card = false, onClose, ref, shops, overPopup = 0, onTip }) {
   const jj = !!shops
   const sheetRef = useRef(null)

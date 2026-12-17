@@ -73,7 +73,7 @@ export default function Hud({ regionIds, starMap, search, share, onTip, rider = 
               </span>
               {share}
             </div>
-            {/* 칸 진행 바. 짬뽕 모드에서는 칸이 작은 도트 그릇 모양 (뜻은 같다: 전국 중 먹어 본 지역 비율) */}
+            {/* 칸 진행 바. 짬뽕 모드에서는 칸이 작은 도트 그릇 모양 (뜻은 같다: 전국 중 먹어본 지역 비율) */}
             <div className={jj ? 'hp hp-bowls' : 'hp'} aria-hidden="true">
               {cells.map((s, j) =>
                 jj ? <MiniBowl key={j} color={colorOf(s)} /> : <i key={j} style={{ background: colorOf(s) }} />,

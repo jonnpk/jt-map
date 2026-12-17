@@ -1,36 +1,36 @@
 import { cleanNaverUrl } from './places.js'
 
-// 방문자 제보 (2026-12-16 짬뽕 맛집 제보, 2026-12-17 여행 모드 "여기 가 보세요!" 장소 추천도 같은 틀):
-// 방문자 누구나 지도에 없는 곳을 JONN에게 알려 주는 기능. DB 한 표(jj_tips)에 kind 'jj' | 'travel' 로 구분한다.
+// 방문자 제보 (2026-12-16 짬뽕 맛집 제보, 2026-12-17 여행 모드 "여기 가보세요!" 장소 추천도 같은 틀):
+// 방문자 누구나 지도에 없는 곳을 JONN에게 알려주는 기능. DB 한 표(jj_tips)에 kind 'jj' | 'travel' 로 구분한다.
 // 비유: 가게 앞 건의함. 누구나 쪽지를 넣을 수 있지만 열어 보는 건 JONN(관리자)만.
-// 제보는 지도에 바로 오르지 않는다. JONN이 먹어 보고 관리자 화면 "제보함"에서 지도에 올린다.
+// 제보는 지도에 바로 오르지 않는다. JONN이 먹어보고 관리자 화면 "제보함"에서 지도에 올린다.
 // DB 표: Supabase jj_tips (supabase/jj-tips.sql). 화면: 제보 창 src/TipDialog.jsx, 관리자 제보함 src/AdminTips.jsx
 
 // 모드별 문구. 'jj' = 짬뽕 맛집 제보, 'travel' = 여행 장소 추천
 export const TIP_TEXT = {
   jj: {
     title: '짬뽕 맛집 제보',
-    hint: '지도에 없는 짬뽕 맛집을 알려 주세요',
+    hint: '지도에 없는 짬뽕 맛집을 알려주세요',
     nameLabel: '가게 이름',
     button: '맛집 제보',
     cardLine: '아는 짬뽕 맛집, 지도에 없나요?',
     sheetSeen: (r) => `${r}에 다른 짬뽕 맛집 아세요?`,
-    sheetNew: (r) => `${r} 짬뽕 맛집을 알려 주세요`,
+    sheetNew: (r) => `${r} 짬뽕 맛집을 알려주세요`,
     memoHolder: '예: 불맛이 진해요',
-    thanks: '직접 먹어 보고 맛있으면 지도에 올릴게요.',
-    foot: '보낸 제보는 JONN만 봐요. JONN이 직접 먹어 보고 지도에 올려요.',
+    thanks: '직접 먹어보고 맛있으면 지도에 올릴게요.',
+    foot: '보낸 제보는 JONN만 봐요. JONN이 직접 먹어보고 지도에 올려요.',
   },
   travel: {
-    title: '여기 가 보세요!',
-    hint: '이 지역에 가면 꼭 가 볼 곳을 JONN에게 추천해 주세요',
+    title: '여기 가보세요!',
+    hint: '이 지역에 가면 꼭 가볼 곳을 JONN에게 추천해주세요',
     nameLabel: '장소 이름',
     button: '장소 추천',
-    cardLine: '가 볼 만한 곳, 추천해 주세요',
-    sheetSeen: (r) => `${r}에 가면 꼭 가 볼 곳 아세요?`,
-    sheetNew: (r) => `${r}에 가면 가 볼 곳을 알려 주세요`,
+    cardLine: '가볼 만한 곳, 추천해주세요',
+    sheetSeen: (r) => `${r}에 가면 꼭 가볼 곳 아세요?`,
+    sheetNew: (r) => `${r}에 가면 가볼 곳을 알려주세요`,
     memoHolder: '예: 해 질 녘 바다가 최고예요',
-    thanks: '직접 가 보고 좋으면 JONN\'s Pick에 올릴게요.',
-    foot: '보낸 추천은 JONN만 봐요. JONN이 직접 가 보고 지도에 올려요.',
+    thanks: '직접 가보고 좋으면 JONN\'s Pick에 올릴게요.',
+    foot: '보낸 추천은 JONN만 봐요. JONN이 직접 가보고 지도에 올려요.',
   },
 }
 
