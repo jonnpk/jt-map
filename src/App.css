@@ -947,13 +947,14 @@ button.legend-col:focus-visible {
 }
 
 /* ───────── 슈퍼커브 탄 JONN (src/Rider.jsx) ─────────
-   범례 카드 위에 올라타서 달린다. 폭(width)만 정하면 점 크기는 저절로 맞춰진다.
-   장면은 가로 76칸이라, 폭 304px = 한 칸 4px. 화면이 낮으면 작게, 더 낮으면 숨긴다
-   (정보 카드와 범례 카드 사이 빈자리에 들어가야 하니까). */
+   PC(1,100px 이상): 범례 카드 바로 오른쪽 옆에 나란히 선다 → "통계 | 캐릭터" (2026-12-17 JONN 요청).
+   발밑 도로 점선이 범례 카드 아래 끝과 같은 줄에 오도록 아래를 맞춘다.
+   좁은 PC·태블릿은 지도가 카드 오른쪽 아래까지 내려와서 예전처럼 범례 카드 위에 올라탄다 (아래 @media).
+   폭(width)만 정하면 점 크기는 저절로 맞춰진다. 장면은 가로 76칸이라, 폭 304px = 한 칸 4px. */
 .rider {
   position: absolute;
-  left: 0;
-  bottom: calc(100% + 14px);
+  left: calc(100% + 16px);
+  bottom: 0;
   width: 304px;
   /* 누를 수 있는 버튼 (이스터에그). 버튼 기본 모양은 없앤다 */
   display: block;
@@ -1040,15 +1041,10 @@ button.legend-col:focus-visible {
   }
 }
 
+/* 낮은 PC 화면은 지도도 작아지니까 JONN도 한 칸 3px로 */
 @media (min-width: 1100px) and (max-height: 760px) {
   .rider {
     width: 228px;
-  }
-}
-
-@media (min-width: 1100px) and (max-height: 680px) {
-  .rider {
-    display: none;
   }
 }
 
@@ -1725,8 +1721,9 @@ button.legend-col:focus-visible {
     top: 24px;
   }
 
-  /* 슈퍼커브 JONN: 한 칸 3px */
+  /* 슈퍼커브 JONN: 범례 카드 위에 올라탄다, 한 칸 3px */
   .rider {
+    left: 0;
     width: 228px;
     bottom: calc(100% + 10px);
   }
