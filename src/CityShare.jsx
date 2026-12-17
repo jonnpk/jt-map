@@ -13,7 +13,7 @@ import { bowlText } from './jjamppong.js'
 //     카톡에 붙이면 미리보기 카드에 도시 이름과 별점이 나온다 (api/city.js).
 //  2) 도시 카드 그림: 피드 4:5 · 스토리 9:16 (src/shareImage.js 의 drawCity)
 // 짬뽕 모드에서 누르면 짬뽕 링크(?mode=jj&city=…)와 짬뽕 기록 그림.
-export default function CityShare({ region, stars, places, shops, jj }) {
+export default function CityShare({ region, stars, starMap, places, shops, jj }) {
   const [open, setOpen] = useState(false)
   const buttonRef = useRef(null)
   function close() {
@@ -36,14 +36,14 @@ export default function CityShare({ region, stars, places, shops, jj }) {
       </button>
       {open &&
         createPortal(
-          <CityShareDialog region={region} stars={stars} places={places} shops={shops} jj={jj} onClose={close} />,
+          <CityShareDialog region={region} stars={stars} starMap={starMap} places={places} shops={shops} jj={jj} onClose={close} />,
           buttonRef.current?.closest('.app') ?? document.body,
         )}
     </>
   )
 }
 
-function CityShareDialog({ region, stars, places, shops, jj, onClose }) {
+function CityShareDialog({ region, stars, starMap, places, shops, jj, onClose }) {
   const touch = window.matchMedia('(hover: none)').matches
   const url = cityUrl(window.location.origin, region, jj ? 'jj' : 'travel')
   const [message, setMessage] = useState('')
@@ -92,7 +92,7 @@ function CityShareDialog({ region, stars, places, shops, jj, onClose }) {
         {message}
       </p>
       <strong className="city-share-sub">그림으로 {touch ? '공유' : '저장'}</strong>
-      <SharePanel starMap={null} mode={jj ? 'jj' : 'travel'} city={city} title="" className="share-panel-public" />
+      <SharePanel starMap={starMap ?? null} mode={jj ? 'jj' : 'travel'} city={city} title="" className="share-panel-public" />
     </ShareShell>
   )
 }

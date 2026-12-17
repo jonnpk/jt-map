@@ -368,6 +368,7 @@ export default function App({ admin = false }) {
         <RegionSheet
           region={picked}
           stars={starsOf(starMap, picked.id)}
+          starMap={starMap}
           places={placesOf(picked.id)}
           focusPlaceId={pickedPlace}
           card={!touch}

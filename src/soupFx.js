@@ -103,26 +103,15 @@ function steamSpots(grid, hotIndexes) {
     .filter(Boolean)
 }
 
-// 효과 시작. 멈추는 함수를 돌려준다.
-// - hot: 김이 날 지역 번호들
-// - pour: { snapshot: 바꾸기 전 지도 그림(캔버스), dir: 'up'(붓기) | 'down'(빠지기) } — 없으면 붓기 생략
-// - soup: false면 바다 물결·건더기·김 없이 붓기만 (여행 모드로 돌아갈 때)
-// - still: 움직임 줄이기 설정이면 멈춘 한 장면만 그린다 (붓기 생략)
-// - avoid: 건더기가 피할 화면 상자들 (떠 있는 카드·범례·캐릭터)
-export function startSoupFx(canvas, grid, { hot = [], pour = null, soup = true, still = false, avoid = [], onPoured } = {}) {
-  const dpr = window.devicePixelRatio || 1
-  canvas.width = Math.round(grid.w * dpr)
-  canvas.height = Math.round(grid.h * dpr)
-  canvas.style.width = `${grid.w}px`
-  canvas.style.height = `${grid.h}px`
-  const ctx = canvas.getContext('2d')
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-  const { cell, cols, rows, owner } = grid
+// 국물 바다 한 장면 그리기 도구: 장면 번호 f를 주면 물결·건더기·김을 그 순간 모습으로 그린다.
+// 화면 효과(startSoupFx)와 공유 그림·영상(src/shareImage.js)이 같이 쓴다.
+// - hot: 김이 날 지역 번호들 / avoid: 건더기가 피할 화면 상자들
+export function soupPainter(grid, { hot = [], avoid = [] } = {}) {
+  const { cell, cols, owner } = grid
   const sea = []
-  if (soup) for (let k = 0; k < owner.length; k++) if (owner[k] < 0) sea.push(k)
-  const spots = soup ? pickToppingSpots(grid, grid.mobile ? TOPPING_COUNT.mobile : TOPPING_COUNT.pc, avoid) : []
-  const steams = soup ? steamSpots(grid, hot) : []
+  for (let k = 0; k < owner.length; k++) if (owner[k] < 0) sea.push(k)
+  const spots = pickToppingSpots(grid, grid.mobile ? TOPPING_COUNT.mobile : TOPPING_COUNT.pc, avoid)
+  const steams = steamSpots(grid, hot)
 
   const dot = (p, c, r, radius) => {
     const x = (c + 0.5) * cell
@@ -131,7 +120,7 @@ export function startSoupFx(canvas, grid, { hot = [], pour = null, soup = true, 
     p.arc(x, y, radius, 0, Math.PI * 2)
   }
 
-  function drawSoup(f) {
+  return function drawSoup(ctx, f) {
     // 1) 바다 물결: 비스듬한 띠 모양으로 밝은 점이 흘러간다
     const ripple = new Path2D()
     const oil = new Path2D()
@@ -179,6 +168,33 @@ export function startSoupFx(canvas, grid, { hot = [], pour = null, soup = true, 
         }
       }
     }
+  }
+}
+
+// 효과 시작. 멈추는 함수를 돌려준다.
+// - hot: 김이 날 지역 번호들
+// - pour: { snapshot: 바꾸기 전 지도 그림(캔버스), dir: 'up'(붓기) | 'down'(빠지기) } — 없으면 붓기 생략
+// - soup: false면 바다 물결·건더기·김 없이 붓기만 (여행 모드로 돌아갈 때)
+// - still: 움직임 줄이기 설정이면 멈춘 한 장면만 그린다 (붓기 생략)
+// - avoid: 건더기가 피할 화면 상자들 (떠 있는 카드·범례·캐릭터)
+export function startSoupFx(canvas, grid, { hot = [], pour = null, soup = true, still = false, avoid = [], onPoured } = {}) {
+  const dpr = window.devicePixelRatio || 1
+  canvas.width = Math.round(grid.w * dpr)
+  canvas.height = Math.round(grid.h * dpr)
+  canvas.style.width = `${grid.w}px`
+  canvas.style.height = `${grid.h}px`
+  const ctx = canvas.getContext('2d')
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+  const { cell, cols, rows } = grid
+  const paintSoup = soup ? soupPainter(grid, { hot, avoid }) : null
+  const drawSoup = (f) => paintSoup(ctx, f)
+
+  const dot = (p, c, r, radius) => {
+    const x = (c + 0.5) * cell
+    const y = (r + 0.5) * cell
+    p.moveTo(x + radius, y)
+    p.arc(x, y, radius, 0, Math.PI * 2)
   }
 
   // 4) 국물 붓기: level(0~1) = 국물 높이. 위쪽은 바꾸기 전 지도, 아래쪽은 새 지도.
