@@ -3014,6 +3014,11 @@ button.legend-col:focus-visible {
   font-size: 10px;
 }
 
+/* 서울 전체 장소 목록의 구 이름 (src/PlaceList.jsx showGu) */
+.place-gu {
+  flex: none;
+}
+
 .jj-detail .jj-gu {
   padding: 0 5px;
   border: 1px solid var(--star-empty);

@@ -25,6 +25,7 @@ export default function AdminPanel({
   onShopsChange,
   shopCount = 0, // 기록한 짬뽕집 전체 수 (짬뽕 모드 공유 이미지 글자)
   allShops, // 짬뽕집 전체 목록 (짬뽕 스토리 영상의 메뉴별 이름표)
+  allPlaces = [], // 장소 전체 목록 (여행 모드 서울 구 단추 옆 장소 수)
   ref,
 }) {
   const [session, setSession] = useState(undefined) // undefined = 아직 확인 중
@@ -180,17 +181,25 @@ export default function AdminPanel({
         <>
           <strong className="admin-region">{selected.label}</strong>
           {jj && selected.id === SEOUL_ID ? (
-            <SeoulGuPicker shops={shops} onSelect={onSelect} />
+            <SeoulGuPicker items={shops} onSelect={onSelect} />
           ) : jj ? (
             <AdminJjamppong region={selected} shops={shops} onChange={onShopsChange} draft={tipDraft} onDraftUsed={tipUsed} />
           ) : (
             <>
-          <div className="admin-stars">
-            <StarPicker value={current} disabled={busy} onPick={save} />
-            <button className="admin-none" disabled={busy || !current} aria-pressed={!current} onClick={() => save(0)}>
-              안 가봄
-            </button>
-          </div>
+          {/* 여행 모드 서울 구: 별점은 서울 하나라서(2026-12-18 JONN) 구는 장소만 적는다 */}
+          {selected.gu ? (
+            <span className="admin-hint">구는 별점 없이 장소만 기록해요 (별점은 서울에서)</span>
+          ) : (
+            <div className="admin-stars">
+              <StarPicker value={current} disabled={busy} onPick={save} />
+              <button className="admin-none" disabled={busy || !current} aria-pressed={!current} onClick={() => save(0)}>
+                안 가봄
+              </button>
+            </div>
+          )}
+          {selected.id === SEOUL_ID && (
+            <SeoulGuPicker items={allPlaces} onSelect={onSelect} hint="장소는 구를 골라서 기록해요" />
+          )}
           <AdminPlaces region={selected} places={places} onChange={onPlacesChange} draft={tipDraft} onDraftUsed={tipUsed} />
             </>
           )}
@@ -220,14 +229,14 @@ export default function AdminPanel({
   )
 }
 
-// 짬뽕 모드에서 "서울"을 고르면: 서울 짬뽕집은 구마다 기록하니까 구를 먼저 고른다 (src/seoulGu.js).
-// 지도 오른쪽(또는 서해 쪽) 서울 상자에서 구를 바로 눌러도 된다. 단추 옆 숫자 = 그 구에 기록한 짬뽕집 수.
-function SeoulGuPicker({ shops, onSelect }) {
+// "서울"을 고르면: 서울 짬뽕집(짬뽕 모드)·장소(여행 모드)는 구마다 기록하니까 구를 고른다 (src/seoulGu.js).
+// 지도 옆 서울 상자에서 구를 바로 눌러도 된다. 단추 옆 숫자 = 그 구에 기록한 짬뽕집(장소) 수.
+function SeoulGuPicker({ items, onSelect, hint = '서울은 구를 골라서 기록해요' }) {
   const count = new Map()
-  for (const s of shops) count.set(s.region_id, (count.get(s.region_id) ?? 0) + 1)
+  for (const s of items) count.set(s.region_id, (count.get(s.region_id) ?? 0) + 1)
   return (
     <div className="admin-gu">
-      <span className="admin-hint">서울은 구를 골라서 기록해요</span>
+      <span className="admin-hint">{hint}</span>
       <div className="admin-gu-grid">
         {GU_REGIONS.map((g) => (
           <button key={g.id} type="button" onClick={() => onSelect(g)}>

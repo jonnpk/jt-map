@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
-import { MOBILE_INSET_TOP, MOBILE_MAX, buildGrid, drawBase, drawBorders, drawOverlay, makeLayout, paintRegions, regionAt } from './dotGrid.js'
+import { GU_LINE_TRAVEL, MOBILE_INSET_TOP, MOBILE_MAX, buildGrid, drawBase, drawBorders, drawOverlay, makeLayout, paintRegions, regionAt } from './dotGrid.js'
 import { makeRegions, rewind } from './regions.js'
 import { colorOf, glows, starsOf, starText } from './visitStatus.js'
 import Stars from './Stars.jsx'
@@ -8,7 +8,7 @@ import PlaceList from './PlaceList.jsx'
 import { ShopList } from './JjBits.jsx'
 import { bowlName } from './jjamppong.js'
 import { POUR_MS, STEAM_FROM, startSoupFx } from './soupFx.js'
-import { GU_REGIONS, SEOUL_ID, isSeoulGu, loadSeoulGu } from './seoulGu.js'
+import { GU_COLORS, GU_REGIONS, SEOUL_ID, isSeoulGu, loadSeoulGu } from './seoulGu.js'
 import { SEOUL_BOX_SUB } from './texts.js'
 
 const TOOLTIP_MAX_PLACES = 5 // 툴팁에는 이만큼만 보여주고 나머지는 "외 N곳"
@@ -149,6 +149,9 @@ export default function KoreaMap({
   // 휴대폰은 서울 상자 없이, 서울을 누르면 뜨는 서울 팝업(src/SeoulPopup.jsx)에서 구를 고른다.
   const phone = !!size && size.w < MOBILE_MAX
   const withGu = guFeatures && !phone
+  // 여행 모드 서울 상자: 별점 색 대신 구마다 다른 색 + 밝은 구 경계선 (2026-12-18 JONN, src/seoulGu.js)
+  const travel = mode !== 'jj'
+  const guColors = travel ? GU_COLORS : null
   const mapFeatures = useMemo(
     () => (features && withGu ? [...features, ...guFeatures] : features),
     [features, guFeatures, withGu],
@@ -244,14 +247,14 @@ export default function KoreaMap({
     const startIntro = intro && dataReady && !introRef.current.started
     if (startIntro) introRef.current.started = true
     const order = startIntro && !reducedMotion() ? introOrder(grid, regions, starMap) : []
-    drawBase(baseRef.current, grid, mapFeatures, starMap, { focus: focusStars, dark: order.length > 0 })
+    drawBase(baseRef.current, grid, mapFeatures, starMap, { focus: focusStars, dark: order.length > 0, colors: guColors })
     preview()
     const delay = introRef.current.delay
     introRef.current.delay = INTRO_DELAY
     if (order.length) introRef.current.stop = runIntro(order, delay)
     else if (startIntro) onIntro?.(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [grid, mapFeatures, starMap, focusStars, dataReady])
+  }, [grid, mapFeatures, starMap, focusStars, dataReady, guColors])
 
   // 화면을 떠날 때 애니메이션도 멈춘다
   useEffect(() => () => introRef.current.stop?.(), [])
@@ -308,7 +311,7 @@ export default function KoreaMap({
     const finish = (redraw) => {
       cancelAnimationFrame(raf)
       introRef.current.stop = null
-      if (redraw === false) drawBase(base, g, mapFeatures, starMap, { focus: focusStars })
+      if (redraw === false) drawBase(base, g, mapFeatures, starMap, { focus: focusStars, colors: guColors })
       onIntro?.(null)
     }
     raf = requestAnimationFrame(tick)
@@ -316,9 +319,10 @@ export default function KoreaMap({
   }
 
   // 4-2) 시·도 경계선: 점 위 투명 필름 한 장에 옅게 (격자가 바뀔 때만 다시 긋는다)
+  //      여행 모드 서울 상자 구 경계는 밝고 굵게 (구마다 색이 달라서 경계가 잘 보이게)
   useLayoutEffect(() => {
-    if (grid) drawBorders(linesRef.current, grid)
-  }, [grid])
+    if (grid) drawBorders(linesRef.current, grid, travel ? GU_LINE_TRAVEL : null)
+  }, [grid, travel])
 
   // 5) 고리 덧그리기 — 마우스/선택이 바뀔 때마다 (가벼움)
   useLayoutEffect(() => {
@@ -455,6 +459,7 @@ export default function KoreaMap({
   const hoveredPlaces = hovered && !shopsByRegion ? (placesByRegion?.get(hovered.id) ?? []) : []
   const hoveredShops = hovered && shopsByRegion ? (shopsByRegion.get(hovered.id) ?? []) : []
   const hoveredStars = hovered ? starsOf(starMap, hovered.id) : 0
+  const noStatus = hovered && travel && hovered.gu // 여행 모드 서울 구는 별점이 없다 (별점은 서울 하나)
 
   // 툴팁이 화면 밖으로 나가면 커서의 왼쪽/위쪽으로 뒤집는다.
   let tipStyle
@@ -533,7 +538,7 @@ export default function KoreaMap({
           <div className="tooltip-head">
             <b>{hovered.label}</b>
             {hovered.sidoShort && <span className="tooltip-sub"> · {hovered.sidoShort}</span>}
-            {hoveredStars ? (
+            {noStatus ? null : hoveredStars ? (
               <span className="tooltip-stars">
                 <Stars value={hoveredStars} size={11} />
                 {/* 짬뽕은 그릇 그림만 (빈 그릇 칸이 있어서 숫자가 없어도 3개 중 몇 개인지 보인다) */}
@@ -551,7 +556,7 @@ export default function KoreaMap({
           )}
           {hoveredPlaces.length > 0 && (
             <>
-              <PlaceList places={hoveredPlaces} max={TOOLTIP_MAX_PLACES} />
+              <PlaceList places={hoveredPlaces} max={TOOLTIP_MAX_PLACES} showGu={hovered.id === SEOUL_ID} />
               {hoveredPlaces.some((p) => p.naver_url) && (
                 <p className="tooltip-hint">클릭하면 네이버 지도 링크</p>
               )}

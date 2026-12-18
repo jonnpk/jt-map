@@ -14,7 +14,7 @@ import { makeStarMap, setPalette, starsOf } from './visitStatus.js'
 import { JJ_PALETTE, bestScoreMap, groupShops, meanderUrl } from './jjamppong.js'
 import { groupByRegion } from './places.js'
 import { findCity } from './cityLink.js'
-import { GU_REGIONS, SEOUL_ID, withSeoulGu } from './seoulGu.js'
+import { GU_REGIONS, SEOUL_ID, isSeoulGu } from './seoulGu.js'
 import { MOBILE_MAX } from './dotGrid.js'
 
 const NO_PLACES = []
@@ -104,9 +104,8 @@ export default function App({ admin = false }) {
   const popOpenRef = useRef(false) // 같은 값 (뒤로가기 처리에서 바로 읽으려고)
   const [popBottom, setPopBottom] = useState(0) // 서울 팝업 아래 끝 (px). 시트는 이 아래까지만 올라온다
   // 고를 수 있는 지역: 전국 시·군 + 서울 25개 구 (src/seoulGu.js). 숫자·범례는 전국 시·군만 센다.
-  // 여행 모드 구는 지도 서울 상자·팝업에서 누를 때만 쓴다 (별점·장소는 서울 하나라서 검색·관리자 목록엔 안 넣는다).
+  // 짬뽕 = 구마다 짬뽕집, 여행 = 구마다 장소(별점은 서울 하나, 2026-12-18 JONN)
   const pickable = useMemo(() => (regions ? [...regions, ...GU_REGIONS] : regions), [regions])
-  const searchable = jj ? pickable : regions
   setPalette(jj ? JJ_PAL : null)
   // 첫 화면 등장 애니메이션 동안 지금까지 불이 켜진 지역들 (null = 다 켜짐).
   // 공개 화면은 처음에 "아직 하나도 안 켜짐"으로 시작해서, 숫자가 0부터 올라가게 한다.
@@ -151,10 +150,8 @@ export default function App({ admin = false }) {
 
   // 지역 고르기 (지도·검색). 랜덤 Pick으로 고른 장소 강조는 지운다.
   // 휴대폰에서 서울(또는 서울 구)을 고르면 시트 대신 서울 팝업을 연다.
-  // 관리자 화면 여행 모드: 서울 상자에서 구를 눌러도 서울 하나를 고친다 (여행 별점은 서울 하나).
   function pick(region) {
     if (popMode && isSeoulFamily(region)) return openSeoulPopup(region)
-    if (admin && !jj && region?.gu) region = regions?.find((r) => r.id === SEOUL_ID) ?? null
     setPicked(region)
     setPickedPlace(null)
   }
@@ -231,8 +228,6 @@ export default function App({ admin = false }) {
   function changeMode(next) {
     if (popOpenRef.current) closeSeoulPopup()
     setMode(next)
-    // 관리자 화면에서 서울 구를 고치던 중에 여행 모드로 돌아가면 서울 하나로 (여행 별점은 서울 하나)
-    if (admin && next !== 'jj' && picked?.gu) setPicked(regions?.find((r) => r.id === SEOUL_ID) ?? null)
     setFocusStars(0)
     setPickedPlace(null)
   }
@@ -262,20 +257,20 @@ export default function App({ admin = false }) {
     setVisits((list) => [...list.filter((v) => v.id !== id), ...(rating ? [{ id, rating }] : [])])
   }
 
-  // 여행 별점 표: 서울 별점을 25개 구에도 붙인다 (서울 상자·팝업의 구 색, src/seoulGu.js 의 withSeoulGu)
-  const visitMap = useMemo(() => withSeoulGu(makeStarMap(visits ?? [])), [visits])
+  const visitMap = useMemo(() => makeStarMap(visits ?? []), [visits])
   const shopMap = useMemo(() => bestScoreMap(shops), [shops])
   const shopsByRegion = useMemo(() => groupShops(shops), [shops])
   const starMap = jj ? shopMap : visitMap
   const placesByRegion = useMemo(() => groupByRegion(places), [places])
-  // 공개 화면에서 보는 장소: 서울 구를 누르면 서울 장소 (장소도 서울 하나로 기록한다)
+  // 공개 화면에서 보는 장소: 서울 = 서울 + 모든 구 장소 (짬뽕집처럼, 장소마다 구 이름이 붙는다).
+  // 관리자 화면은 그 지역에 직접 적은 장소만 (서울을 고르면 서울에 적은 것, 구를 고르면 그 구)
   const placesShown = useMemo(() => {
-    const seoul = placesByRegion.get(SEOUL_ID)
-    if (!seoul) return placesByRegion
+    const all = places.filter((p) => p.region_id === SEOUL_ID || isSeoulGu(p.region_id))
+    if (!all.length) return placesByRegion
     const map = new Map(placesByRegion)
-    for (const g of GU_REGIONS) if (!map.has(g.id)) map.set(g.id, seoul)
+    map.set(SEOUL_ID, [...all].sort((a, b) => a.created_at.localeCompare(b.created_at)))
     return map
-  }, [placesByRegion])
+  }, [places, placesByRegion])
   const placesOf = (id) => (admin ? placesByRegion : placesShown).get(id) ?? NO_PLACES
   const regionIds = useMemo(() => regions?.map((r) => r.id), [regions])
   const ready = visits && regions
@@ -340,7 +335,7 @@ export default function App({ admin = false }) {
           !admin &&
           ready && (
             <div className="search-row">
-              <RegionSearch regions={searchable} starMap={starMap} onPick={pick} />
+              <RegionSearch regions={pickable} starMap={starMap} onPick={pick} />
               {(jj ? shops.length > 0 : places.length > 0) && (
                 <RandomPick onPick={randomPick} mode={jj ? 'jj' : 'travel'} />
               )}
@@ -378,8 +373,7 @@ export default function App({ admin = false }) {
           shops={jj ? (shopsByRegion.get(picked.id) ?? []) : undefined}
           onClose={popOpen ? closeSheetInPopup : () => pick(null)}
           overPopup={popOpen ? popBottom : 0}
-          // 여행 모드 구 카드에서 추천하면 서울로 받는다 (여행 기록은 서울 하나)
-          onTip={admin ? undefined : (r) => setTipFor(!jj && r?.gu ? seoulRegion : r)}
+          onTip={admin ? undefined : setTipFor}
           ref={touch ? bottomRef : undefined}
         />
       )}
@@ -387,12 +381,13 @@ export default function App({ admin = false }) {
       {admin && visits && (
         <AdminPanel
           selected={picked}
-          regions={searchable}
+          regions={pickable}
           onSelect={pick}
           starMap={starMap}
           onSaved={updateVisit}
           places={picked ? placesOf(picked.id) : NO_PLACES}
           onPlacesChange={setPlaces}
+          allPlaces={places}
           jj={jj}
           shops={picked ? (shopsByRegion.get(picked.id) ?? NO_PLACES) : NO_PLACES}
           onShopsChange={setShops}

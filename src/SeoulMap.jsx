@@ -15,9 +15,12 @@ import { GU_REGIONS, loadSeoulGu } from './seoulGu.js'
 const MAX_H = 300 // 지도 높이 최대 (px). 서울 모양은 가로:세로 ≈ 1.25:1
 // 구 경계선: 팝업은 서울만 크게 보는 곳이라 전국 지도·PC 서울 상자(옅은 선)보다 밝고 굵게 (2026-12-16 JONN 요청)
 const GU_LINE = { color: 'rgba(236, 230, 232, 0.55)', width: 1.5 }
+// 여행 모드는 구마다 색이 달라서(2026-12-18 JONN: 경계가 더 뚜렷하게) 더 밝고 굵게
+const GU_LINE_TRAVEL = { color: 'rgba(236, 230, 232, 0.8)', width: 2 }
 const TAP_MOVE = 8 // 손가락이 이만큼(px) 넘게 움직였으면 누르기가 아니라 시트 쓸어내리기
 
-export default function SeoulMap({ starMap, pickedId, focusStars = 0, onPick }) {
+// colors: 구 id → 색 (여행 모드, src/seoulGu.js 의 GU_COLORS). 주면 별점 색 대신 이 색 + 밝은 경계선
+export default function SeoulMap({ starMap, pickedId, focusStars = 0, onPick, colors = null }) {
   const wrapRef = useRef(null)
   const baseRef = useRef(null)
   const linesRef = useRef(null)
@@ -66,9 +69,9 @@ export default function SeoulMap({ starMap, pickedId, focusStars = 0, onPick }) 
 
   useLayoutEffect(() => {
     if (!grid) return
-    drawBase(baseRef.current, grid, features, starMap, { focus: focusStars })
-    drawBorders(linesRef.current, grid, GU_LINE)
-  }, [grid, features, starMap, focusStars])
+    drawBase(baseRef.current, grid, features, starMap, { focus: focusStars, colors })
+    drawBorders(linesRef.current, grid, colors ? GU_LINE_TRAVEL : GU_LINE)
+  }, [grid, features, starMap, focusStars, colors])
 
   useLayoutEffect(() => {
     if (!grid) return
