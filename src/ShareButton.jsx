@@ -35,7 +35,7 @@ export function ShareIcon() {
   )
 }
 
-export default function ShareButton({ starMap, mode = 'travel', shops = 0, place = 'card' }) {
+export default function ShareButton({ starMap, mode = 'travel', shops = 0, shopList, place = 'card' }) {
   const [open, setOpen] = useState(false)
   const buttonRef = useRef(null)
   const jj = mode === 'jj'
@@ -60,21 +60,21 @@ export default function ShareButton({ starMap, mode = 'travel', shops = 0, place
       {/* 창은 정보 카드 밖(.app 바로 아래)에 붙인다. 카드 안에 두면 범례 카드·JONN이 창 위로 올라와 버린다 */}
       {open &&
         createPortal(
-          <ShareDialog starMap={starMap} mode={mode} shops={shops} jj={jj} onClose={close} />,
+          <ShareDialog starMap={starMap} mode={mode} shops={shops} shopList={shopList} jj={jj} onClose={close} />,
           buttonRef.current?.closest('.app') ?? document.body,
         )}
     </>
   )
 }
 
-function ShareDialog({ starMap, mode, shops, jj, onClose }) {
+function ShareDialog({ starMap, mode, shops, shopList, jj, onClose }) {
   const touch = window.matchMedia('(hover: none)').matches
   return (
     <ShareShell title={jj ? '짬뽕 지도 공유하기' : '여행 지도 공유하기'} onClose={onClose}>
       <p className="share-hint">
         {touch ? '그림을 누르면 인스타·카톡 등으로 바로 공유돼요' : '그림을 누르면 PNG 이미지로 저장돼요'}
       </p>
-      <SharePanel starMap={starMap} mode={mode} shops={shops} title="" className="share-panel-public" />
+      <SharePanel starMap={starMap} mode={mode} shops={shops} shopList={shopList} title="" className="share-panel-public" />
     </ShareShell>
   )
 }
