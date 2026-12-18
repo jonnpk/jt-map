@@ -29,9 +29,10 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // 첫 화면 등장 애니메이션 (가본 지역에 하나씩 불이 들어온다)
-const INTRO_DELAY = 300 // 지도가 보이고 이만큼 쉬었다가 시작 (밀리초)
+const INTRO_DELAY = 200 // 지도가 보이고 이만큼 쉬었다가 시작 (밀리초)
 const INTRO_FLASH = '#F4FFD6' // 막 켜진 순간 한 번 번쩍이는 색 (전구가 켜질 때처럼)
-const introDuration = (n) => Math.min(2200, 500 + n * 60) // 지역이 많아도 2.2초 안에 끝
+// 지역이 많아도 1.5초 안에 끝 (2026-12-18 JONN: 2.2초는 답답해서 조금 빠르게)
+const introDuration = (n) => Math.min(1500, 350 + n * 40)
 
 // 랜덤 Pick으로 날아갈 때
 const FLY_MS = 1500
@@ -290,8 +291,8 @@ export default function KoreaMap({
     const tick = (t) => {
       t0 ||= t
       const p = clamp((t - t0 - delay) / total, 0, 1)
-      // 처음엔 천천히, 갈수록 빠르게 켜진다 (차르르)
-      const n = Math.round(order.length * p ** 1.4)
+      // 처음엔 조금 천천히, 갈수록 빠르게 켜진다 (차르르)
+      const n = Math.round(order.length * p ** 1.25)
       const settle = flashing.map(colorFor)
       flashing = order.slice(shown, n)
       paintRegions(base, g, [...settle, ...flashing.map(({ index }) => ({ index, color: INTRO_FLASH }))])
