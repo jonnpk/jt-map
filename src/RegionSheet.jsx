@@ -54,7 +54,8 @@ export default function RegionSheet({ region, stars, starMap, places, focusPlace
           </button>
         </div>
       </div>
-      {stars ? (
+      {/* 여행 모드 서울 구는 별점이 없다 (별점은 서울 하나, 2026-12-18 JONN) */}
+      {!jj && region.gu ? null : stars ? (
         <p className="sheet-status">
           {jj && <span className="jj-best-word">최고</span>}
           <Stars value={stars} size={18} />
@@ -78,14 +79,14 @@ export default function RegionSheet({ region, stars, starMap, places, focusPlace
             {PLACES_TITLE} <b>{places.length}</b>
             <CategoryCounts places={places} />
           </h3>
-          <PlaceList places={places} links resetKey={region.id} focusId={focusPlaceId} />
+          <PlaceList places={places} links resetKey={region.id} focusId={focusPlaceId} showGu={region.id === SEOUL_ID} />
         </div>
       )}
       {onTip && (
         <TipSheetLine
           region={region}
           kind={jj ? 'jj' : 'travel'}
-          seen={jj ? shops.length > 0 : stars > 0}
+          seen={jj ? shops.length > 0 : region.gu ? places?.length > 0 : stars > 0}
           onTip={onTip}
         />
       )}

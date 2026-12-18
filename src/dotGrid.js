@@ -437,9 +437,11 @@ function fit(canvas, w, h) {
 // 바탕 그림: 바다 점 + 지역 점. 방문 기록이 바뀔 때만 다시 그린다.
 // - focus: 범례에서 고른 별점 (0 = 고르지 않음). 그 별점인 지역만 빛나고 나머지는 어둡게.
 // - dark: true면 가본 곳도 모두 '안 가봄' 색으로 (첫 화면 등장 애니메이션이 하나씩 켜기 전 상태)
-export function drawBase(canvas, grid, features, starMap, { focus = 0, dark = false } = {}) {
+// colors: 지역 id → 색. 별점 대신 이 색으로 칠한다 (여행 모드 서울 구, src/seoulGu.js 의 GU_COLORS).
+//         등장 애니메이션 전(dark)에는 다른 지역처럼 꺼 둔다.
+export function drawBase(canvas, grid, features, starMap, { focus = 0, dark = false, colors = null } = {}) {
   const { ctx, dpr } = fit(canvas, grid.w, grid.h)
-  paintDots(ctx, grid, features, starMap, 6 * dpr, dark ? () => 0 : undefined, focus)
+  paintDots(ctx, grid, features, starMap, 6 * dpr, dark ? () => 0 : undefined, focus, dark ? null : colors)
 }
 
 // 별점 거르기 중일 때 고르지 않은 지역 색: '안 가봄'보다도 한 단계 어둡게 (불 꺼진 전광판)
@@ -448,7 +450,8 @@ const DIM_COLOR = '#151814'
 // 점 찍기 (화면 지도와 공유 이미지가 함께 쓴다).
 // glowBlur: 5점 점의 빛번짐 크기. starsFor를 주면 방문 기록 대신 그 규칙으로 별점(색)을 고른다.
 // focus: 이 별점인 지역만 빛번짐을 주고, 나머지 지역은 어둡게 (0이면 평소대로)
-export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor, focus = 0) {
+// colors: 지역 id → 색 (별점 대신 이 색, 빛번짐 없음. 별점 거르기 중엔 어둡게)
+export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor, focus = 0, colors = null) {
   const { cell, cols, rows, owner, inset } = grid
   ctx.fillStyle = BOARD.bg
   ctx.fillRect(0, 0, grid.w, grid.h)
@@ -456,10 +459,13 @@ export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor, focu
   // 같은 색끼리 모아서 한 번에 칠한다 (점이 수만 개라 이렇게 해야 빠르다).
   // 별점(0 = 안 가봄, 0.5 ~ 5)마다 붓 하나씩 + 거르기 중 어둡게 칠할 붓(dim)
   const keys = features.map((f) => {
+    const own = colors?.[f.properties.id]
+    if (own) return focus ? 'dim' : own
     const s = starsFor ? starsFor(f) : starsOf(starMap, f.properties.id)
     return focus && s !== focus ? 'dim' : s
   })
-  const steps = ['dim', 0, ...levels()]
+  const own = colors ? [...new Set(keys.filter((k) => typeof k === 'string' && k !== 'dim'))] : []
+  const steps = ['dim', 0, ...levels(), ...own]
   const batches = { sea: new Path2D(), ...Object.fromEntries(steps.map((s) => [s, new Path2D()])) }
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -475,7 +481,7 @@ export function paintDots(ctx, grid, features, starMap, glowBlur, starsFor, focu
   ctx.fillStyle = BOARD.sea
   ctx.fill(batches.sea)
   for (const stars of steps) {
-    const color = stars === 'dim' ? DIM_COLOR : colorOf(stars)
+    const color = stars === 'dim' ? DIM_COLOR : typeof stars === 'string' ? stars : colorOf(stars)
     ctx.fillStyle = color
     if (glows(stars) || (focus && stars === focus)) {
       // 네온사인처럼 살짝 빛이 번지게
@@ -554,6 +560,8 @@ export function paintRegions(canvas, grid, list) {
 // 광주만 따로 둘러싼다. 짬뽕 모드 서울 상자 안에서는 상자가 넉넉할 때만 구마다 따로 (구 경계선, 2026-12-16).
 const BORDER_COLOR = 'rgba(170, 186, 164, 0.4)' // 회색빛 연두, 반투명: 라임 점보다 눈에 먼저 띄지 않게
 const GU_BORDER_COLOR = 'rgba(170, 186, 164, 0.2)' // 서울 구 경계: 도 경계의 절반 밝기
+// 여행 모드 서울 구 경계 (2026-12-18 JONN: 구 경계가 더 뚜렷하게): 구마다 색이 달라서 밝은 회백색 선
+export const GU_LINE_TRAVEL = { color: 'rgba(236, 230, 232, 0.6)', width: 1.5 }
 const GU_LINE_DOTS = 24 // 서울 상자 폭이 점 몇 개 이상일 때 구 경계를 긋나 (휴대폰 약 19~21개 → 안 그음, PC·태블릿 24~44개 → 그음)
 function sidoKey(f, guLines) {
   const { gu, name, sido } = f.properties

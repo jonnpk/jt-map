@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import SeoulMap from './SeoulMap.jsx'
-import { isSeoulGu } from './seoulGu.js'
+import { GU_COLORS, isSeoulGu } from './seoulGu.js'
 import { SEOUL_BOX_SUB } from './texts.js'
 
 // 서울 팝업 (휴대폰. 짬뽕 모드 2026-12-16, 여행 모드도 2026-12-18 JONN 요청)
@@ -8,7 +8,7 @@ import { SEOUL_BOX_SUB } from './texts.js'
 // 비유: 전국 지도 위에 서울만 비추는 돋보기를 하나 더 올려놓은 것.
 //  - 처음엔 지도만 + "구를 눌러보세요"
 //  - 팝업 지도에서 구를 누르면 팝업은 그대로 두고, 아래에서 그 구 시트가 올라온다
-//    (짬뽕 = 그 구 짬뽕집, 여행 = 서울 별점·장소. 여행은 25개 구가 모두 서울 별점 색)
+//    (짬뽕 = 그 구 짬뽕집, 여행 = 그 구 장소. 여행은 별점 대신 구마다 다른 색, 2026-12-18 JONN)
 //    (시트는 팝업 아래 남은 자리까지만 올라와서 팝업 지도를 가리지 않는다: onBottom으로 팝업 아래 끝을 알려 준다)
 //  - 닫기: 휴대폰 뒤로가기(시트가 있으면 시트 먼저), 팝업 바깥(어두운 곳) 누르기, 팝업 안 ✕ 버튼
 //    (뒤로가기 처리는 App.jsx 의 useSeoulPopup)
@@ -51,7 +51,13 @@ export default function SeoulPopup({ starMap, focusStars, pickedId, mode = 'jj',
             ✕
           </button>
         </div>
-        <SeoulMap starMap={starMap} focusStars={focusStars} pickedId={pickedId} onPick={onPick} />
+        <SeoulMap
+          starMap={starMap}
+          focusStars={focusStars}
+          pickedId={pickedId}
+          onPick={onPick}
+          colors={mode === 'jj' ? null : GU_COLORS}
+        />
         <p className={pickedId ? 'seoul-pop-hint is-quiet' : 'seoul-pop-hint'}>
           {pickedId ? '다른 구를 눌러 바꿔보세요' : '구를 눌러보세요'}
         </p>

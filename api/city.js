@@ -61,11 +61,13 @@ export async function cityPreview(region, jj) {
       description: shops.length ? `짬뽕집 ${shops.length}곳: ${names(shops)} | ${JJ_SUBTITLE}` : JJ_SUBTITLE,
     }
   }
-  // 여행 기록은 서울 하나라서, 서울 구 링크(?city=마포구)는 서울 별점·장소를 쓴다 (src/seoulGu.js)
-  const dataId = isSeoulGu(region.id) ? SEOUL_ID : id
+  // 별점은 서울 하나, 장소는 구마다 (2026-12-18 JONN, src/seoulGu.js):
+  //  서울 = 서울 별점 + 서울·모든 구 장소(11로 시작하는 번호) / 구 = 별점 없이 그 구 장소
+  const gu = isSeoulGu(region.id)
+  const placeWhere = region.id === SEOUL_ID ? 'like.11*' : `eq.${id}`
   const [visits, places] = await Promise.all([
-    rest('visits', `select=rating&region_id=eq.${dataId}`),
-    rest('places', `select=name&region_id=eq.${dataId}&order=created_at`),
+    gu ? [] : rest('visits', `select=rating&region_id=eq.${id}`),
+    rest('places', `select=name&region_id=${placeWhere}&order=created_at`),
   ])
   const rating = Number(visits[0]?.rating) || 0
   return {

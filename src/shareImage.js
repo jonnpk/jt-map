@@ -1,4 +1,4 @@
-import { buildGrid, buildMiniGrid, paintDots, strokeBorders } from './dotGrid.js'
+import { GU_LINE_TRAVEL, buildGrid, buildMiniGrid, paintDots, strokeBorders } from './dotGrid.js'
 import { makeRegions, rewind } from './regions.js'
 import {
   BOARD,
@@ -16,7 +16,7 @@ import {
 } from './visitStatus.js'
 import { JJ_SUBTITLE, PLACES_TITLE, SEOUL_BOX_SUB, TRAVEL_SUBTITLE, VISIT_RATE_LABEL } from './texts.js'
 import { BOWL_MAX, JJ_PALETTE, MEANDER, MENUS, MINI_BOWL, MENU_COLORS, bowlName, menuLabel, normalizeBowls } from './jjamppong.js'
-import { SEOUL_ID, isSeoulGu, loadSeoulGu } from './seoulGu.js'
+import { GU_COLORS, SEOUL_ID, isSeoulGu, loadSeoulGu } from './seoulGu.js'
 import { SCENE_H, SCENE_W, drawRiderFrame } from './Rider.jsx'
 import { STAR_PIXELS } from './Stars.jsx'
 import { CATEGORY_COLORS, categoryLabel, countByCategory } from './places.js'
@@ -341,9 +341,12 @@ function statsScene(format, starMap, features, { jj = false, shops = 0, gu = [],
 // 점 지도 (starsFor를 주면 그 규칙으로 색을 고른다: 영상에서 불 꺼진 지도를 그릴 때)
 function paintMap(ctx, S, { starsFor, soupFrame = 0 } = {}) {
   const { grid, all, starMap } = S
-  paintDots(ctx, grid, all, starMap, grid.cell * 1.3, starsFor)
+  // 여행 모드 서울 상자: 구마다 다른 색 + 밝은 구 경계 (화면과 같게. 영상의 불 꺼진 지도(starsFor)에선 끈다)
+  const travelGu = !S.jj
+  paintDots(ctx, grid, all, starMap, grid.cell * 1.3, starsFor, 0, travelGu && !starsFor ? GU_COLORS : null)
   if (S.jj && soupFrame !== null) soupFor(grid, all, starMap, [S.card, S.legend, S.rider])(ctx, soupFrame)
-  strokeBorders(ctx, grid, Math.max(1, Math.round(grid.cell / 7)))
+  const line = Math.max(1, Math.round(grid.cell / 7))
+  strokeBorders(ctx, grid, line, travelGu ? { color: GU_LINE_TRAVEL.color, width: line * 1.5 } : null)
   insetLabels(ctx, grid, 18)
   if (grid.seoul) {
     // 서울 상자 이름표 (화면과 같게: "서울  구별 최고 그릇" / 여행 "서울  25개 구")
@@ -852,13 +855,13 @@ function zoomedMap(features, win, index, starMap, lit, litStars, cellTarget, jj)
 }
 
 // 창 하나 그리기 (점·국물·경계선·고리). starsFor: 이 도시는 litStars, 나머지는 기록대로
-function paintWindow(grid, features, index, starMap, lit, litStars, jj, guStyle = null) {
+function paintWindow(grid, features, index, starMap, lit, litStars, jj, guStyle = null, colors = null) {
   const pic = document.createElement('canvas')
   pic.width = grid.w
   pic.height = grid.h
   const ctx = pic.getContext('2d')
   const starsFor = (f) => (lit.has(f.properties.id) ? litStars(f) : starsOf(starMap, f.properties.id))
-  paintDots(ctx, grid, features, starMap, grid.cell * 1.3, starsFor)
+  paintDots(ctx, grid, features, starMap, grid.cell * 1.3, starsFor, 0, colors)
   if (jj) soupFor(grid, features, new Map(features.map((f) => [f.properties.id, starsFor(f)])), [])(ctx, 0)
   strokeBorders(ctx, grid, Math.max(1, Math.round(grid.cell / 9)), guStyle)
   if (index >= 0) rings(ctx, grid, index, Math.max(2, grid.cell / 9))
@@ -947,7 +950,9 @@ function drawCity(format, features, city, { jj, starMap, gu }) {
     const grid = buildMiniGrid(gu, w, win.h, rect, Math.round(L.cell * 0.9))
     const gi = gu.findIndex((f) => f.properties.id === region.id)
     const litSet = new Set(gi >= 0 ? [region.id] : [])
-    pic = paintWindow(grid, gu, gi, starMap, litSet, () => lit, jj, { color: 'rgba(236, 230, 232, 0.45)', width: 2 })
+    // 여행 모드: 구마다 다른 색 + 더 밝은 구 경계 (2026-12-18 JONN)
+    const guLine = jj ? { color: 'rgba(236, 230, 232, 0.45)', width: 2 } : { color: GU_LINE_TRAVEL.color, width: 3 }
+    pic = paintWindow(grid, gu, gi, starMap, litSet, () => lit, jj, guLine, jj ? null : GU_COLORS)
   } else {
     const mapId = isSeoulGu(region.id) ? SEOUL_ID : region.id
     const index = features.findIndex((f) => f.properties.id === mapId)

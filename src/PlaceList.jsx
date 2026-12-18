@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { PlaceName, PlaceTag, usePages } from './PlaceBits.jsx'
+import { SEOUL_GU } from './seoulGu.js'
 
 // 한 지역의 장소 목록. 모바일 시트, PC 카드, PC 툴팁이 함께 쓴다.
 // - links = true  : 이름을 누르면 네이버 지도가 새 탭으로 열린다 (시트·카드). 5개씩 쪽을 나눈다.
@@ -7,7 +8,8 @@ import { PlaceName, PlaceTag, usePages } from './PlaceBits.jsx'
 // - max : 이 개수까지만 보여주고 나머지는 "외 N곳"으로 줄인다 (툴팁)
 // - resetKey : 바뀌면 첫 쪽으로 (지역 id)
 // - focusId : 랜덤 Pick으로 고른 장소. 그 장소가 있는 쪽을 펴고, 이름 앞에 라임 ▶ 표시
-export default function PlaceList({ places, links = false, max = Infinity, resetKey, focusId }) {
+// - showGu : 서울 전체 목록이면 구에 적은 장소마다 구 이름을 붙인다 (src/seoulGu.js)
+export default function PlaceList({ places, links = false, max = Infinity, resetKey, focusId, showGu = false }) {
   const { shown: paged, pager, goTo, listProps, page, slideClass } = usePages(places ?? [], resetKey)
   useEffect(() => {
     const i = focusId ? (places ?? []).findIndex((p) => p.id === focusId) : -1
@@ -26,6 +28,7 @@ export default function PlaceList({ places, links = false, max = Infinity, reset
           <li key={p.id} className={p.id === focusId ? 'is-pick' : undefined}>
             <PlaceTag category={p.category} />
             <PlaceName place={p} link={links} />
+            {showGu && SEOUL_GU[p.region_id] && <span className="jj-gu place-gu">{SEOUL_GU[p.region_id]}</span>}
             {/* 방문자 추천으로 오른 장소: "🙌 @아이디 제보" (2026-12-17, 짬뽕집과 같은 보상) */}
             {links && p.tipped_by && (
               <span className="place-tipper">
