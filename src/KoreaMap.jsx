@@ -9,6 +9,7 @@ import { ShopList } from './JjBits.jsx'
 import { bowlName } from './jjamppong.js'
 import { POUR_MS, STEAM_FROM, startSoupFx } from './soupFx.js'
 import { GU_REGIONS, SEOUL_ID, isSeoulGu, loadSeoulGu } from './seoulGu.js'
+import { SEOUL_BOX_SUB } from './texts.js'
 
 const TOOLTIP_MAX_PLACES = 5 // 툴팁에는 이만큼만 보여주고 나머지는 "외 N곳"
 const MAX_ZOOM = 8 // 가장 크게 확대했을 때 배율 (전국 화면의 8배)
@@ -72,7 +73,7 @@ export default function KoreaMap({
   const baseRef = useRef(null)
   const overlayRef = useRef(null)
   const [features, setFeatures] = useState(null)
-  const [guFeatures, setGuFeatures] = useState(null) // 서울 25개 구 (짬뽕 모드 서울 상자, src/seoulGu.js)
+  const [guFeatures, setGuFeatures] = useState(null) // 서울 25개 구 (서울 상자, src/seoulGu.js)
   const [error, setError] = useState(null)
   const [size, setSize] = useState(null) // { w, h }
   const [hover, setHover] = useState(null) // { index, x, y }
@@ -114,8 +115,7 @@ export default function KoreaMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // 1-2) 서울 구 지도도 미리 불러 둔다 (24KB, 짬뽕 모드로 바꾸는 순간 국물 붓기가 끊기지 않게).
-  //      못 불러와도 서울 상자만 빠진다.
+  // 1-2) 서울 구 지도도 불러 둔다 (24KB). 못 불러와도 서울 상자만 빠진다.
   useEffect(() => {
     loadSeoulGu()
       .then((geo) => setGuFeatures(geo.features.map((f) => ({ ...rewind(f), properties: { ...f.properties, gu: true } }))))
@@ -145,10 +145,10 @@ export default function KoreaMap({
     }
   }, [])
 
-  // 지도에 그리는 조각들: 전국 시·군 (+ 짬뽕 모드면 서울 상자에 들어갈 서울 25개 구)
-  // 휴대폰은 서울 상자 없이, 서울을 누르면 나오는 시트 안 서울 카드(src/SeoulMap.jsx)에서 구를 고른다.
+  // 지도에 그리는 조각들: 전국 시·군 + 서울 상자에 들어갈 서울 25개 구 (여행·짬뽕 모드 모두, 2026-12-18)
+  // 휴대폰은 서울 상자 없이, 서울을 누르면 뜨는 서울 팝업(src/SeoulPopup.jsx)에서 구를 고른다.
   const phone = !!size && size.w < MOBILE_MAX
-  const withGu = mode === 'jj' && guFeatures && !phone
+  const withGu = guFeatures && !phone
   const mapFeatures = useMemo(
     () => (features && withGu ? [...features, ...guFeatures] : features),
     [features, guFeatures, withGu],
@@ -501,7 +501,7 @@ export default function KoreaMap({
               </span>
               {grid.seoul && (
                 <span className="inset-label seoul-label" style={{ left: grid.seoul.x + 6, top: grid.seoul.y + 4 }}>
-                  서울 <small>구별 최고 그릇</small>
+                  서울 <small>{SEOUL_BOX_SUB[mode]}</small>
                 </span>
               )}
             </>

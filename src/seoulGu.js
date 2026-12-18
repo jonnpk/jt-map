@@ -1,9 +1,10 @@
-// 짬뽕 모드 전용: 서울을 25개 구로 나눠 본다 (2026-12-16 JONN 요청 — 먹어본 짬뽕집이 거의 서울이라서).
-// 여행 모드는 CLAUDE.md 규칙대로 서울 = 한 지역 그대로다.
+// 서울을 25개 구로 나눠 본다 (짬뽕 모드 2026-12-16 JONN 요청 — 먹어본 짬뽕집이 거의 서울이라서.
+// 여행 모드도 2026-12-18 JONN 요청으로 같은 확대 상자·팝업을 쓴다).
 //
 // 비유: 전국 지도는 그대로 두고, 서울 위에 돋보기를 하나 더 얹은 것.
-//  - 전국 지도의 "서울" 점 = 서울 전체 짬뽕집 중 최고 점수
-//  - 오른쪽 "서울" 상자 = 구마다 그 구 짬뽕집 중 최고 점수
+//  - 짬뽕: 전국 지도의 "서울" 점 = 서울 전체 짬뽕집 중 최고 점수, 서울 상자 = 구마다 그 구 최고 점수
+//  - 여행: 별점은 서울 하나로만 매긴다 (JONN: 구별 별점은 안 매김). 서울 상자의 25개 구는 모두 서울 별점 색
+//    (withSeoulGu). 기록(visits·places)도 서울 하나(11000)에 그대로.
 //
 // 지도 모양: public/seoul-gu.json (행정동 지도에서 서울만 구별로 합친 것, scripts/build-seoul.sh)
 // 짬뽕집 기록(jjamppong 표)의 region_id 에는 서울 가게면 구 번호(예: 마포구 11440)가 들어간다.
@@ -30,6 +31,16 @@ export const GU_REGIONS = Object.entries(SEOUL_GU)
 // 짬뽕집이 있는 지역 번호 → 지도에서 칠할 지역들: 구면 [구, 서울], 아니면 [그 지역]
 // (전국 지도의 서울 점도 구 가게들로 색이 정해지게)
 export const regionsOfShop = (id) => (isSeoulGu(id) ? [id, SEOUL_ID] : [id])
+
+// 여행 모드: 서울 별점을 25개 구에도 똑같이 붙인 별점 표 (지도 서울 상자·팝업이 구마다 색을 찾으니까)
+// 숫자·범례는 전국 시·군만 세서 구가 더해져도 늘지 않는다.
+export function withSeoulGu(starMap) {
+  const stars = starMap.get(SEOUL_ID)
+  if (!stars) return starMap
+  const map = new Map(starMap)
+  for (const id of Object.keys(SEOUL_GU)) map.set(id, stars)
+  return map
+}
 
 // 서울 구 지도 모양 불러오기 (한 번만 받아서 지도·서울 카드가 같이 쓴다).
 // 브라우저에서만 부른다 (api/city.js 도 이 파일을 쓰지만 이 함수는 안 부른다).

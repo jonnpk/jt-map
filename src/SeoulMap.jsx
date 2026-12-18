@@ -4,9 +4,9 @@ import { rewind } from './regions.js'
 import { starsOf } from './visitStatus.js'
 import { GU_REGIONS, loadSeoulGu } from './seoulGu.js'
 
-// 서울 확대 지도 (휴대폰 짬뽕 모드의 서울 팝업 안, src/SeoulPopup.jsx, 2026-12-16 JONN 요청)
+// 서울 확대 지도 (휴대폰 서울 팝업 안, src/SeoulPopup.jsx, 2026-12-16 JONN 요청. 여행 모드도 2026-12-18)
 // 서울 25개 구만 크게 그린 작은 도트 지도. 하는 일은 큰 지도와 같다.
-//  - 구마다 그 구 짬뽕집 중 가장 많은 그릇 수로 칠한다 (그릇 3개는 빛번짐)
+//  - 구마다 starMap 색으로 칠한다 (짬뽕 = 그 구 최고 그릇 수, 여행 = 모두 서울 별점)
 //  - 구를 누르면 onPick(그 구) (흰 고리, 아래 시트가 그 구 짬뽕집으로)
 //  - 범례에서 그릇 수를 골라 거르는 중이면 그 그릇 수인 구만 빛나고 그 구만 누를 수 있다
 //  - 빈 곳(바다)을 누르면 onPick(null) (큰 지도에서 바다를 누르면 시트가 닫히는 것처럼)
