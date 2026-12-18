@@ -17,7 +17,7 @@ const NO_SHOPS = []
 // 누른 뒤에 그림을 만들기 시작하면 너무 늦다고 거절당하기 때문.
 // 관리자 판(AdminPanel.jsx)과 공개 화면의 공유하기 창(ShareButton.jsx)이 같이 쓴다.
 // mode: 'travel' 여행 지도 | 'jj' 짬뽕 지도 / shops: 기록한 짬뽕집 수 (짬뽕 그림 글자)
-// shopList: 짬뽕집 목록 (짬뽕 스토리 영상의 메뉴별 최고 집 이름표, 그림에는 안 씀)
+// shopList: 짬뽕집 목록 (짬뽕 그림·스토리 영상의 메뉴별 최고 집 이름표)
 // title: 위에 붙는 제목 (없으면 안 붙는다)
 // 전국 지도 공유(city 없음)에는 아래에 "스토리 영상" 단추가 하나 더 있다 (src/shareVideo.js).
 //   영상은 만드는 데 몇 초 걸려서 미리 만들지 않고, 한 번 눌러 만들고 → 다 되면 한 번 더 눌러 공유·저장한다.
@@ -30,13 +30,13 @@ export default function SharePanel({ starMap, mode = 'travel', shops = 0, shopLi
     let cancelled = false
     setFiles({})
     setMessage('')
-    Promise.all(FORMATS.map((f) => shareImageFile(f, starMap, { mode, shops, city })))
+    Promise.all(FORMATS.map((f) => shareImageFile(f, starMap, { mode, shops, shopList, city })))
       .then((list) => !cancelled && setFiles(Object.fromEntries(FORMATS.map((f, i) => [f, list[i]]))))
       .catch((e) => !cancelled && setMessage(`이미지를 만들지 못했어요: ${e.message}`))
     return () => {
       cancelled = true
     }
-  }, [starMap, mode, shops, city])
+  }, [starMap, mode, shops, shopList, city])
 
   // 작은 미리보기 그림 주소 (화면에서 사라지면 정리)
   const [thumbs, setThumbs] = useState({})

@@ -310,7 +310,8 @@ function topRegions(features, starMap, jj) {
   return national.flatMap((f, i) => (values[i] === top ? [{ id: f.properties.id, label: names[i].label, stars: top }] : []))
 }
 
-function statsScene(format, starMap, features, { jj = false, shops = 0, gu = [] } = {}) {
+// shopList: 짬뽕집 목록. 짬뽕 그림·영상의 이름표 = 대표 메뉴별 최고 그릇 집 (없으면 최고 그릇 지역)
+function statsScene(format, starMap, features, { jj = false, shops = 0, gu = [], shopList = [] } = {}) {
   const L = LAYOUTS[format]
   const { w, h } = SHARE_FORMATS[format]
   const ids = features.map((f) => f.properties.id)
@@ -332,7 +333,8 @@ function statsScene(format, starMap, features, { jj = false, shops = 0, gu = [] 
   const all = gu.length ? [...features, ...gu] : features
   const grid = buildGrid(all, w, h, { mobile: false, ...L.map })
   const S = { format, L, w, h, ids, jj, shops, s, band, big, card, legend, rider, all, grid, starMap }
-  S.labels = placeLabels(S, topRegions(features, starMap, jj))
+  const picks = jj ? menuPicks(shopList) : []
+  S.labels = picks.length ? placeLabels(S, picks).sort((a, b) => a.order - b.order) : placeLabels(S, topRegions(features, starMap, jj))
   return S
 }
 
@@ -520,7 +522,28 @@ function placeLabels(S, list) {
     })
     .filter((lb) => lb.index >= 0 && lb.anchor)
     .sort((a, b) => a.anchor[1] - b.anchor[1])
+  // 짬뽕 메뉴 이름표 중 서울 구 가게들: 서울 상자 바로 옆에 한 줄로 가지런히 쌓는다
+  // (흩어 놓으면 꼬리가 땅을 가로질러 거미줄처럼 보여서). 위 구부터 차례로, 오른쪽이 모자라면 왼쪽.
+  const box = grid.seoul
+  const inBox = (lb) => box && lb.menu && lb.anchor[0] >= box.x && lb.anchor[0] <= box.x + box.w && lb.anchor[1] >= box.y && lb.anchor[1] <= box.y + box.h
+  const stack = items.filter(inBox)
+  if (stack.length) {
+    const gap = 12
+    const sizes = stack.map((lb) => labelSize(ctx, lb, jj))
+    const widest = Math.max(...sizes)
+    const right = box.x + box.w + 18
+    const x0 = right + widest + LABEL.shadow <= w - 16 ? right : box.x - 18 - widest - LABEL.shadow
+    const total = stack.length * LABEL.h + (stack.length - 1) * gap
+    let y = Math.round(Math.max(16, Math.min(h - 16 - total, box.y + box.h / 2 - total / 2)))
+    stack.forEach((lb, k) => {
+      const bw = sizes[k]
+      const bx = x0 >= box.x ? x0 : x0 + widest - bw // 왼쪽에 쌓을 땐 상자 쪽(오른쪽)으로 줄 맞춤
+      placed.push({ ...lb, box: { x: Math.round(bx), y, w: bw, h: LABEL.h }, jj })
+      y += LABEL.h + gap
+    })
+  }
   for (const lb of items) {
+    if (stack.includes(lb)) continue
     const bw = labelSize(ctx, lb, jj)
     const bh = LABEL.h
     const [ax, ay] = lb.anchor
@@ -658,7 +681,7 @@ function drawBrand(ctx, total) {
 // starMap: 지역 id → 별점 (짬뽕 모드면 지역 id → 최고 그릇 수). 도시 카드에서는 이웃 지역 색에 쓴다 (없으면 이웃은 '안 가봄' 색)
 // mode: 'travel' 여행 | 'jj' 짬뽕 모드 (빨간 색 묶음 + 짬뽕 문구 + 국물 속 JONN) / shops: 기록한 짬뽕집 수
 // city: 도시 카드로 그릴 때 { region, stars, places, shops } (도시 정보 시트의 공유하기, src/CityShare.jsx)
-export async function renderShareImage(format, starMap = new Map(), { mode = 'travel', shops = 0, city = null } = {}) {
+export async function renderShareImage(format, starMap = new Map(), { mode = 'travel', shops = 0, shopList = [], city = null } = {}) {
   const jj = mode === 'jj' && format !== 'og'
   const [features, , gu] = await Promise.all([loadFeatures(), loadFonts(), loadGu()])
   // 화면이 지금 어느 모드든 상관없이 이 그림의 색 묶음으로 잠깐 바꿔 끼우고, 다 그리면 되돌린다
@@ -667,7 +690,7 @@ export async function renderShareImage(format, starMap = new Map(), { mode = 'tr
   ;({ text: TEXT, muted: MUTED, faint: FAINT } = INK[jj ? 'jj' : 'travel'])
   try {
     if (city) return drawCity(format, features, city, { jj, starMap: starMap ?? new Map(), gu })
-    return draw(format, starMap ?? new Map(), features, { jj, shops, gu })
+    return draw(format, starMap ?? new Map(), features, { jj, shops, gu, shopList })
   } finally {
     setPalette(before)
   }
@@ -1086,10 +1109,8 @@ export async function storyFrames(starMap, { mode = 'travel', shops = 0, shopLis
     return c
   }
   return withPalette(() => {
-    const S = statsScene('story', starMap, features, { jj, shops, gu })
-    const picks = jj ? menuPicks(shopList) : []
-    if (picks.length) S.labels = placeLabels(S, picks).sort((a, b) => a.order - b.order)
-    const T = picks.length ? JJ_INTRO : { ...INTRO, menuGap: 0, burst: 0 }
+    const S = statsScene('story', starMap, features, { jj, shops, gu, shopList })
+    const T = S.labels.some((lb) => lb.menu) ? JJ_INTRO : { ...INTRO, menuGap: 0, burst: 0 }
     const off = layer() // 불 꺼진 지도
     const on = layer() // 다 켜진 지도
     paintMap(off.getContext('2d'), S, { starsFor: () => 0, soupFrame: null })
