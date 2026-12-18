@@ -14,8 +14,9 @@ import { storyFrames } from './shareImage.js'
 const BITRATE = 8_000_000 // 8Mbps: 점이 많은 그림이라 넉넉하게 (7초 ≈ 7MB 이하)
 
 // onProgress(0~1): 만드는 중 몇 % 인지
-export async function storyVideoFile(starMap, { mode = 'travel', shops = 0, onProgress } = {}) {
-  const job = await storyFrames(starMap, { mode, shops })
+// shopList: 짬뽕집 목록 (짬뽕 영상에서 메뉴별 최고 집 이름표를 띄운다)
+export async function storyVideoFile(starMap, { mode = 'travel', shops = 0, shopList = [], onProgress } = {}) {
+  const job = await storyFrames(starMap, { mode, shops, shopList })
   const canvas = document.createElement('canvas')
   canvas.width = job.w
   canvas.height = job.h

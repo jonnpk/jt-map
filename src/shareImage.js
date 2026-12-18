@@ -15,7 +15,7 @@ import {
   summarize,
 } from './visitStatus.js'
 import { JJ_SUBTITLE, PLACES_TITLE, SEOUL_BOX_SUB, TRAVEL_SUBTITLE, VISIT_RATE_LABEL } from './texts.js'
-import { BOWL_MAX, JJ_PALETTE, MEANDER, MINI_BOWL, MENU_COLORS, bowlName, menuLabel, normalizeBowls } from './jjamppong.js'
+import { BOWL_MAX, JJ_PALETTE, MEANDER, MENUS, MINI_BOWL, MENU_COLORS, bowlName, menuLabel, normalizeBowls } from './jjamppong.js'
 import { SEOUL_ID, isSeoulGu, loadSeoulGu } from './seoulGu.js'
 import { SCENE_H, SCENE_W, drawRiderFrame } from './Rider.jsx'
 import { STAR_PIXELS } from './Stars.jsx'
@@ -352,7 +352,7 @@ function paintMap(ctx, S, { starsFor, soupFrame = 0 } = {}) {
 }
 
 // 카드·범례·JONN·이름표·주소.
-// anim: 영상 한 장면의 상태 { lit: 불 켜진 지역 id 모음(없으면 전부), labels: 보이는 이름표 수, pop: 마지막 이름표 크기(0~1), riderFrame }
+// anim: 영상 한 장면의 상태 { lit: 불 켜진 지역 id 모음(없으면 전부), pops: 이름표마다 튀어나온 정도(0~1), riderFrame }
 function drawHud(ctx, S, anim = {}) {
   const { jj, shops, s, band, big, card, legend, rider, ids, L, w } = S
   const map = anim.lit ? new Map([...S.starMap].filter(([id]) => anim.lit.has(id))) : S.starMap
@@ -361,8 +361,13 @@ function drawHud(ctx, S, anim = {}) {
   const hi = accent()
 
   // 이름표 (카드보다 먼저: 카드가 늘 위에)
-  const shownLabels = anim.labels ?? S.labels.length
-  S.labels.slice(0, shownLabels).forEach((lb, i) => drawLabel(ctx, lb, i === shownLabels - 1 ? (anim.pop ?? 1) : 1))
+  // anim.pops: 이름표마다 0~1 (0 = 아직 안 나옴, 1 = 다 나옴). 없으면 모두 다 나온 그림
+  // 꼬리를 먼저 다 그리고 네모를 위에 (다른 이름표의 꼬리가 글자를 가로지르지 않게)
+  for (const part of ['tail', 'box'])
+    S.labels.forEach((lb, i) => {
+      const pop = anim.pops ? anim.pops[i] : 1
+      if (pop > 0) drawLabel(ctx, lb, pop, part)
+    })
 
   // 정보 카드: 로고·모드·부제 / 큰 숫자 / 여정 / 진행 바
   const pad = Math.round(34 * s)
@@ -476,6 +481,7 @@ function dashed(ctx, x0, x1, y) {
 const LABEL = { size: 22, padX: 12, h: 40, shadow: 5 }
 
 function labelSize(ctx, lb, jj) {
+  if (lb.menu) return menuLabelLayout(ctx, lb).w
   ctx.font = `700 ${LABEL.size}px ${FONT}, sans-serif`
   const text = ctx.measureText(lb.label).width
   const tail = jj ? (ctx.font = `400 ${LABEL.size - 4}px ${FONT}, sans-serif`, ctx.measureText(bowlName(lb.stars)).width + 8) : 18 + 6 + 14
@@ -519,7 +525,8 @@ function placeLabels(S, list) {
     const bh = LABEL.h
     const [ax, ay] = lb.anchor
     let best = null
-    for (const dist of [3, 5, 7, 10]) {
+    // 멀리까지 찾는 건 짬뽕 영상의 서울 구 가게들: 서울 상자 한가운데에서 상자 밖까지 나가야 해서
+    for (const dist of lb.menu ? [3, 5, 7, 10, 14, 18, 23, 28] : [3, 5, 7, 10]) {
       const d = dist * cell
       for (let k = 0; k < 16; k++) {
         const t = (k / 16) * Math.PI * 2
@@ -537,26 +544,26 @@ function placeLabels(S, list) {
   return placed
 }
 
-// 이름표 하나 그리기. pop: 0~1 (영상에서 톡 튀어나오는 크기)
-function drawLabel(ctx, lb, pop = 1) {
+// 이름표 하나 그리기. pop: 0~1 (영상에서 톡 튀어나오는 크기) / part: 'tail' 꼬리만 | 'box' 네모만 | 'all'
+function drawLabel(ctx, lb, pop = 1, part = 'all') {
   const { box, anchor } = lb
-  const hi = accent()
+  const hi = lb.menu ? menuColor(lb.menu) : accent()
   // 도트 꼬리: 지역 가운데 → 이름표 가장자리까지 작은 점
   const ex = Math.max(box.x, Math.min(anchor[0], box.x + box.w))
   const ey = Math.max(box.y, Math.min(anchor[1], box.y + box.h))
   const n = Math.max(2, Math.floor(Math.hypot(ex - anchor[0], ey - anchor[1]) / 9))
   ctx.fillStyle = TEXT
-  for (let k = 1; k < n; k++) {
+  for (let k = 1; k < n && part !== 'box'; k++) {
     if (k / n > pop) break
     ctx.beginPath()
     ctx.arc(anchor[0] + ((ex - anchor[0]) * k) / n, anchor[1] + ((ey - anchor[1]) * k) / n, 2.2, 0, Math.PI * 2)
     ctx.fill()
   }
-  if (pop <= 0.15) return
+  if (pop <= 0.15 || part === 'tail') return
   ctx.save()
   const cx = box.x + box.w / 2
   const cy = box.y + box.h / 2
-  const k = pop < 1 ? 0.6 + 0.4 * Math.min(1, pop) + Math.sin(pop * Math.PI) * 0.12 : 1
+  const k = pop < 1 ? 0.6 + 0.4 * Math.min(1, pop) + Math.sin(pop * Math.PI) * (lb.menu ? 0.22 : 0.12) : 1
   ctx.translate(cx, cy)
   ctx.scale(k, k)
   ctx.translate(-cx, -cy)
@@ -570,6 +577,11 @@ function drawLabel(ctx, lb, pop = 1) {
   ctx.strokeRect(box.x + 1, box.y + 1, box.w - 2, box.h - 2)
   const base = box.y + box.h / 2 + LABEL.size * 0.38
   let x = box.x + LABEL.padX
+  if (lb.menu) {
+    drawMenuLabel(ctx, lb, x, base)
+    ctx.restore()
+    return
+  }
   x += write(ctx, lb.label, x, base, { size: LABEL.size, bold: true }) + 10
   if (lb.jj) {
     write(ctx, bowlName(lb.stars), x, base, { size: LABEL.size - 4, bold: true, color: hi })
@@ -578,6 +590,52 @@ function drawLabel(ctx, lb, pop = 1) {
     write(ctx, starText(lb.stars).replace('.0', ''), x + 24, base, { size: LABEL.size - 2, bold: true, color: hi })
   }
   ctx.restore()
+}
+
+// ── 짬뽕 영상 이름표: 대표 메뉴마다 그릇이 가장 많은 집 (2026-12-18 JONN 요청) ─────────
+// 여행 영상이 별 5개 지역을 톡톡 띄우듯, 짬뽕 영상은 "해물짬뽕 1등, 차돌짬뽕 1등…"을 메뉴 차례로 탁탁탁.
+// 같은 메뉴에서 그릇 수가 같은 집이 여럿이면 모두 띄운다 (한 집만 고르면 다른 집이 억울해서).
+// 모양: [해물짬뽕] 완차이 찐맛집 — 꼬리표·그림자 색 = 메뉴 색 (화면의 대표 메뉴 꼬리표와 같은 색)
+const MENU_LABEL = { chip: 16, nameMax: 340, gap: 10 }
+
+function menuPicks(shopList) {
+  const out = []
+  MENUS.forEach((menu, group) => {
+    const list = shopList.filter((s) => s.menu === menu)
+    const top = Math.max(0, ...list.map((s) => normalizeBowls(s.bowls)))
+    if (!top) return
+    for (const s of list) {
+      if (normalizeBowls(s.bowls) === top) out.push({ id: String(s.region_id), label: s.name, stars: top, menu, group, order: out.length })
+    }
+  })
+  return out
+}
+
+// 글자 폭 재기 (그리기와 자리 고르기가 같이 쓴다)
+function menuLabelLayout(ctx, lb) {
+  ctx.font = `700 ${MENU_LABEL.chip}px ${FONT}, sans-serif`
+  const chip = Math.round(ctx.measureText(menuLabel(lb.menu)).width + 14)
+  ctx.font = `700 ${LABEL.size}px ${FONT}, sans-serif`
+  const name = fitText(ctx, lb.label, MENU_LABEL.nameMax)
+  const nameW = ctx.measureText(name).width
+  ctx.font = `700 ${LABEL.size - 4}px ${FONT}, sans-serif`
+  const rank = ctx.measureText(bowlName(lb.stars)).width
+  const w = Math.round(LABEL.padX * 2 + chip + MENU_LABEL.gap + nameW + MENU_LABEL.gap + rank)
+  return { chip, name, nameW, w }
+}
+
+function drawMenuLabel(ctx, lb, x, base) {
+  const { chip, name, nameW } = menuLabelLayout(ctx, lb)
+  const color = menuColor(lb.menu)
+  // 메뉴 꼬리표: 메뉴 색 네모 + 어두운 글자
+  const ch = 24
+  ctx.fillStyle = color
+  ctx.fillRect(x, lb.box.y + (lb.box.h - ch) / 2, chip, ch)
+  write(ctx, menuLabel(lb.menu), x + chip / 2, base - 2, { size: MENU_LABEL.chip, bold: true, color: BOARD.bg, align: 'center' })
+  x += chip + MENU_LABEL.gap
+  write(ctx, name, x, base, { size: LABEL.size, bold: true })
+  x += nameW + MENU_LABEL.gap
+  write(ctx, bowlName(lb.stars), x, base, { size: LABEL.size - 4, bold: true, color: accent() })
 }
 
 function drawStats(ctx, format, starMap, features, opts) {
@@ -999,7 +1057,12 @@ export const VIDEO = { fps: 30, seconds: 7 }
 const INTRO = { delay: 0.5, light: 2.4, labels: 3.3, labelGap: 0.3, pop: 0.25, flash: 0.1 }
 const INTRO_FLASH = '#F4FFD6' // 막 켜진 순간 번쩍이는 색 (화면 KoreaMap.jsx 와 같다)
 
-export async function storyFrames(starMap, { mode = 'travel', shops = 0 } = {}) {
+// 짬뽕 영상 박자: 켜질 지역이 적어서 불 켜기를 짧게 하고, 메뉴별 이름표에 시간을 더 준다.
+//   이름표는 탁 · 탁 · 탁 (같은 메뉴 안 gap) — 메뉴가 바뀔 때 조금 더 쉼(menuGap). 튀어나올 때 그 지역이 번쩍 + 메뉴 색 고리가 퍼진다(burst).
+const JJ_INTRO = { delay: 0.4, light: 1.4, labels: 2.1, labelGap: 0.34, menuGap: 0.3, pop: 0.22, burst: 0.6, flash: 0.1 }
+
+// shopList: 짬뽕집 목록 (짬뽕 영상의 메뉴별 이름표). 없으면 예전처럼 최고 그릇 지역 이름표
+export async function storyFrames(starMap, { mode = 'travel', shops = 0, shopList = [] } = {}) {
   const jj = mode === 'jj'
   const [features, , gu] = await Promise.all([loadFeatures(), loadFonts(), loadGu()])
   const palette = jj ? JJ_PALETTE : null
@@ -1024,6 +1087,9 @@ export async function storyFrames(starMap, { mode = 'travel', shops = 0 } = {}) 
   }
   return withPalette(() => {
     const S = statsScene('story', starMap, features, { jj, shops, gu })
+    const picks = jj ? menuPicks(shopList) : []
+    if (picks.length) S.labels = placeLabels(S, picks).sort((a, b) => a.order - b.order)
+    const T = picks.length ? JJ_INTRO : { ...INTRO, menuGap: 0, burst: 0 }
     const off = layer() // 불 꺼진 지도
     const on = layer() // 다 켜진 지도
     paintMap(off.getContext('2d'), S, { starsFor: () => 0, soupFrame: null })
@@ -1041,7 +1107,7 @@ export async function storyFrames(starMap, { mode = 'travel', shops = 0 } = {}) 
       .map((o) => ({ ...o, y: grid.centroids[o.index][1] + (rand() - 0.5) * h * 0.08 }))
       .sort((a, b) => a.y - b.y)
     // 지역마다 켜지는 시각(초): 처음엔 천천히, 갈수록 빠르게 (화면 등장 애니메이션과 같은 곡선)
-    order.forEach((o, j) => (o.at = INTRO.delay + INTRO.light * ((j + 0.5) / order.length) ** (1 / 1.4)))
+    order.forEach((o, j) => (o.at = T.delay + T.light * ((j + 0.5) / order.length) ** (1 / 1.4)))
     const squares = (o) => {
       const p = new Path2D()
       for (const k of grid.cellsOf[o.index]) p.rect((k % cols) * cell - cell * 0.4, Math.floor(k / cols) * cell - cell * 0.4, cell * 1.8, cell * 1.8)
@@ -1061,6 +1127,13 @@ export async function storyFrames(starMap, { mode = 'travel', shops = 0 } = {}) 
       o.clip = squares(o)
       o.dots = dotsOf(o)
     })
+    // 이름표마다 튀어나오는 시각(초)
+    let at = T.labels
+    S.labels.forEach((lb, j) => {
+      if (j > 0) at += T.labelGap + (lb.group !== S.labels[j - 1].group ? T.menuGap : 0)
+      lb.at = at
+      if (T.burst) lb.dots = dotsOf({ index: lb.index })
+    })
 
     const frames = VIDEO.fps * VIDEO.seconds
     function draw(ctx, i) {
@@ -1068,7 +1141,7 @@ export async function storyFrames(starMap, { mode = 'travel', shops = 0 } = {}) 
       withPalette(() => {
         ctx.drawImage(off, 0, 0)
         const lit = order.filter((o) => o.at <= t)
-        const settled = lit.filter((o) => t - o.at >= INTRO.flash)
+        const settled = lit.filter((o) => t - o.at >= T.flash)
         if (settled.length === order.length) ctx.drawImage(on, 0, 0)
         else if (settled.length) {
           const clip = new Path2D()
@@ -1082,20 +1155,51 @@ export async function storyFrames(starMap, { mode = 'travel', shops = 0 } = {}) 
         ctx.fillStyle = INTRO_FLASH
         ctx.shadowColor = INTRO_FLASH
         ctx.shadowBlur = cell
-        lit.filter((o) => t - o.at < INTRO.flash).forEach((o) => ctx.fill(o.dots))
+        lit.filter((o) => t - o.at < T.flash).forEach((o) => ctx.fill(o.dots))
         ctx.shadowBlur = 0
         if (soup) soup(ctx, Math.floor(t * 12))
-        const since = t - INTRO.labels
-        const labels = since < 0 ? 0 : Math.min(S.labels.length, Math.floor(since / INTRO.labelGap) + 1)
-        const pop = labels ? Math.min(1, (since - (labels - 1) * INTRO.labelGap) / INTRO.pop) : 1
+        // 이름표가 튀어나오는 순간: 그 지역 점이 번쩍 + 메뉴 색 고리가 퍼진다 (짬뽕 영상)
+        if (T.burst) S.labels.forEach((lb) => burst(ctx, lb, (t - lb.at) / T.burst, cell))
         drawHud(ctx, S, {
           lit: new Set(lit.map((o) => o.id)),
-          labels,
-          pop,
+          pops: S.labels.map((lb) => (t < lb.at ? 0 : Math.min(1, (t - lb.at) / T.pop))),
           riderFrame: Math.floor(t * 10) % 8,
         })
       })
     }
     return { w, h, fps: VIDEO.fps, frames, draw }
   })
+}
+
+// 이름표가 튀어나올 때 지도 쪽 효과. p: 0 → 1 (지나면 안 그림)
+function burst(ctx, lb, p, cell) {
+  if (p < 0 || p >= 1) return
+  const color = menuColor(lb.menu)
+  const [x, y] = lb.anchor
+  ctx.save()
+  // 지역 점 번쩍 (처음 40%)
+  if (p < 0.4 && lb.dots) {
+    ctx.globalAlpha = 1 - p / 0.4
+    ctx.fillStyle = INTRO_FLASH
+    ctx.shadowColor = color
+    ctx.shadowBlur = cell * 1.5
+    ctx.fill(lb.dots)
+    ctx.shadowBlur = 0
+  }
+  // 도트 고리 두 겹이 퍼진다
+  for (const [k, lag] of [[1, 0], [0.6, 0.18]]) {
+    const q = (p - lag) / (1 - lag)
+    if (q <= 0) continue
+    const r = cell * (1.5 + 11 * k * (1 - (1 - q) ** 2))
+    const n = Math.max(12, Math.round((r * Math.PI * 2) / (cell * 0.9)))
+    ctx.globalAlpha = (1 - q) * 0.95
+    ctx.fillStyle = color
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2
+      ctx.beginPath()
+      ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, cell * 0.34, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.restore()
 }

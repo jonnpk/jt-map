@@ -333,7 +333,7 @@ export default function App({ admin = false }) {
         share={
           // 공개 화면에만 (관리자 화면은 편집 판 안에 공유 이미지 칸이 따로 있다).
           // 등장 애니메이션 중이어도 그림은 전체 기록(starMap)으로 만든다.
-          !admin && ready && <ShareButton starMap={starMap} mode={jj ? 'jj' : 'travel'} shops={shops.length} />
+          !admin && ready && <ShareButton starMap={starMap} mode={jj ? 'jj' : 'travel'} shops={shops.length} shopList={shops} />
         }
         search={
           // 공개 화면에만: 관리자 화면에는 편집 판 안에 따로 검색칸이 있다
@@ -345,7 +345,7 @@ export default function App({ admin = false }) {
                 <RandomPick onPick={randomPick} mode={jj ? 'jj' : 'travel'} />
               )}
               {/* 휴대폰에서만 보이는 공유하기 (PC는 정보 카드의 "여정 N%" 줄 오른쪽에 있다) */}
-              <ShareButton starMap={starMap} mode={jj ? 'jj' : 'travel'} shops={shops.length} place="row" />
+              <ShareButton starMap={starMap} mode={jj ? 'jj' : 'travel'} shops={shops.length} shopList={shops} place="row" />
             </div>
           )
         }
@@ -397,6 +397,7 @@ export default function App({ admin = false }) {
           shops={picked ? (shopsByRegion.get(picked.id) ?? NO_PLACES) : NO_PLACES}
           onShopsChange={setShops}
           shopCount={shops.length}
+          allShops={shops}
           ref={touch ? bottomRef : undefined}
         />
       )}
