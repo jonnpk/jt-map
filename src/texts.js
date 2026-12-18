@@ -12,3 +12,7 @@ export const PLACES_TITLE = "JONN's Pick"
 // 짬뽕: 2026-12-16 'JONN이 먹어본 전국 짬뽕' → 'JONN의 짬뽕 맛집 지도'
 export const TRAVEL_SUBTITLE = 'JONN이 다녀온 대한민국'
 export const JJ_SUBTITLE = 'JONN의 짬뽕 맛집 지도'
+
+// 서울 확대 상자(PC)·서울 팝업(휴대폰) 이름표 "서울" 옆 작은 글자. 공유 그림에도 같이 쓴다.
+// 여행 모드는 구마다 별점을 따로 매기지 않아서(25개 구 = 서울 별점 색) 구 수만 적는다 (2026-12-18)
+export const SEOUL_BOX_SUB = { travel: '25개 구', jj: '구별 최고 그릇' }

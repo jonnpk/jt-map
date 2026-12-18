@@ -1,6 +1,6 @@
 import { REGIONS } from './_regions.js'
 import { citySlug, findCity } from '../src/cityLink.js'
-import { GU_REGIONS, SEOUL_ID } from '../src/seoulGu.js'
+import { GU_REGIONS, SEOUL_ID, isSeoulGu } from '../src/seoulGu.js'
 import { JJ_SUBTITLE } from '../src/texts.js'
 import { bowlText } from '../src/jjamppong.js'
 
@@ -61,9 +61,11 @@ export async function cityPreview(region, jj) {
       description: shops.length ? `짬뽕집 ${shops.length}곳: ${names(shops)} | ${JJ_SUBTITLE}` : JJ_SUBTITLE,
     }
   }
+  // 여행 기록은 서울 하나라서, 서울 구 링크(?city=마포구)는 서울 별점·장소를 쓴다 (src/seoulGu.js)
+  const dataId = isSeoulGu(region.id) ? SEOUL_ID : id
   const [visits, places] = await Promise.all([
-    rest('visits', `select=rating&region_id=eq.${id}`),
-    rest('places', `select=name&region_id=eq.${id}&order=created_at`),
+    rest('visits', `select=rating&region_id=eq.${dataId}`),
+    rest('places', `select=name&region_id=eq.${dataId}&order=created_at`),
   ])
   const rating = Number(visits[0]?.rating) || 0
   return {
@@ -101,8 +103,8 @@ export function previewHtml({ title, description, url }) {
 export async function GET(request) {
   const params = new URL(request.url).searchParams
   const jj = params.get('mode') === 'jj'
-  // 짬뽕 모드 링크는 서울 구(예: 서울-마포구)도 받는다
-  const region = findCity(jj ? [...REGIONS, ...GU_REGIONS] : REGIONS, params.get('city'))
+  // 서울 구(예: 마포구) 링크도 받는다 (여행·짬뽕 모두)
+  const region = findCity([...REGIONS, ...GU_REGIONS], params.get('city'))
   const query = new URLSearchParams()
   if (jj) query.set('mode', 'jj')
   if (region) query.set('city', citySlug(region))

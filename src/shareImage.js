@@ -14,7 +14,7 @@ import {
   starsOf,
   summarize,
 } from './visitStatus.js'
-import { JJ_SUBTITLE, PLACES_TITLE, TRAVEL_SUBTITLE, VISIT_RATE_LABEL } from './texts.js'
+import { JJ_SUBTITLE, PLACES_TITLE, SEOUL_BOX_SUB, TRAVEL_SUBTITLE, VISIT_RATE_LABEL } from './texts.js'
 import { BOWL_MAX, JJ_PALETTE, MEANDER, MINI_BOWL, MENU_COLORS, bowlName, menuLabel, normalizeBowls } from './jjamppong.js'
 import { SEOUL_ID, isSeoulGu, loadSeoulGu } from './seoulGu.js'
 import { SCENE_H, SCENE_W, drawRiderFrame } from './Rider.jsx'
@@ -63,7 +63,7 @@ export const SHARE_FORMATS = {
 }
 
 // 판형마다 자리를 정한다.
-//  map: 지도 자리(rect)·점 간격(cell)·울릉도 상자(inset)·짬뽕 서울 상자 자리(seoul)
+//  map: 지도 자리(rect)·점 간격(cell)·울릉도 상자(inset)·서울 상자 자리(seoul)
 //  card: 왼쪽 위 정보 카드 / legend: 범례 카드 / rider: JONN 그림 폭·자리 / foot: 맨 아래 주소 줄
 // 점은 화면보다 굵게 (인스타에서 그림이 폭 400px 남짓으로 줄어도 동글동글 보이게)
 const LAYOUTS = {
@@ -108,7 +108,7 @@ async function loadFeatures() {
   return cachedFeatures
 }
 
-// 서울 25개 구 모양 (짬뽕 그림의 서울 상자·서울 카드). 못 받으면 구 없이 그린다.
+// 서울 25개 구 모양 (서울 상자·서울 카드, 여행·짬뽕 모두). 못 받으면 구 없이 그린다.
 async function loadGu() {
   try {
     return (await loadSeoulGu()).features.map((f) => ({ ...rewind(f), properties: { ...f.properties, gu: true } }))
@@ -329,8 +329,8 @@ function statsScene(format, starMap, features, { jj = false, shops = 0, gu = [] 
   // JONN은 범례 카드 위에 올라탄다 (도로 점선이 카드 윗변에 닿게)
   const rider = { x: legend.x + (legend.w - rw) / 2, y: legend.y - rh + cell * (jj ? 4 : 1), w: rw, h: rh, cell, variant }
 
-  const all = jj && gu.length ? [...features, ...gu] : features
-  const grid = buildGrid(all, w, h, { mobile: false, ...L.map, seoul: jj ? L.map.seoul : undefined })
+  const all = gu.length ? [...features, ...gu] : features
+  const grid = buildGrid(all, w, h, { mobile: false, ...L.map })
   const S = { format, L, w, h, ids, jj, shops, s, band, big, card, legend, rider, all, grid, starMap }
   S.labels = placeLabels(S, topRegions(features, starMap, jj))
   return S
@@ -344,10 +344,10 @@ function paintMap(ctx, S, { starsFor, soupFrame = 0 } = {}) {
   strokeBorders(ctx, grid, Math.max(1, Math.round(grid.cell / 7)))
   insetLabels(ctx, grid, 18)
   if (grid.seoul) {
-    // 서울 상자 이름표 (화면과 같게: "서울  구별 최고 그릇")
+    // 서울 상자 이름표 (화면과 같게: "서울  구별 최고 그릇" / 여행 "서울  25개 구")
     const b = grid.seoul
     const bw = write(ctx, '서울', b.x + 10, b.y + 26, { size: 20, bold: true })
-    write(ctx, '구별 최고 그릇', b.x + 22 + bw, b.y + 26, { size: 16, color: MUTED })
+    write(ctx, SEOUL_BOX_SUB[S.jj ? 'jj' : 'travel'], b.x + 22 + bw, b.y + 26, { size: 16, color: MUTED })
   }
 }
 
@@ -602,7 +602,7 @@ function drawBrand(ctx, total) {
 // city: 도시 카드로 그릴 때 { region, stars, places, shops } (도시 정보 시트의 공유하기, src/CityShare.jsx)
 export async function renderShareImage(format, starMap = new Map(), { mode = 'travel', shops = 0, city = null } = {}) {
   const jj = mode === 'jj' && format !== 'og'
-  const [features, , gu] = await Promise.all([loadFeatures(), loadFonts(), jj ? loadGu() : []])
+  const [features, , gu] = await Promise.all([loadFeatures(), loadFonts(), loadGu()])
   // 화면이 지금 어느 모드든 상관없이 이 그림의 색 묶음으로 잠깐 바꿔 끼우고, 다 그리면 되돌린다
   const before = getPalette()
   setPalette(jj ? JJ_PALETTE : null)
@@ -857,10 +857,10 @@ function drawCity(format, features, city, { jj, starMap, gu }) {
 
   // 1) 위: 확대 지도 창 (카드 밑으로 조금 들어간다)
   const win = { w, h: cardY + 120, cy: cardY / 2 + 20 }
-  const seoulCard = jj && gu.length && (region.id === SEOUL_ID || isSeoulGu(region.id))
+  const seoulCard = gu.length && (region.id === SEOUL_ID || isSeoulGu(region.id))
   let pic
   if (seoulCard) {
-    // 서울 25개 구 지도 (휴대폰 서울 팝업처럼): 구마다 그 구 최고 그릇 수, 구 카드는 그 구에 흰 고리
+    // 서울 25개 구 지도 (휴대폰 서울 팝업처럼): 짬뽕 = 구마다 그 구 최고 그릇 수, 여행 = 모두 서울 별점. 구 카드는 그 구에 흰 고리
     const side = Math.min(w - 120, win.h - 140)
     const rect = { x: (w - side * 1.15) / 2, y: (cardY - side) / 2 + 10, w: side * 1.15, h: side }
     const grid = buildMiniGrid(gu, w, win.h, rect, Math.round(L.cell * 0.9))
@@ -1001,7 +1001,7 @@ const INTRO_FLASH = '#F4FFD6' // 막 켜진 순간 번쩍이는 색 (화면 Kore
 
 export async function storyFrames(starMap, { mode = 'travel', shops = 0 } = {}) {
   const jj = mode === 'jj'
-  const [features, , gu] = await Promise.all([loadFeatures(), loadFonts(), jj ? loadGu() : []])
+  const [features, , gu] = await Promise.all([loadFeatures(), loadFonts(), loadGu()])
   const palette = jj ? JJ_PALETTE : null
   const ink = INK[jj ? 'jj' : 'travel']
   // 색 묶음은 화면과 같이 쓰는 값이라, 장면을 그리는 동안만 잠깐 바꿔 끼운다

@@ -35,8 +35,8 @@ export function makeLayout(w, h, { search = false } = {}) {
     const top = search ? 136 : 84 // 위쪽 숫자 줄 (+ 검색칸)
     const bottom = 64 // 아래쪽 범례 줄
     const rect = { x: 10, y: top, w: w - 70, h: h - top - bottom }
-    // 짬뽕 모드 서울 25개 구: 휴대폰은 지도 옆 상자 대신, 서울을 누르면 나오는 시트 안 "서울 카드"에 그린다
-    // (2026-12-16 JONN 요청, src/SeoulMap.jsx). 그래서 휴대폰 자리에는 서울 상자 설정이 없다.
+    // 서울 25개 구: 휴대폰은 지도 옆 상자 대신, 서울을 누르면 뜨는 서울 팝업에 그린다
+    // (2026-12-16 JONN 요청, src/SeoulPopup.jsx). 그래서 휴대폰 자리에는 서울 상자 설정이 없다.
     return { mobile, rect, cell: clamp(Math.round(rect.h / 104), 4, 6), insetSize: [80, 52] }
   }
   // PC: 지도가 왼쪽 위 정보 카드 밑으로 들어가지 않게 한다.
@@ -44,7 +44,7 @@ export function makeLayout(w, h, { search = false } = {}) {
   const insetSize = [150, 92]
   const midScreen = w < MID_MAX
   const fab = ZOOM_FAB[midScreen ? 'mid' : 'pc']
-  // 짬뽕 모드 서울 상자 폭. 오른쪽 위 확대·축소 버튼(세 개 높이 110px) 자리는 피한다.
+  // 서울 상자 폭 (여행·짬뽕 모드 모두). 오른쪽 위 확대·축소 버튼(세 개 높이 110px) 자리는 피한다.
   const fabBottom = (midScreen ? 24 : 48) + 110 + 12
   const seoul = { ...(midScreen ? { min: 130, max: 220 } : { min: 150, max: 280 }), blocks: [[w - fab, 0, w, fabBottom]] }
   const left = Math.max(w * 0.27, CARD_RIGHT[midScreen ? 'mid' : 'pc'] + 24)
@@ -81,7 +81,7 @@ const ZOOM_DOT_POWER = 0.5
 // 격자 만들기: 칸마다 주인(지역 번호)을 정해 둔다. 화면 크기나 확대 정도가 바뀔 때만 다시 계산한다.
 // layout을 주면 그 자리·점 간격을 쓴다 (공유 이미지처럼 화면이 아닌 그림을 만들 때).
 // view: 확대·이동 상태 { k: 배율, x, y: 옮긴 거리 }. 없으면 전국이 다 보이는 기본 화면.
-// features 에 서울 구(properties.gu, 짬뽕 모드)가 섞여 있으면 서울 상자를 만들어 그 안에 그린다 (src/seoulGu.js).
+// features 에 서울 구(properties.gu)가 섞여 있으면 서울 상자를 만들어 그 안에 그린다 (src/seoulGu.js).
 export function buildGrid(features, w, h, layout = makeLayout(w, h), view = null) {
   const L = layout
   const ul = features.findIndex((f) => f.properties.id === ULLEUNG_ID)
