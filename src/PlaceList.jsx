@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { PlaceName, PlaceTag, usePages } from './PlaceBits.jsx'
+import { PlaceMemo, PlaceName, PlaceTag, usePages } from './PlaceBits.jsx'
 import { SEOUL_GU } from './seoulGu.js'
 
 // 한 지역의 장소 목록. 모바일 시트, PC 카드, PC 툴팁이 함께 쓴다.
@@ -9,6 +9,7 @@ import { SEOUL_GU } from './seoulGu.js'
 // - resetKey : 바뀌면 첫 쪽으로 (지역 id)
 // - focusId : 랜덤 Pick으로 고른 장소. 그 장소가 있는 쪽을 펴고, 이름 앞에 라임 ▶ 표시
 // - showGu : 서울 전체 목록이면 구에 적은 장소마다 구 이름을 붙인다 (src/seoulGu.js)
+// 한 줄 평(memo)은 시트·카드(links)에서만 이름 아래에 보여준다. 툴팁은 짧게 이름만.
 export default function PlaceList({ places, links = false, max = Infinity, resetKey, focusId, showGu = false }) {
   const { shown: paged, pager, goTo, listProps, page, slideClass } = usePages(places ?? [], resetKey)
   useEffect(() => {
@@ -25,7 +26,7 @@ export default function PlaceList({ places, links = false, max = Infinity, reset
       {/* 휴대폰: 목록을 좌우로 쓸면 쪽이 넘어간다 (시트·카드에서만, 툴팁은 쪽이 없다) */}
       <ul {...(links ? listProps : {})} key={links ? page : 0} className={links && slideClass ? `places ${slideClass}` : 'places'}>
         {shown.map((p) => (
-          <li key={p.id} className={p.id === focusId ? 'is-pick' : undefined}>
+          <li key={p.id} className={[p.id === focusId && 'is-pick', links && p.memo && 'has-memo'].filter(Boolean).join(' ') || undefined}>
             <PlaceTag category={p.category} />
             <PlaceName place={p} link={links} />
             {showGu && SEOUL_GU[p.region_id] && <span className="jj-gu place-gu">{SEOUL_GU[p.region_id]}</span>}
@@ -36,6 +37,7 @@ export default function PlaceList({ places, links = false, max = Infinity, reset
                 {p.tipped_by}
               </span>
             )}
+            {links && <PlaceMemo memo={p.memo} />}
           </li>
         ))}
         {rest > 0 && <li className="places-more">외 {rest}곳</li>}

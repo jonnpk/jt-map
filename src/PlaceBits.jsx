@@ -32,6 +32,13 @@ export function PlaceName({ place, link = true }) {
   )
 }
 
+// 한 줄 평 (적었을 때만, 2026-12-19): 장소 줄 아래에 이름과 줄을 맞춰 작게 “…”
+// 줄(li)에 className="has-memo" 를 붙여야 다음 줄로 내려간다 (src/App.css 의 .place-memo)
+export function PlaceMemo({ memo }) {
+  if (!memo) return null
+  return <span className="place-memo">“{memo}”</span>
+}
+
 // 제목 옆 분류별 개수: ● 식당 3 ● 카페 2 …
 export function CategoryCounts({ places }) {
   const counts = countByCategory(places)

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { CATEGORIES, CATEGORY_COLORS, categoryLabel, cleanNaverUrl } from './places.js'
-import { CategoryCounts, PlaceName, PlaceTag, usePages } from './PlaceBits.jsx'
+import { CategoryCounts, PlaceMemo, PlaceName, PlaceTag, usePages } from './PlaceBits.jsx'
 import { PLACES_TITLE } from './texts.js'
 
-const EMPTY = { name: '', category: CATEGORIES[0], link: '', tipper: '' }
+const EMPTY = { name: '', category: CATEGORIES[0], link: '', memo: '', tipper: '' }
 
 // /admin 에서 고른 지역의 장소(JONN's Pick)를 추가·수정·삭제하는 칸 (AdminPanel 안에 들어간다).
 // 저장에 성공하면 onChange(바꾸는 함수)로 App의 장소 목록도 바로 고친다.
@@ -52,7 +52,7 @@ export default function AdminPlaces({ region, places, onChange, draft = null, on
     setEditingId(p.id)
     setConfirmId(null)
     setMessage('')
-    setForm({ name: p.name, category: p.category, link: p.naver_url ?? '', tipper: p.tipped_by ?? '' })
+    setForm({ name: p.name, category: p.category, link: p.naver_url ?? '', memo: p.memo ?? '', tipper: p.tipped_by ?? '' })
   }
 
   function cancelEdit() {
@@ -69,7 +69,7 @@ export default function AdminPlaces({ region, places, onChange, draft = null, on
     if (!name) return setMessage('장소 이름을 적어주세요.')
     if (naver_url === undefined) return setMessage('네이버 지도 링크(naver.me 또는 map.naver.com)만 넣을 수 있어요.')
 
-    const row = { name, category: form.category, naver_url, tipped_by: form.tipper.trim() || null }
+    const row = { name, category: form.category, naver_url, memo: form.memo.trim() || null, tipped_by: form.tipper.trim() || null }
     setBusy(true)
     // .select()로 실제 저장된 줄을 돌려받는다. RLS에 막히면 오류가 나거나 0줄이 오기 때문.
     const { data, error } = editingId
@@ -115,7 +115,7 @@ export default function AdminPlaces({ region, places, onChange, draft = null, on
       {places.length > 0 && (
         <ul className="admin-place-list">
           {shown.map((p) => (
-            <li key={p.id} className={p.id === editingId ? 'editing' : undefined}>
+            <li key={p.id} className={[p.id === editingId && 'editing', p.memo && 'has-memo'].filter(Boolean).join(' ') || undefined}>
               <PlaceTag category={p.category} />
               <span className="admin-place-name">
                 <PlaceName place={p} />
@@ -132,6 +132,7 @@ export default function AdminPlaces({ region, places, onChange, draft = null, on
               >
                 {confirmId === p.id ? '정말 삭제' : '삭제'}
               </button>
+              <PlaceMemo memo={p.memo} />
             </li>
           ))}
         </ul>
@@ -139,7 +140,7 @@ export default function AdminPlaces({ region, places, onChange, draft = null, on
       {pager}
 
       <form className="admin-place-form" onSubmit={submit}>
-        {/* 순서: 네이버 지도 링크 → 장소 이름 → 분류 (2026-12-19 JONN 요청, 짬뽕 입력 칸과 같은 순서) */}
+        {/* 순서: 네이버 지도 링크 → 장소 이름 → 분류 → 한 줄 평 (2026-12-19 JONN 요청, 짬뽕 입력 칸과 같은 순서) */}
         <input
           value={form.link}
           onChange={set('link')}
@@ -167,6 +168,13 @@ export default function AdminPlaces({ region, places, onChange, draft = null, on
             </button>
           ))}
         </div>
+        <input
+          value={form.memo}
+          onChange={set('memo')}
+          placeholder="한 줄 평 (40자까지, 없어도 돼요)"
+          aria-label="한 줄 평"
+          maxLength={40}
+        />
         <input
           value={form.tipper}
           onChange={set('tipper')}
