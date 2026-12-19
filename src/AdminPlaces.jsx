@@ -139,6 +139,13 @@ export default function AdminPlaces({ region, places, onChange, draft = null, on
       {pager}
 
       <form className="admin-place-form" onSubmit={submit}>
+        {/* 순서: 네이버 지도 링크 → 장소 이름 → 분류 (2026-12-19 JONN 요청, 짬뽕 입력 칸과 같은 순서) */}
+        <input
+          value={form.link}
+          onChange={set('link')}
+          placeholder="네이버 지도 링크 (공유 → 복사한 글 그대로 OK)"
+          aria-label="네이버 지도 링크"
+        />
         <input
           value={form.name}
           onChange={set('name')}
@@ -160,12 +167,6 @@ export default function AdminPlaces({ region, places, onChange, draft = null, on
             </button>
           ))}
         </div>
-        <input
-          value={form.link}
-          onChange={set('link')}
-          placeholder="네이버 지도 링크 (공유 → 복사한 글 그대로 OK)"
-          aria-label="네이버 지도 링크"
-        />
         <input
           value={form.tipper}
           onChange={set('tipper')}
