@@ -130,7 +130,7 @@ export default function App({ admin = false }) {
     // 장소는 부수 기능이라, 불러오지 못해도(예: 아직 places 표를 안 만듦) 지도는 그대로 보여준다.
     supabase
       .from('places')
-      .select('id, region_id, name, category, naver_url, tipped_by, created_at')
+      .select('id, region_id, name, category, naver_url, memo, tipped_by, created_at')
       .then(({ data, error }) =>
         error ? console.warn('장소를 불러오지 못했어요:', error.message) : setPlaces(data),
       )

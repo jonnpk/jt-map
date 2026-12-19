@@ -28,7 +28,9 @@
 - 화면에 보이는 이름은 `src/texts.js`의 PLACES_TITLE (2026-12-14 '인상적인 장소' → "JONN's Pick").
 - 지역마다 장소를 여러 개 등록할 수 있다. 목록은 5개씩 쪽을 나눈다. 분류 꼬리표는 분류마다 색이 다르다 (`src/places.js`의 CATEGORY_COLORS: 하늘·코발트 파랑·분홍·민트·보라).
 - 장소 정보: 이름, 분류(관광지 / 전시 / 밥·술 / 카페·간식 / 상점, 상점 = 소품샵·기프트샵·편집숍·서점처럼 구경하고 사 오는 곳. 전시 = 박물관·미술관·갤러리 2026-12-15 추가. 같은 날 유적지는 관광지로 합침(`supabase/merge-heritage.sql`, 옮기기 전 유적지 4곳은 `places_backup_20261215` 표에 백업). DB 규칙 바꾸는 SQL: `supabase/add-exhibition.sql`. "밥·술"·"카페·간식"은 화면 이름만이고 DB 값은 '식당'·'카페' 그대로(`src/places.js`의 CATEGORY_LABELS). 기준: 식사로 먹거나 술 마시는 곳은 밥·술, 떡집·빵집처럼 간식으로 사 먹으면 카페·간식), 네이버 지도 링크
-- 관리자 장소 입력 칸 순서: 네이버 지도 링크 → 장소 이름 → 분류 → 제보한 사람 (2026-12-19 JONN 요청, 짬뽕 입력 칸처럼 링크가 맨 위. `src/AdminPlaces.jsx`)
+- 관리자 장소 입력 칸 순서: 네이버 지도 링크 → 장소 이름 → 분류 → 한 줄 평 → 제보한 사람 (2026-12-19 JONN 요청, 짬뽕 입력 칸처럼 링크가 맨 위. `src/AdminPlaces.jsx`)
+- 장소 한 줄 평 (2026-12-19, 선택, 40자): `places.memo` (`supabase/places-memo.sql`). 전국 시·군·서울 구 장소 모두. 시트·카드에서 장소 줄 아래 “…”(`src/PlaceBits.jsx`의 PlaceMemo), 툴팁엔 안 보임.
+- 관리자 장소·짬뽕집 입력 칸 글꼴 = 프리텐다드 (2026-12-19 JONN 요청: 도트 글꼴은 정확한 정보 넣을 때 헷갈려서). 관리자 화면에서만 불러온다 (`src/main.jsx`, npm `pretendard`, SIL OFL). 나머지 화면은 갈무리 그대로.
 - PC에서는 지역에 마우스를 올리면 툴팁으로, 모바일에서는 지역을 탭하면 아래에서 올라오는 시트로 보여준다.
 
 ## 짬뽕 모드 (2026-12-15, 부수 기능)
@@ -67,7 +69,7 @@
 - 다크 테마 + 동그란 도트아트. PC는 화면 전체가 전광판이고 정보는 떠 있는 카드, 휴대폰은 지도 풀화면 + 탭하면 아래 시트.
 - 화면 폭 분기점 (2026-12-14): 700px 미만 휴대폰 / 700~1,099px 좁은 PC·태블릿(작은 카드, 지도는 카드 오른쪽·카드 오른쪽 꽉 채우기(울릉도 상자는 오른쪽 아래)·카드 아래 중 가장 크게 들어가는 쪽, 2026-12-15) / 1,100px 이상 PC. 지도는 정보 카드 밑으로 들어가지 않는다. 값은 `src/App.css`의 @media와 `src/dotGrid.js`(MOBILE_MAX, MID_MAX, CARD_RIGHT)에 같이 있다.
 - 색 (네온 라임): 배경 `#050605`, 바다 점 `#0E100E`, 안 가봄 `#262A25`, 별점 0.5 `#44591A` → 3.5 `#7FB21C` → 5 `#C8FF00`(빛번짐)
-- 글꼴: 갈무리 Galmuri11 (SIL OFL, `src/fonts/`)
+- 글꼴: 갈무리 Galmuri11 (SIL OFL, `src/fonts/`). 예외: 관리자 입력 칸만 프리텐다드
 - 주황·호박·테라코타·크림+세리프 조합은 쓰지 않는다. (흔한 AI 사이트 느낌이라 사용자가 원하지 않음)
 - 지도 확대·축소 (2026-12-15): 휴대폰은 두 손가락 벌리기·두 번 탭, PC는 마우스 휠·더블클릭, 끌어서 이동. +/−/전국 버튼은 PC·휴대폰 모두 오른쪽 위에 세로로 떠 있다 (2026-12-16 JONN 요청. PC는 정보 카드 오른쪽 끝에 맞춤, 휴대폰은 울릉도 상자 바로 아래. 울릉도 상자·서울 상자·정보 카드가 이 자리를 피한다: `src/dotGrid.js`의 ZOOM_FAB·MOBILE_FAB, `src/App.css`의 `.zoom-ctrl`). 최대 8배. 확대하면 점이 √배만 커지고 점 수가 늘어 모양이 자세해진다 (`src/KoreaMap.jsx`, `src/dotGrid.js`의 view·ZOOM_DOT_POWER). 휴대폰은 확대했을 때만 "전국" 버튼이 보인다 (+/− 아래).
 - 검색칸 (2026-12-15): 왼쪽 도트 돋보기 + 어두운 라임 테두리, 누르면 형광 라임으로 빛남. 비어 있을 땐 안내 문구 앞에 라임 커서가 깜빡인다 (`src/RegionSearch.jsx`, `src/App.css`의 `.search-`).
@@ -99,7 +101,7 @@
   - 원리: 화면에 격자를 깔고 칸마다 어느 시·군 안인지 판정해서 점을 찍는다 (`src/dotGrid.js`)
 - 지도 데이터: `public/korea-sigun.json`
   - vuski/admdongkor `ver20260701` 행정동 GeoJSON을 위 규칙대로 합쳐서(mapshaper dissolve) 만든다.
-- 데이터 저장과 로그인: Supabase (표: `visits` 방문 기록(rating = 별점 0.5~5), `places` 인상적인 장소, `jjamppong` 짬뽕집, `jj_tips` 짬뽕 맛집 제보함. SQL은 `supabase/`)
+- 데이터 저장과 로그인: Supabase (표: `visits` 방문 기록(rating = 별점 0.5~5), `places` 인상적인 장소(memo = 한 줄 평), `jjamppong` 짬뽕집, `jj_tips` 짬뽕 맛집 제보함. SQL은 `supabase/`)
 - Supabase 무료 플랜은 7일쯤 안 쓰면 잠든다(일시정지). 막으려고 GitHub Actions가 6시간마다 방문 기록을 한 줄 읽는다 (`.github/workflows/keep-supabase-awake.yml`). 그래도 잠들면 화면에 안내 카드가 뜬다 (`src/DbNotice.jsx`).
 - 배포: Vercel. 주소 https://www.jt-map.com (2026-12-15 Cloudflare에서 산 도메인, jt-map.com은 www로 넘어감. 예전 주소 jt-map.vercel.app도 아직 열림). 링크 미리보기·canonical(`index.html`)과 공유 이미지 글자(`src/shareImage.js`의 SITE_URL)가 이 주소를 쓴다. 환경 변수 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY는 Vercel 프로젝트 설정에 있다.
 

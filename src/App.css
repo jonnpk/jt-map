@@ -1261,6 +1261,33 @@ button.legend-col:focus-visible {
   text-overflow: ellipsis;
 }
 
+/* 한 줄 평 (src/PlaceBits.jsx 의 PlaceMemo, 2026-12-19): 장소 줄 아래에 이름과 같은 자리에서 시작.
+   줄을 꺾어도(wrap) 이름은 폭 0에서 늘어나게(flex-basis 0) 해서 이름이 다음 줄로 밀려나지 않는다 */
+.places li.has-memo,
+.admin-place-list li.has-memo {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+.places li.has-memo > .place-name,
+.places li.has-memo > .place-link {
+  flex: 1 1 0;
+}
+
+.place-memo {
+  flex-basis: 100%;
+  min-width: 0;
+  padding-left: var(--memo-indent, 64px); /* 분류 꼬리표 폭 + 틈 */
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.admin-place-list .place-memo {
+  --memo-indent: 62px;
+}
+
 /* 이름 전체가 링크. 이름이 길면 이름만 "…"으로 줄고 ↗는 늘 보인다 */
 .place-link {
   display: flex;
@@ -1461,6 +1488,12 @@ button.legend-col:focus-visible {
   border: 1px solid var(--none);
   background: var(--bg);
   outline: none;
+}
+
+/* 장소·짬뽕집 입력 칸: 이름·링크·한 줄 평을 정확히 적도록 읽기 쉬운 프리텐다드 (src/main.jsx 가 관리자 화면에서만 불러옴) */
+.admin-place-form input {
+  font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  letter-spacing: 0;
 }
 
 .admin-panel input:focus {
