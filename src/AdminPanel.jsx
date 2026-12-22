@@ -7,8 +7,9 @@ import SharePanel from './SharePanel.jsx'
 import AdminJjamppong from './AdminJjamppong.jsx'
 import { GU_REGIONS, SEOUL_ID } from './seoulGu.js'
 import AdminTips from './AdminTips.jsx'
+import AdminSheet from './AdminSheet.jsx'
 
-// /admin 화면의 편집 패널 (PC: 오른쪽 아래 카드, 휴대폰: 아래쪽에 붙은 판).
+// /admin 화면의 편집 패널 (PC: 오른쪽 아래 카드, 휴대폰: 아래쪽에 붙은 판, 쓸어내려 접을 수 있음 — AdminSheet.jsx).
 // 로그인 전엔 로그인 폼, 로그인 후엔 지역 고르기 + 별점 + 인상적인 장소.
 // 실제로 "누가 고칠 수 있는지"는 여기가 아니라 Supabase RLS 규칙이 정한다.
 // ref: 휴대폰에서 이 판이 화면 아래를 얼마나 가리는지 App이 재려고 붙인다.
@@ -26,6 +27,9 @@ export default function AdminPanel({
   shopCount = 0, // 기록한 짬뽕집 전체 수 (짬뽕 모드 공유 이미지 글자)
   allShops, // 짬뽕집 전체 목록 (짬뽕 스토리 영상의 메뉴별 이름표)
   allPlaces = [], // 장소 전체 목록 (여행 모드 서울 구 단추 옆 장소 수)
+  phone = false, // 휴대폰 폭: 판을 쓸어내려 접을 수 있다
+  folded = false,
+  onFold,
   ref,
 }) {
   const [session, setSession] = useState(undefined) // undefined = 아직 확인 중
@@ -164,7 +168,13 @@ export default function AdminPanel({
   }
 
   return (
-    <div ref={ref} className="admin-panel">
+    <AdminSheet
+      ref={ref}
+      phone={phone}
+      folded={folded}
+      onFold={onFold}
+      label={selected ? `${selected.label} 편집 열기` : tipDraft ? `'${tipDraft.name}' 올릴 지역을 고르세요` : '지도에서 지역을 고르세요'}
+    >
       <input
         className="admin-search"
         list="region-names"
@@ -225,7 +235,7 @@ export default function AdminPanel({
         <button onClick={() => supabase.auth.signOut()}>로그아웃</button>
       </span>
       {message && <p className="admin-message" role="status">{message}</p>}
-    </div>
+    </AdminSheet>
   )
 }
 
