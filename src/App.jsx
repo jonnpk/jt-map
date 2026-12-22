@@ -100,6 +100,7 @@ export default function App({ admin = false }) {
   const [mode, setMode] = useState(startMode) // 여행 | 짬뽕(jj)
   const [tipFor, setTipFor] = useState(undefined) // 짬뽕 맛집 제보 창: undefined = 닫힘, null = 지역 없이, 지역 = 그 지역 카드에서 엶
   const jj = mode === 'jj'
+  const [adminFolded, setAdminFolded] = useState(false) // 관리자 판을 쓸어내려 접었는지 (휴대폰, src/AdminSheet.jsx)
   const [seoulPop, setSeoulPop] = useState(false) // 서울 팝업이 열려 있는지 (휴대폰)
   const popOpenRef = useRef(false) // 같은 값 (뒤로가기 처리에서 바로 읽으려고)
   const [popBottom, setPopBottom] = useState(0) // 서울 팝업 아래 끝 (px). 시트는 이 아래까지만 올라온다
@@ -154,6 +155,7 @@ export default function App({ admin = false }) {
     if (popMode && isSeoulFamily(region)) return openSeoulPopup(region)
     setPicked(region)
     setPickedPlace(null)
+    if (region) setAdminFolded(false) // 접어 둔 관리자 판은 지역을 고르면 다시 올라온다
   }
 
   // ── 서울 팝업 (휴대폰, src/SeoulPopup.jsx) ──
@@ -280,7 +282,7 @@ export default function App({ admin = false }) {
   // - 관리자 화면: 편집 판
   const showSheet = !admin && picked
   const seoulRegion = regions?.find((r) => r.id === SEOUL_ID) ?? null
-  const avoidBottom = touch ? bottomHeight : 0
+  const avoidBottom = touch && !(admin && phone && adminFolded) ? bottomHeight : 0
 
   const visited = ready ? regionIds.filter((id) => starsOf(starMap, id) > 0).length : 0
 
@@ -393,6 +395,9 @@ export default function App({ admin = false }) {
           onShopsChange={setShops}
           shopCount={shops.length}
           allShops={shops}
+          phone={phone}
+          folded={adminFolded}
+          onFold={setAdminFolded}
           ref={touch ? bottomRef : undefined}
         />
       )}
